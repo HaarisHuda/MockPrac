@@ -1,0 +1,126 @@
+import java.lang.reflect.*;
+import java.net.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.util.*;
+import java.util.concurrent.*;
+import javax.tools.*;
+import com.sun.source.tree.*;
+import com.sun.source.util.*;
+
+/** Supplied judge. Run: javac *.java && java Tester [samples|all] [report-file] */
+public class Tester {
+    interface Check { void run() throws Exception; }
+    static class Mismatch extends Exception {}
+    static class Missing extends Exception {}
+    static class Case {
+        String id, category, name, expected; boolean sample; Check check;
+        Case(String i,String c,String n,String e,boolean s,Check k){id=i;category=c;name=n;expected=e;sample=s;check=k;}
+    }
+    static List<Case> tests = new ArrayList<>();
+    static ThreadLocal<URLClassLoader> loaders = new ThreadLocal<>();
+    static void add(String id,String cat,String name,String expected,boolean sample,Check check){tests.add(new Case(id,cat,name,expected,sample,check));}
+    static Class<?> type(String name) throws Exception {
+        try { return Class.forName(name,false,loaders.get()); } catch(ClassNotFoundException e){throw new Missing();}
+    }
+    static boolean compatible(Class<?> t,Object v){
+        if(v==null)return !t.isPrimitive();
+        if(!t.isPrimitive())return t.isInstance(v);
+        return (t==int.class&&v instanceof Integer)||(t==float.class&&v instanceof Float)||(t==double.class&&v instanceof Double)||(t==boolean.class&&v instanceof Boolean)||(t==char.class&&v instanceof Character)||(t==long.class&&v instanceof Long);
+    }
+    static boolean argsMatch(Class<?>[] types,Object[] args){
+        if(types.length!=args.length)return false;
+        for(int i=0;i<types.length;i++)if(!compatible(types[i],args[i]))return false;
+        return true;
+    }
+    static Object o(String name,Object... args)throws Exception {
+        for(Constructor<?> k:type(name).getDeclaredConstructors())if(argsMatch(k.getParameterTypes(),args)){k.setAccessible(true);return k.newInstance(args);}
+        throw new Missing();
+    }
+    static Object c(Object obj,String method,Object... args)throws Exception {
+        for(Class<?> k=obj.getClass();k!=null;k=k.getSuperclass())for(Method m:k.getDeclaredMethods())if(m.getName().equals(method)&&argsMatch(m.getParameterTypes(),args)){m.setAccessible(true);return m.invoke(obj,args);}
+        throw new Missing();
+    }
+    static Object s(String name,String method,Object... args)throws Exception {
+        for(Method m:type(name).getDeclaredMethods())if(m.getName().equals(method)&&argsMatch(m.getParameterTypes(),args)){m.setAccessible(true);return m.invoke(null,args);}
+        throw new Missing();
+    }
+    static Field fld(Class<?> cls,String name)throws Exception {
+        for(Class<?> k=cls;k!=null;k=k.getSuperclass())try {Field f=k.getDeclaredField(name);f.setAccessible(true);return f;}catch(NoSuchFieldException ignored){}
+        throw new Missing();
+    }
+    static Object f(Object obj,String name)throws Exception{return fld(obj.getClass(),name).get(obj);}
+    static Object sf(String cls,String name)throws Exception{return fld(type(cls),name).get(null);}
+    static void set(Object obj,String name,Object value)throws Exception{fld(obj.getClass(),name).set(obj,value);}
+    static void eq(Object expected,Object actual)throws Exception {
+        if(expected instanceof Number && actual instanceof Number){
+            double a=((Number)actual).doubleValue(),e=((Number)expected).doubleValue();
+            if(!Double.isFinite(a)||Math.abs(a-e)>0.001)throw new Mismatch();
+        }else if(!Objects.deepEquals(expected,actual))throw new Mismatch();
+    }
+    static void same(Object a,Object b)throws Exception{if(a!=b)throw new Mismatch();}
+    static String signature(Class<?>[] ts){StringJoiner j=new StringJoiner(",");for(Class<?> t:ts)j.add(t.getTypeName());return j.toString();}
+    static void fieldCheck(String cls,String name,String typ,int modifiers)throws Exception{
+        Field x;try{x=type(cls).getDeclaredField(name);}catch(NoSuchFieldException e){throw new Mismatch();}
+        eq(typ,x.getType().getTypeName());eq(modifiers,x.getModifiers());
+    }
+    static void methodCheck(String cls,String name,String ret,String params,int modifiers)throws Exception{
+        for(Method m:type(cls).getDeclaredMethods())if(m.getName().equals(name)&&signature(m.getParameterTypes()).equals(params)){eq(ret,m.getReturnType().getTypeName());eq(modifiers,m.getModifiers());return;}
+        throw new Mismatch();
+    }
+    static void constructorCheck(String cls,String params)throws Exception{
+        for(Constructor<?> k:type(cls).getDeclaredConstructors())if(signature(k.getParameterTypes()).equals(params)){eq(Modifier.PUBLIC,k.getModifiers());return;}
+        throw new Mismatch();
+    }
+    static void exactMembers(String cls,int fields,int methods,int constructors)throws Exception{
+        Class<?> t=type(cls);eq(fields,(int)Arrays.stream(t.getDeclaredFields()).filter(x->!x.isSynthetic()).count());
+        eq(methods,(int)Arrays.stream(t.getDeclaredMethods()).filter(x->!x.isSynthetic()).count());eq(constructors,t.getDeclaredConstructors().length);
+    }
+    static void callsCheck(String cls,String method,String required)throws Exception {
+        JavaCompiler compiler=ToolProvider.getSystemJavaCompiler();
+        try(StandardJavaFileManager fm=compiler.getStandardFileManager(null,null,null)){
+            JavacTask task=(JavacTask)compiler.getTask(null,fm,d->{},List.of("-proc:none"),null,fm.getJavaFileObjects(cls+".java"));
+            boolean[] found={false};
+            for(CompilationUnitTree unit:task.parse())new TreeScanner<Void,Void>(){
+                public Void visitMethod(MethodTree node,Void p){
+                    if(node.getName().contentEquals(method))new TreeScanner<Void,Void>(){
+                        public Void visitMethodInvocation(MethodInvocationTree n,Void v){if(n.getMethodSelect().toString().equals(required))found[0]=true;return super.visitMethodInvocation(n,v);}
+                    }.scan(node.getBody(),null);return null;
+                }
+            }.scan(unit,null);
+            eq(true,found[0]);
+        }
+    }
+    static String quoted(String s){return "\""+s.replace("\\","\\\\").replace("\"","\\\"").replace("\n","\\n").replace("\r","\\r").replace("\t","\\t")+"\"";}
+    static void register(){
+/*__TESTS__*/
+    }
+    public static void main(String[] args)throws Exception {
+        java.io.PrintStream judgeOutput=System.out;
+        System.setOut(new java.io.PrintStream(java.io.OutputStream.nullOutputStream()));
+        System.setErr(new java.io.PrintStream(java.io.OutputStream.nullOutputStream()));
+        register();boolean samples=args.length>0&&args[0].equals("samples");
+        Path report=args.length>1?Paths.get(args[1]):null;
+        if(report!=null)Files.write(report,new byte[0]);
+        URL classes=Tester.class.getProtectionDomain().getCodeSource().getLocation();
+        int passed=0,total=0;
+        for(Case t:tests){
+            if(samples&&!t.sample)continue;total++;
+            ExecutorService executor=Executors.newSingleThreadExecutor(r->{Thread th=new Thread(r);th.setDaemon(true);return th;});
+            Future<String> task=executor.submit(()->{
+                try(URLClassLoader loader=new URLClassLoader(new URL[]{classes},ClassLoader.getPlatformClassLoader())){
+                    loaders.set(loader);t.check.run();return "passed";
+                }catch(Missing e){return "blocked";}catch(Mismatch e){return "failed";}catch(Throwable e){return "runtime_error";}
+                finally{loaders.remove();}
+            });
+            String status;
+            try{status=task.get(1500,TimeUnit.MILLISECONDS);}catch(TimeoutException e){status="time_limit";task.cancel(true);}catch(Exception e){status="runtime_error";}
+            executor.shutdownNow();if(status.equals("passed"))passed++;
+            String row="{\"id\":"+quoted(t.id)+",\"status\":"+quoted(status)+"}";
+            if(report!=null)Files.writeString(report,row+"\n",StandardCharsets.UTF_8,StandardOpenOption.APPEND);
+            else judgeOutput.println(t.category+" | "+t.name+" | "+status+(status.equals("passed")?"":" | Expected: "+t.expected));
+            if(status.equals("time_limit"))break;
+        }
+        if(report==null)judgeOutput.println("Passed "+passed+" / "+total);
+    }
+}

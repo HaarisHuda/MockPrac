@@ -1,0 +1,498 @@
+{
+  "id": "04-training",
+  "title": "Training Course Enrollment",
+  "subtitle": "Eligibility, scholarships and limited seats",
+  "tags": [
+    "Aggregation",
+    "Association"
+  ],
+  "number": 4,
+  "files": [
+    {
+      "name": "CourseCatalog.java",
+      "editable": false,
+      "content": "/** CourseCatalog \u2014 complete the TODO methods. */\npublic class CourseCatalog {\n    public static String[] codes = {\"J101\", \"W201\", \"D301\"};\n    public static float[] fees = {4000.0f, 6000.0f, 8000.0f};\n    public static int[] minimumScores = {50, 60, 70};\n    public static int[] seats = {2, 3, 1};\n\n    public CourseCatalog() {\n        \n    }\n\n    public static int findCourseIndex(String code) {\n        for(int i=0;i<codes.length;i++)if(codes[i].equalsIgnoreCase(code))return i;return -1;\n    }\n}\n"
+    },
+    {
+      "name": "Learner.java",
+      "editable": true,
+      "content": "/** Learner \u2014 complete the TODO methods. */\npublic class Learner {\n    private String name;\n    private int age;\n    private int score;\n\n    public Learner(String name, int age, int score) {\n        this.name=name;this.age=age;this.score=score;\n    }\n\n    public String getName() {\n        return name;\n    }\n\n    public int getAge() {\n        return age;\n    }\n\n    public int getScore() {\n        return score;\n    }\n\n    public boolean validateLearner() {\n        // TODO: implement the rules in the problem statement.\n        throw new UnsupportedOperationException(\"TODO: validateLearner\");\n    }\n\n    public float calculateScholarship(float fee) {\n        // TODO: implement the rules in the problem statement.\n        throw new UnsupportedOperationException(\"TODO: calculateScholarship\");\n    }\n}\n"
+    },
+    {
+      "name": "Enrollment.java",
+      "editable": true,
+      "content": "/** Enrollment \u2014 complete the TODO methods. */\npublic class Enrollment {\n    private Learner learner;\n    private String courseCode;\n    private float payableFee;\n    private String enrollmentId = \"NA\";\n    private static int counter = 501;\n\n    public Enrollment(Learner learner, String courseCode) {\n        this.learner=learner;this.courseCode=courseCode;\n    }\n\n    public Learner getLearner() {\n        return learner;\n    }\n\n    public float getPayableFee() {\n        return payableFee;\n    }\n\n    public String getEnrollmentId() {\n        return enrollmentId;\n    }\n\n    public int checkEligibility() {\n        // TODO: implement the rules in the problem statement.\n        throw new UnsupportedOperationException(\"TODO: checkEligibility\");\n    }\n\n    public String generateEnrollmentId() {\n        // TODO: implement the rules in the problem statement.\n        throw new UnsupportedOperationException(\"TODO: generateEnrollmentId\");\n    }\n\n    public void enroll() {\n        // TODO: implement the rules in the problem statement.\n        throw new UnsupportedOperationException(\"TODO: enroll\");\n    }\n}\n"
+    },
+    {
+      "name": "Tester.java",
+      "editable": false,
+      "content": "import java.lang.reflect.*;\nimport java.net.*;\nimport java.nio.charset.StandardCharsets;\nimport java.nio.file.*;\nimport java.util.*;\nimport java.util.concurrent.*;\nimport javax.tools.*;\nimport com.sun.source.tree.*;\nimport com.sun.source.util.*;\n\n/** Supplied judge. Run: javac *.java && java Tester [samples|all] [report-file] */\npublic class Tester {\n    interface Check { void run() throws Exception; }\n    static class Mismatch extends Exception {}\n    static class Missing extends Exception {}\n    static class Case {\n        String id, category, name, expected; boolean sample; Check check;\n        Case(String i,String c,String n,String e,boolean s,Check k){id=i;category=c;name=n;expected=e;sample=s;check=k;}\n    }\n    static List<Case> tests = new ArrayList<>();\n    static ThreadLocal<URLClassLoader> loaders = new ThreadLocal<>();\n    static void add(String id,String cat,String name,String expected,boolean sample,Check check){tests.add(new Case(id,cat,name,expected,sample,check));}\n    static Class<?> type(String name) throws Exception {\n        try { return Class.forName(name,false,loaders.get()); } catch(ClassNotFoundException e){throw new Missing();}\n    }\n    static boolean compatible(Class<?> t,Object v){\n        if(v==null)return !t.isPrimitive();\n        if(!t.isPrimitive())return t.isInstance(v);\n        return (t==int.class&&v instanceof Integer)||(t==float.class&&v instanceof Float)||(t==double.class&&v instanceof Double)||(t==boolean.class&&v instanceof Boolean)||(t==char.class&&v instanceof Character)||(t==long.class&&v instanceof Long);\n    }\n    static boolean argsMatch(Class<?>[] types,Object[] args){\n        if(types.length!=args.length)return false;\n        for(int i=0;i<types.length;i++)if(!compatible(types[i],args[i]))return false;\n        return true;\n    }\n    static Object o(String name,Object... args)throws Exception {\n        for(Constructor<?> k:type(name).getDeclaredConstructors())if(argsMatch(k.getParameterTypes(),args)){k.setAccessible(true);return k.newInstance(args);}\n        throw new Missing();\n    }\n    static Object c(Object obj,String method,Object... args)throws Exception {\n        for(Class<?> k=obj.getClass();k!=null;k=k.getSuperclass())for(Method m:k.getDeclaredMethods())if(m.getName().equals(method)&&argsMatch(m.getParameterTypes(),args)){m.setAccessible(true);return m.invoke(obj,args);}\n        throw new Missing();\n    }\n    static Object s(String name,String method,Object... args)throws Exception {\n        for(Method m:type(name).getDeclaredMethods())if(m.getName().equals(method)&&argsMatch(m.getParameterTypes(),args)){m.setAccessible(true);return m.invoke(null,args);}\n        throw new Missing();\n    }\n    static Field fld(Class<?> cls,String name)throws Exception {\n        for(Class<?> k=cls;k!=null;k=k.getSuperclass())try {Field f=k.getDeclaredField(name);f.setAccessible(true);return f;}catch(NoSuchFieldException ignored){}\n        throw new Missing();\n    }\n    static Object f(Object obj,String name)throws Exception{return fld(obj.getClass(),name).get(obj);}\n    static Object sf(String cls,String name)throws Exception{return fld(type(cls),name).get(null);}\n    static void set(Object obj,String name,Object value)throws Exception{fld(obj.getClass(),name).set(obj,value);}\n    static void eq(Object expected,Object actual)throws Exception {\n        if(expected instanceof Number && actual instanceof Number){\n            double a=((Number)actual).doubleValue(),e=((Number)expected).doubleValue();\n            if(!Double.isFinite(a)||Math.abs(a-e)>0.001)throw new Mismatch();\n        }else if(!Objects.deepEquals(expected,actual))throw new Mismatch();\n    }\n    static void same(Object a,Object b)throws Exception{if(a!=b)throw new Mismatch();}\n    static String signature(Class<?>[] ts){StringJoiner j=new StringJoiner(\",\");for(Class<?> t:ts)j.add(t.getTypeName());return j.toString();}\n    static void fieldCheck(String cls,String name,String typ,int modifiers)throws Exception{\n        Field x;try{x=type(cls).getDeclaredField(name);}catch(NoSuchFieldException e){throw new Mismatch();}\n        eq(typ,x.getType().getTypeName());eq(modifiers,x.getModifiers());\n    }\n    static void methodCheck(String cls,String name,String ret,String params,int modifiers)throws Exception{\n        for(Method m:type(cls).getDeclaredMethods())if(m.getName().equals(name)&&signature(m.getParameterTypes()).equals(params)){eq(ret,m.getReturnType().getTypeName());eq(modifiers,m.getModifiers());return;}\n        throw new Mismatch();\n    }\n    static void constructorCheck(String cls,String params)throws Exception{\n        for(Constructor<?> k:type(cls).getDeclaredConstructors())if(signature(k.getParameterTypes()).equals(params)){eq(Modifier.PUBLIC,k.getModifiers());return;}\n        throw new Mismatch();\n    }\n    static void exactMembers(String cls,int fields,int methods,int constructors)throws Exception{\n        Class<?> t=type(cls);eq(fields,(int)Arrays.stream(t.getDeclaredFields()).filter(x->!x.isSynthetic()).count());\n        eq(methods,(int)Arrays.stream(t.getDeclaredMethods()).filter(x->!x.isSynthetic()).count());eq(constructors,t.getDeclaredConstructors().length);\n    }\n    static void callsCheck(String cls,String method,String required)throws Exception {\n        JavaCompiler compiler=ToolProvider.getSystemJavaCompiler();\n        try(StandardJavaFileManager fm=compiler.getStandardFileManager(null,null,null)){\n            JavacTask task=(JavacTask)compiler.getTask(null,fm,d->{},List.of(\"-proc:none\"),null,fm.getJavaFileObjects(cls+\".java\"));\n            boolean[] found={false};\n            for(CompilationUnitTree unit:task.parse())new TreeScanner<Void,Void>(){\n                public Void visitMethod(MethodTree node,Void p){\n                    if(node.getName().contentEquals(method))new TreeScanner<Void,Void>(){\n                        public Void visitMethodInvocation(MethodInvocationTree n,Void v){if(n.getMethodSelect().toString().equals(required))found[0]=true;return super.visitMethodInvocation(n,v);}\n                    }.scan(node.getBody(),null);return null;\n                }\n            }.scan(unit,null);\n            eq(true,found[0]);\n        }\n    }\n    static String quoted(String s){return \"\\\"\"+s.replace(\"\\\\\",\"\\\\\\\\\").replace(\"\\\"\",\"\\\\\\\"\").replace(\"\\n\",\"\\\\n\").replace(\"\\r\",\"\\\\r\").replace(\"\\t\",\"\\\\t\")+\"\\\"\";}\n    static void register(){\n        add(\"S001\",\"structural\",\"CourseCatalog superclass\",\"CourseCatalog extends java.lang.Object\",true, () -> { eq(\"java.lang.Object\",type(\"CourseCatalog\").getSuperclass().getName()); });\n        add(\"S002\",\"structural\",\"CourseCatalog visibility\",\"public class\",false, () -> { eq(java.lang.reflect.Modifier.PUBLIC,type(\"CourseCatalog\").getModifiers()); });\n        add(\"S003\",\"structural\",\"CourseCatalog.codes\",\"public static String[] codes\",false, () -> { fieldCheck(\"CourseCatalog\",\"codes\",\"java.lang.String[]\",9); });\n        add(\"S004\",\"structural\",\"CourseCatalog.fees\",\"public static float[] fees\",false, () -> { fieldCheck(\"CourseCatalog\",\"fees\",\"float[]\",9); });\n        add(\"S005\",\"structural\",\"CourseCatalog.minimumScores\",\"public static int[] minimumScores\",false, () -> { fieldCheck(\"CourseCatalog\",\"minimumScores\",\"int[]\",9); });\n        add(\"S006\",\"structural\",\"CourseCatalog.seats\",\"public static int[] seats\",false, () -> { fieldCheck(\"CourseCatalog\",\"seats\",\"int[]\",9); });\n        add(\"S007\",\"structural\",\"CourseCatalog constructor\",\"public CourseCatalog()\",false, () -> { constructorCheck(\"CourseCatalog\",\"\"); });\n        add(\"S008\",\"structural\",\"CourseCatalog.findCourseIndex signature\",\"public static int findCourseIndex(String code)\",false, () -> { methodCheck(\"CourseCatalog\",\"findCourseIndex\",\"int\",\"java.lang.String\",9); });\n        add(\"S009\",\"structural\",\"CourseCatalog exact members\",\"Only the declared fields, methods and constructor\",false, () -> { exactMembers(\"CourseCatalog\",4,1,1); });\n        add(\"S010\",\"structural\",\"Learner superclass\",\"Learner extends java.lang.Object\",true, () -> { eq(\"java.lang.Object\",type(\"Learner\").getSuperclass().getName()); });\n        add(\"S011\",\"structural\",\"Learner visibility\",\"public class\",false, () -> { eq(java.lang.reflect.Modifier.PUBLIC,type(\"Learner\").getModifiers()); });\n        add(\"S012\",\"structural\",\"Learner.name\",\"private String name\",false, () -> { fieldCheck(\"Learner\",\"name\",\"java.lang.String\",2); });\n        add(\"S013\",\"structural\",\"Learner.age\",\"private int age\",false, () -> { fieldCheck(\"Learner\",\"age\",\"int\",2); });\n        add(\"S014\",\"structural\",\"Learner.score\",\"private int score\",false, () -> { fieldCheck(\"Learner\",\"score\",\"int\",2); });\n        add(\"S015\",\"structural\",\"Learner constructor\",\"public Learner(String name, int age, int score)\",false, () -> { constructorCheck(\"Learner\",\"java.lang.String,int,int\"); });\n        add(\"S016\",\"structural\",\"Learner.getName signature\",\"public String getName()\",false, () -> { methodCheck(\"Learner\",\"getName\",\"java.lang.String\",\"\",1); });\n        add(\"S017\",\"structural\",\"Learner.getAge signature\",\"public int getAge()\",false, () -> { methodCheck(\"Learner\",\"getAge\",\"int\",\"\",1); });\n        add(\"S018\",\"structural\",\"Learner.getScore signature\",\"public int getScore()\",false, () -> { methodCheck(\"Learner\",\"getScore\",\"int\",\"\",1); });\n        add(\"S019\",\"structural\",\"Learner.validateLearner signature\",\"public boolean validateLearner()\",false, () -> { methodCheck(\"Learner\",\"validateLearner\",\"boolean\",\"\",1); });\n        add(\"S020\",\"structural\",\"Learner.calculateScholarship signature\",\"public float calculateScholarship(float fee)\",false, () -> { methodCheck(\"Learner\",\"calculateScholarship\",\"float\",\"float\",1); });\n        add(\"S021\",\"structural\",\"Learner exact members\",\"Only the declared fields, methods and constructor\",false, () -> { exactMembers(\"Learner\",3,5,1); });\n        add(\"S022\",\"structural\",\"Enrollment superclass\",\"Enrollment extends java.lang.Object\",true, () -> { eq(\"java.lang.Object\",type(\"Enrollment\").getSuperclass().getName()); });\n        add(\"S023\",\"structural\",\"Enrollment visibility\",\"public class\",false, () -> { eq(java.lang.reflect.Modifier.PUBLIC,type(\"Enrollment\").getModifiers()); });\n        add(\"S024\",\"structural\",\"Enrollment.learner\",\"private Learner learner\",false, () -> { fieldCheck(\"Enrollment\",\"learner\",\"Learner\",2); });\n        add(\"S025\",\"structural\",\"Enrollment.courseCode\",\"private String courseCode\",false, () -> { fieldCheck(\"Enrollment\",\"courseCode\",\"java.lang.String\",2); });\n        add(\"S026\",\"structural\",\"Enrollment.payableFee\",\"private float payableFee\",false, () -> { fieldCheck(\"Enrollment\",\"payableFee\",\"float\",2); });\n        add(\"S027\",\"structural\",\"Enrollment.enrollmentId\",\"private String enrollmentId\",false, () -> { fieldCheck(\"Enrollment\",\"enrollmentId\",\"java.lang.String\",2); });\n        add(\"S028\",\"structural\",\"Enrollment.counter\",\"private static int counter\",false, () -> { fieldCheck(\"Enrollment\",\"counter\",\"int\",10); });\n        add(\"S029\",\"structural\",\"Enrollment constructor\",\"public Enrollment(Learner learner, String courseCode)\",false, () -> { constructorCheck(\"Enrollment\",\"Learner,java.lang.String\"); });\n        add(\"S030\",\"structural\",\"Enrollment.getLearner signature\",\"public Learner getLearner()\",false, () -> { methodCheck(\"Enrollment\",\"getLearner\",\"Learner\",\"\",1); });\n        add(\"S031\",\"structural\",\"Enrollment.getPayableFee signature\",\"public float getPayableFee()\",false, () -> { methodCheck(\"Enrollment\",\"getPayableFee\",\"float\",\"\",1); });\n        add(\"S032\",\"structural\",\"Enrollment.getEnrollmentId signature\",\"public String getEnrollmentId()\",false, () -> { methodCheck(\"Enrollment\",\"getEnrollmentId\",\"java.lang.String\",\"\",1); });\n        add(\"S033\",\"structural\",\"Enrollment.checkEligibility signature\",\"public int checkEligibility()\",false, () -> { methodCheck(\"Enrollment\",\"checkEligibility\",\"int\",\"\",1); });\n        add(\"S034\",\"structural\",\"Enrollment.generateEnrollmentId signature\",\"public String generateEnrollmentId()\",false, () -> { methodCheck(\"Enrollment\",\"generateEnrollmentId\",\"java.lang.String\",\"\",1); });\n        add(\"S035\",\"structural\",\"Enrollment.enroll signature\",\"public void enroll()\",false, () -> { methodCheck(\"Enrollment\",\"enroll\",\"void\",\"\",1); });\n        add(\"S036\",\"structural\",\"Enrollment exact members\",\"Only the declared fields, methods and constructor\",false, () -> { exactMembers(\"Enrollment\",5,6,1); });\n        add(\"F001\",\"functional\",\"validateLearner: age 17, score 80\",\"false\",false, () -> { eq(false,c(o(\"Learner\",\"Mira\",17,80),\"validateLearner\")); });\n        add(\"F002\",\"functional\",\"validateLearner: age 18, score 0\",\"true\",true, () -> { eq(true,c(o(\"Learner\",\"Mira\",18,0),\"validateLearner\")); });\n        add(\"F003\",\"functional\",\"validateLearner: age 60, score 100\",\"true\",false, () -> { eq(true,c(o(\"Learner\",\"Mira\",60,100),\"validateLearner\")); });\n        add(\"F004\",\"functional\",\"validateLearner: age 61, score 80\",\"false\",false, () -> { eq(false,c(o(\"Learner\",\"Mira\",61,80),\"validateLearner\")); });\n        add(\"F005\",\"functional\",\"validateLearner: age 25, score -1\",\"false\",false, () -> { eq(false,c(o(\"Learner\",\"Mira\",25,-1),\"validateLearner\")); });\n        add(\"F006\",\"functional\",\"validateLearner: age 25, score 101\",\"false\",false, () -> { eq(false,c(o(\"Learner\",\"Mira\",25,101),\"validateLearner\")); });\n        add(\"F007\",\"functional\",\"validateLearner: age 25, score 75\",\"true\",false, () -> { eq(true,c(o(\"Learner\",\"Mira\",25,75),\"validateLearner\")); });\n        add(\"F008\",\"functional\",\"calculateScholarship: score 0, fee 4000\",\"0.0\",false, () -> { eq(0.0f,c(o(\"Learner\",\"Mira\",25,0),\"calculateScholarship\",4000.0f)); });\n        add(\"F009\",\"functional\",\"calculateScholarship: score 74, fee 4000\",\"0.0\",false, () -> { eq(0.0f,c(o(\"Learner\",\"Mira\",25,74),\"calculateScholarship\",4000.0f)); });\n        add(\"F010\",\"functional\",\"calculateScholarship: score 75, fee 4000\",\"400.0\",false, () -> { eq(400.0f,c(o(\"Learner\",\"Mira\",25,75),\"calculateScholarship\",4000.0f)); });\n        add(\"F011\",\"functional\",\"calculateScholarship: score 89, fee 4000\",\"400.0\",false, () -> { eq(400.0f,c(o(\"Learner\",\"Mira\",25,89),\"calculateScholarship\",4000.0f)); });\n        add(\"F012\",\"functional\",\"calculateScholarship: score 90, fee 4000\",\"800.0\",true, () -> { eq(800.0f,c(o(\"Learner\",\"Mira\",25,90),\"calculateScholarship\",4000.0f)); });\n        add(\"F013\",\"functional\",\"calculateScholarship: score 100, fee 4000\",\"800.0\",false, () -> { eq(800.0f,c(o(\"Learner\",\"Mira\",25,100),\"calculateScholarship\",4000.0f)); });\n        add(\"F014\",\"functional\",\"calculateScholarship: score 101, fee 4000\",\"-1.0\",false, () -> { eq(-1.0f,c(o(\"Learner\",\"Mira\",25,101),\"calculateScholarship\",4000.0f)); });\n        add(\"F015\",\"functional\",\"checkEligibility: J101, age 18, score 49\",\"-1\",false, () -> { eq(-1,c(o(\"Enrollment\",o(\"Learner\",\"Mira\",18,49),\"J101\"),\"checkEligibility\"));eq(new int[]{2,3,1},sf(\"CourseCatalog\",\"seats\")); });\n        add(\"F016\",\"functional\",\"checkEligibility: J101, age 18, score 50\",\"0\",false, () -> { eq(0,c(o(\"Enrollment\",o(\"Learner\",\"Mira\",18,50),\"J101\"),\"checkEligibility\"));eq(new int[]{2,3,1},sf(\"CourseCatalog\",\"seats\")); });\n        add(\"F017\",\"functional\",\"checkEligibility: w201, age 25, score 60\",\"1\",false, () -> { eq(1,c(o(\"Enrollment\",o(\"Learner\",\"Mira\",25,60),\"w201\"),\"checkEligibility\"));eq(new int[]{2,3,1},sf(\"CourseCatalog\",\"seats\")); });\n        add(\"F018\",\"functional\",\"checkEligibility: D301, age 25, score 69\",\"-1\",false, () -> { eq(-1,c(o(\"Enrollment\",o(\"Learner\",\"Mira\",25,69),\"D301\"),\"checkEligibility\"));eq(new int[]{2,3,1},sf(\"CourseCatalog\",\"seats\")); });\n        add(\"F019\",\"functional\",\"checkEligibility: D301, age 25, score 70\",\"2\",false, () -> { eq(2,c(o(\"Enrollment\",o(\"Learner\",\"Mira\",25,70),\"D301\"),\"checkEligibility\"));eq(new int[]{2,3,1},sf(\"CourseCatalog\",\"seats\")); });\n        add(\"F020\",\"functional\",\"checkEligibility: X, age 25, score 99\",\"-1\",false, () -> { eq(-1,c(o(\"Enrollment\",o(\"Learner\",\"Mira\",25,99),\"X\"),\"checkEligibility\"));eq(new int[]{2,3,1},sf(\"CourseCatalog\",\"seats\")); });\n        add(\"F021\",\"functional\",\"checkEligibility: J101, age 61, score 99\",\"-1\",false, () -> { eq(-1,c(o(\"Enrollment\",o(\"Learner\",\"Mira\",61,99),\"J101\"),\"checkEligibility\"));eq(new int[]{2,3,1},sf(\"CourseCatalog\",\"seats\")); });\n        add(\"F022\",\"functional\",\"enroll: J101, score 90\",\"fee = 3200.0; ID = EN501; seats = [1, 3, 1]\",true, () -> { Object x=o(\"Enrollment\",o(\"Learner\",\"Mira\",25,90),\"J101\");c(x,\"enroll\");eq(3200.0f,c(x,\"getPayableFee\"));eq(\"EN501\",c(x,\"getEnrollmentId\"));eq(new int[]{1,3,1},sf(\"CourseCatalog\",\"seats\")); });\n        add(\"F023\",\"functional\",\"enroll: W201, score 75\",\"fee = 5400.0; ID = EN501; seats = [2, 2, 1]\",false, () -> { Object x=o(\"Enrollment\",o(\"Learner\",\"Mira\",25,75),\"W201\");c(x,\"enroll\");eq(5400.0f,c(x,\"getPayableFee\"));eq(\"EN501\",c(x,\"getEnrollmentId\"));eq(new int[]{2,2,1},sf(\"CourseCatalog\",\"seats\")); });\n        add(\"F024\",\"functional\",\"enroll: D301, score 70\",\"fee = 8000.0; ID = EN501; seats = [2, 3, 0]\",false, () -> { Object x=o(\"Enrollment\",o(\"Learner\",\"Mira\",25,70),\"D301\");c(x,\"enroll\");eq(8000.0f,c(x,\"getPayableFee\"));eq(\"EN501\",c(x,\"getEnrollmentId\"));eq(new int[]{2,3,0},sf(\"CourseCatalog\",\"seats\")); });\n        add(\"F025\",\"functional\",\"enroll: J101, score 49\",\"fee = -1.0; ID = NA; seats = [2, 3, 1]\",false, () -> { Object x=o(\"Enrollment\",o(\"Learner\",\"Mira\",25,49),\"J101\");c(x,\"enroll\");eq(-1.0f,c(x,\"getPayableFee\"));eq(\"NA\",c(x,\"getEnrollmentId\"));eq(new int[]{2,3,1},sf(\"CourseCatalog\",\"seats\")); });\n        add(\"F026\",\"functional\",\"enroll: X, score 99\",\"fee = -1.0; ID = NA; seats = [2, 3, 1]\",false, () -> { Object x=o(\"Enrollment\",o(\"Learner\",\"Mira\",25,99),\"X\");c(x,\"enroll\");eq(-1.0f,c(x,\"getPayableFee\"));eq(\"NA\",c(x,\"getEnrollmentId\"));eq(new int[]{2,3,1},sf(\"CourseCatalog\",\"seats\")); });\n        add(\"F027\",\"functional\",\"Null learner\",\"eligibility = -1; fee = -1.0; ID = NA\",false, () -> { Object x=o(\"Enrollment\",null,\"J101\");eq(-1,c(x,\"checkEligibility\"));c(x,\"enroll\");eq(-1.0f,c(x,\"getPayableFee\"));eq(\"NA\",c(x,\"getEnrollmentId\")); });\n        add(\"F028\",\"functional\",\"Last seat and exhausted course\",\"first ID EN501; second fee -1.0; counter 502\",false, () -> { Object a=o(\"Enrollment\",o(\"Learner\",\"A\",25,90),\"D301\"),b=o(\"Enrollment\",o(\"Learner\",\"B\",25,90),\"D301\");c(a,\"enroll\");c(b,\"enroll\");eq(\"EN501\",c(a,\"getEnrollmentId\"));eq(-1.0f,c(b,\"getPayableFee\"));eq(502,sf(\"Enrollment\",\"counter\")); });\n        add(\"F029\",\"functional\",\"Direct ID generation\",\"EN501 then EN502\",false, () -> { Object a=o(\"Enrollment\",null,\"X\");eq(\"EN501\",c(a,\"generateEnrollmentId\"));eq(\"EN502\",c(a,\"generateEnrollmentId\")); });\n        add(\"F030\",\"functional\",\"Learner aggregation and accessors\",\"same learner; name Mira; age 25; score 90\",false, () -> { Object a=o(\"Learner\",\"Mira\",25,90);same(a,c(o(\"Enrollment\",a,\"J101\"),\"getLearner\"));eq(\"Mira\",c(a,\"getName\"));eq(25,c(a,\"getAge\"));eq(90,c(a,\"getScore\")); });\n    }\n    public static void main(String[] args)throws Exception {\n        java.io.PrintStream judgeOutput=System.out;\n        System.setOut(new java.io.PrintStream(java.io.OutputStream.nullOutputStream()));\n        System.setErr(new java.io.PrintStream(java.io.OutputStream.nullOutputStream()));\n        register();boolean samples=args.length>0&&args[0].equals(\"samples\");\n        Path report=args.length>1?Paths.get(args[1]):null;\n        if(report!=null)Files.write(report,new byte[0]);\n        URL classes=Tester.class.getProtectionDomain().getCodeSource().getLocation();\n        int passed=0,total=0;\n        for(Case t:tests){\n            if(samples&&!t.sample)continue;total++;\n            ExecutorService executor=Executors.newSingleThreadExecutor(r->{Thread th=new Thread(r);th.setDaemon(true);return th;});\n            Future<String> task=executor.submit(()->{\n                try(URLClassLoader loader=new URLClassLoader(new URL[]{classes},ClassLoader.getPlatformClassLoader())){\n                    loaders.set(loader);t.check.run();return \"passed\";\n                }catch(Missing e){return \"blocked\";}catch(Mismatch e){return \"failed\";}catch(Throwable e){return \"runtime_error\";}\n                finally{loaders.remove();}\n            });\n            String status;\n            try{status=task.get(1500,TimeUnit.MILLISECONDS);}catch(TimeoutException e){status=\"time_limit\";task.cancel(true);}catch(Exception e){status=\"runtime_error\";}\n            executor.shutdownNow();if(status.equals(\"passed\"))passed++;\n            String row=\"{\\\"id\\\":\"+quoted(t.id)+\",\\\"status\\\":\"+quoted(status)+\"}\";\n            if(report!=null)Files.writeString(report,row+\"\\n\",StandardCharsets.UTF_8,StandardOpenOption.APPEND);\n            else judgeOutput.println(t.category+\" | \"+t.name+\" | \"+status+(status.equals(\"passed\")?\"\":\" | Expected: \"+t.expected));\n            if(status.equals(\"time_limit\"))break;\n        }\n        if(report==null)judgeOutput.println(\"Passed \"+passed+\" / \"+total);\n    }\n}\n"
+    }
+  ],
+  "statement": "<section><h2>Problem description</h2><p>SkillBridge offers three training courses. A learner exists independently of an enrollment. Complete learner validation and enrollment processing using the shared CourseCatalog, ensuring unsuccessful attempts do not consume seats or IDs.</p></section><section><h2>Class diagram</h2><p>One Java file per class. The supplied Tester.java is the entry point for the custom judge.</p><div class=\"diagram\"><img src=\"/api/diagram?id=04-training\" alt=\"Training Course Enrollment class diagram\"></div><p class=\"muted\">Open diagram to zoom. + public \u00b7 \u2212 private \u00b7 hollow triangle: inheritance \u00b7 hollow diamond: aggregation \u00b7 line: association.</p><button class=\"text-button\" data-diagram=\"04-training\">Open full class diagram \u2197</button></section><section><h2>Notes and constraints</h2><ul><li>Use exactly the class names, fields, constructors, method signatures and access modifiers shown. Do not add instance/static fields or methods to the solution classes. Local variables are allowed.</li><li>Keep supplied initial array entries unchanged in source. Update mutable arrays only when the method rules require it.</li><li>Follow each method\u2019s specified comparison rules. Do not assume a single global case-sensitivity rule.</li><li>Implement only the TODO methods. Supplied methods and constructors are already complete. Each public class belongs in its own matching .java file.</li><li>Use primitive return types exactly as shown (for example boolean, not Boolean). Do not print answers; Tester invokes methods and inspects state.</li><li>Numeric results are compared with an absolute tolerance of 0.001. Do not add rounding unless explicitly required. Strings, arrays, IDs, counters and structural declarations are checked exactly.</li><li>Independent test cases reset all static data. Multi-step cases preserve it between operations. Inputs outside an explicitly stated assumption are not tested.</li><li>Learner names are non-null. Fees passed directly to calculateScholarship are non-negative. Course codes may be null and are then unknown.</li></ul></section><section><h2>Implementation details</h2><table><thead><tr><th>File</th><th>Status</th></tr></thead><tbody><tr><td><code>CourseCatalog.java</code></td><td>Fully implemented \u00b7 read-only</td></tr><tr><td><code>Learner.java</code></td><td>Partially implemented</td></tr><tr><td><code>Enrollment.java</code></td><td>Partially implemented</td></tr><tr><td><code>Tester.java</code></td><td>Supplied custom judge \u00b7 read-only</td></tr></tbody></table></section><section><h2>CourseCatalog class</h2><h3>Attributes and initial values</h3><table><thead><tr><th>Declaration</th><th>Initial value</th></tr></thead><tbody><tr><td><code>public static String[] codes</code></td><td><code>{&quot;J101&quot;, &quot;W201&quot;, &quot;D301&quot;}</code></td></tr><tr><td><code>public static float[] fees</code></td><td><code>{4000.0f, 6000.0f, 8000.0f}</code></td></tr><tr><td><code>public static int[] minimumScores</code></td><td><code>{50, 60, 70}</code></td></tr><tr><td><code>public static int[] seats</code></td><td><code>{2, 3, 1}</code></td></tr></tbody></table><p>The supplied arrays correspond one-to-one by index. For example, index 0 in each array describes the same catalogue entry.</p><h3>Constructor: <code>CourseCatalog()</code></h3><p class=\"method-status\">Supplied</p><ul><li>Store each argument in its corresponding field.</li></ul><h3><code>int findCourseIndex(String code)</code></h3><p class=\"method-status \">Supplied</p><ol><li>Return the index of code using case-insensitive matching; return -1 for unknown or null.</li></ol></section><section><h2>Learner class</h2><h3>Attributes and initial values</h3><table><thead><tr><th>Declaration</th><th>Initial value</th></tr></thead><tbody><tr><td><code>private String name</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr><tr><td><code>private int age</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr><tr><td><code>private int score</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr></tbody></table><h3>Constructor: <code>Learner(String name, int age, int score)</code></h3><p class=\"method-status\">Supplied</p><ul><li>Store each argument in its corresponding field.</li></ul><h3><code>String getName()</code></h3><p class=\"method-status \">Supplied</p><ol><li>Return name without changing any state.</li></ol><h3><code>int getAge()</code></h3><p class=\"method-status \">Supplied</p><ol><li>Return age without changing any state.</li></ol><h3><code>int getScore()</code></h3><p class=\"method-status \">Supplied</p><ol><li>Return score without changing any state.</li></ol><h3><code>boolean validateLearner()</code></h3><p class=\"method-status todo\">You implement</p><ol><li>Return true only if age is from 18 through 60 inclusive and score is from 0 through 100 inclusive.</li></ol><h3><code>float calculateScholarship(float fee)</code></h3><p class=\"method-status todo\">You implement</p><ol><li>Invoke validateLearner(); return -1.0f if false.</li><li>For score at least 90, return 20% of fee. Otherwise for score at least 75, return 10%. Otherwise return 0.0f.</li><li>Return the discount amount, not the remaining fee.</li></ol></section><section><h2>Enrollment class</h2><h3>Attributes and initial values</h3><table><thead><tr><th>Declaration</th><th>Initial value</th></tr></thead><tbody><tr><td><code>private Learner learner</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr><tr><td><code>private String courseCode</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr><tr><td><code>private float payableFee</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr><tr><td><code>private String enrollmentId</code></td><td><code>&quot;NA&quot;</code></td></tr><tr><td><code>private static int counter</code></td><td><code>501</code></td></tr></tbody></table><h3>Constructor: <code>Enrollment(Learner learner, String courseCode)</code></h3><p class=\"method-status\">Supplied</p><ul><li>Store the original learner reference and courseCode.</li></ul><h3><code>Learner getLearner()</code></h3><p class=\"method-status \">Supplied</p><ol><li>Return learner without changing any state.</li></ol><h3><code>float getPayableFee()</code></h3><p class=\"method-status \">Supplied</p><ol><li>Return payableFee without changing any state.</li></ol><h3><code>String getEnrollmentId()</code></h3><p class=\"method-status \">Supplied</p><ol><li>Return enrollmentId without changing any state.</li></ol><h3><code>int checkEligibility()</code></h3><p class=\"method-status todo\">You implement</p><ol><li>Use CourseCatalog.findCourseIndex(courseCode).</li><li>Return -1 for an unknown course, null learner, invalid learner, or a score below the course minimum.</li><li>Otherwise return the course index. Do not inspect or change seats in this method.</li></ol><h3><code>String generateEnrollmentId()</code></h3><p class=\"method-status todo\">You implement</p><ol><li>Set and return EN followed by the current counter; then increment the shared counter. The first ID is EN501.</li><li>Calling this method directly generates an ID regardless of eligibility.</li></ol><h3><code>void enroll()</code></h3><p class=\"method-status todo\">You implement</p><ol><li>Invoke checkEligibility(). If it returns -1 or the course has no remaining seats, set payableFee to -1.0f and enrollmentId to NA. Do not change seats or consume an ID.</li><li>Otherwise obtain the course fee and subtract learner.calculateScholarship(fee). Store the result in payableFee.</li><li>Deduct exactly one seat and invoke generateEnrollmentId().</li><li>Each call is a fresh enrollment attempt, including repeated calls on the same object.</li></ol></section><section><h2>Worked examples</h2><div class=\"example\"><h3>Example 1</h3><p><strong>Setup:</strong> J101, learner age 25 and score 90</p><p><strong>Expected:</strong> Eligibility index = 0; scholarship = 800; payableFee = 3200.0; seats become {1,3,1}; first ID = EN501.</p></div><div class=\"example\"><h3>Example 2</h3><p><strong>Setup:</strong> D301 with score 69</p><p><strong>Expected:</strong> The minimum score is 70. payableFee = -1.0, ID = NA, and seats and counter remain unchanged.</p></div></section><section><h2>How your solution is tested</h2><p>Run Samples executes selected examples and boundaries. Submit executes all structural and functional cases. Failed cases show the expected return value or expected state only. Missing dependencies are marked Blocked; runtime failures and time limits are separate statuses.</p><p>Tester.java is supplied and visible for local study. It is restored from the problem pack on every judged run. To run an exported solution manually: <code>javac *.java</code>, then <code>java Tester all</code>.</p></section>",
+  "tests": [
+    {
+      "id": "S001",
+      "category": "structural",
+      "name": "CourseCatalog superclass",
+      "expected": "CourseCatalog extends java.lang.Object",
+      "sample": true
+    },
+    {
+      "id": "S002",
+      "category": "structural",
+      "name": "CourseCatalog visibility",
+      "expected": "public class",
+      "sample": false
+    },
+    {
+      "id": "S003",
+      "category": "structural",
+      "name": "CourseCatalog.codes",
+      "expected": "public static String[] codes",
+      "sample": false
+    },
+    {
+      "id": "S004",
+      "category": "structural",
+      "name": "CourseCatalog.fees",
+      "expected": "public static float[] fees",
+      "sample": false
+    },
+    {
+      "id": "S005",
+      "category": "structural",
+      "name": "CourseCatalog.minimumScores",
+      "expected": "public static int[] minimumScores",
+      "sample": false
+    },
+    {
+      "id": "S006",
+      "category": "structural",
+      "name": "CourseCatalog.seats",
+      "expected": "public static int[] seats",
+      "sample": false
+    },
+    {
+      "id": "S007",
+      "category": "structural",
+      "name": "CourseCatalog constructor",
+      "expected": "public CourseCatalog()",
+      "sample": false
+    },
+    {
+      "id": "S008",
+      "category": "structural",
+      "name": "CourseCatalog.findCourseIndex signature",
+      "expected": "public static int findCourseIndex(String code)",
+      "sample": false
+    },
+    {
+      "id": "S009",
+      "category": "structural",
+      "name": "CourseCatalog exact members",
+      "expected": "Only the declared fields, methods and constructor",
+      "sample": false
+    },
+    {
+      "id": "S010",
+      "category": "structural",
+      "name": "Learner superclass",
+      "expected": "Learner extends java.lang.Object",
+      "sample": true
+    },
+    {
+      "id": "S011",
+      "category": "structural",
+      "name": "Learner visibility",
+      "expected": "public class",
+      "sample": false
+    },
+    {
+      "id": "S012",
+      "category": "structural",
+      "name": "Learner.name",
+      "expected": "private String name",
+      "sample": false
+    },
+    {
+      "id": "S013",
+      "category": "structural",
+      "name": "Learner.age",
+      "expected": "private int age",
+      "sample": false
+    },
+    {
+      "id": "S014",
+      "category": "structural",
+      "name": "Learner.score",
+      "expected": "private int score",
+      "sample": false
+    },
+    {
+      "id": "S015",
+      "category": "structural",
+      "name": "Learner constructor",
+      "expected": "public Learner(String name, int age, int score)",
+      "sample": false
+    },
+    {
+      "id": "S016",
+      "category": "structural",
+      "name": "Learner.getName signature",
+      "expected": "public String getName()",
+      "sample": false
+    },
+    {
+      "id": "S017",
+      "category": "structural",
+      "name": "Learner.getAge signature",
+      "expected": "public int getAge()",
+      "sample": false
+    },
+    {
+      "id": "S018",
+      "category": "structural",
+      "name": "Learner.getScore signature",
+      "expected": "public int getScore()",
+      "sample": false
+    },
+    {
+      "id": "S019",
+      "category": "structural",
+      "name": "Learner.validateLearner signature",
+      "expected": "public boolean validateLearner()",
+      "sample": false
+    },
+    {
+      "id": "S020",
+      "category": "structural",
+      "name": "Learner.calculateScholarship signature",
+      "expected": "public float calculateScholarship(float fee)",
+      "sample": false
+    },
+    {
+      "id": "S021",
+      "category": "structural",
+      "name": "Learner exact members",
+      "expected": "Only the declared fields, methods and constructor",
+      "sample": false
+    },
+    {
+      "id": "S022",
+      "category": "structural",
+      "name": "Enrollment superclass",
+      "expected": "Enrollment extends java.lang.Object",
+      "sample": true
+    },
+    {
+      "id": "S023",
+      "category": "structural",
+      "name": "Enrollment visibility",
+      "expected": "public class",
+      "sample": false
+    },
+    {
+      "id": "S024",
+      "category": "structural",
+      "name": "Enrollment.learner",
+      "expected": "private Learner learner",
+      "sample": false
+    },
+    {
+      "id": "S025",
+      "category": "structural",
+      "name": "Enrollment.courseCode",
+      "expected": "private String courseCode",
+      "sample": false
+    },
+    {
+      "id": "S026",
+      "category": "structural",
+      "name": "Enrollment.payableFee",
+      "expected": "private float payableFee",
+      "sample": false
+    },
+    {
+      "id": "S027",
+      "category": "structural",
+      "name": "Enrollment.enrollmentId",
+      "expected": "private String enrollmentId",
+      "sample": false
+    },
+    {
+      "id": "S028",
+      "category": "structural",
+      "name": "Enrollment.counter",
+      "expected": "private static int counter",
+      "sample": false
+    },
+    {
+      "id": "S029",
+      "category": "structural",
+      "name": "Enrollment constructor",
+      "expected": "public Enrollment(Learner learner, String courseCode)",
+      "sample": false
+    },
+    {
+      "id": "S030",
+      "category": "structural",
+      "name": "Enrollment.getLearner signature",
+      "expected": "public Learner getLearner()",
+      "sample": false
+    },
+    {
+      "id": "S031",
+      "category": "structural",
+      "name": "Enrollment.getPayableFee signature",
+      "expected": "public float getPayableFee()",
+      "sample": false
+    },
+    {
+      "id": "S032",
+      "category": "structural",
+      "name": "Enrollment.getEnrollmentId signature",
+      "expected": "public String getEnrollmentId()",
+      "sample": false
+    },
+    {
+      "id": "S033",
+      "category": "structural",
+      "name": "Enrollment.checkEligibility signature",
+      "expected": "public int checkEligibility()",
+      "sample": false
+    },
+    {
+      "id": "S034",
+      "category": "structural",
+      "name": "Enrollment.generateEnrollmentId signature",
+      "expected": "public String generateEnrollmentId()",
+      "sample": false
+    },
+    {
+      "id": "S035",
+      "category": "structural",
+      "name": "Enrollment.enroll signature",
+      "expected": "public void enroll()",
+      "sample": false
+    },
+    {
+      "id": "S036",
+      "category": "structural",
+      "name": "Enrollment exact members",
+      "expected": "Only the declared fields, methods and constructor",
+      "sample": false
+    },
+    {
+      "id": "F001",
+      "category": "functional",
+      "name": "validateLearner: age 17, score 80",
+      "expected": "false",
+      "sample": false
+    },
+    {
+      "id": "F002",
+      "category": "functional",
+      "name": "validateLearner: age 18, score 0",
+      "expected": "true",
+      "sample": true
+    },
+    {
+      "id": "F003",
+      "category": "functional",
+      "name": "validateLearner: age 60, score 100",
+      "expected": "true",
+      "sample": false
+    },
+    {
+      "id": "F004",
+      "category": "functional",
+      "name": "validateLearner: age 61, score 80",
+      "expected": "false",
+      "sample": false
+    },
+    {
+      "id": "F005",
+      "category": "functional",
+      "name": "validateLearner: age 25, score -1",
+      "expected": "false",
+      "sample": false
+    },
+    {
+      "id": "F006",
+      "category": "functional",
+      "name": "validateLearner: age 25, score 101",
+      "expected": "false",
+      "sample": false
+    },
+    {
+      "id": "F007",
+      "category": "functional",
+      "name": "validateLearner: age 25, score 75",
+      "expected": "true",
+      "sample": false
+    },
+    {
+      "id": "F008",
+      "category": "functional",
+      "name": "calculateScholarship: score 0, fee 4000",
+      "expected": "0.0",
+      "sample": false
+    },
+    {
+      "id": "F009",
+      "category": "functional",
+      "name": "calculateScholarship: score 74, fee 4000",
+      "expected": "0.0",
+      "sample": false
+    },
+    {
+      "id": "F010",
+      "category": "functional",
+      "name": "calculateScholarship: score 75, fee 4000",
+      "expected": "400.0",
+      "sample": false
+    },
+    {
+      "id": "F011",
+      "category": "functional",
+      "name": "calculateScholarship: score 89, fee 4000",
+      "expected": "400.0",
+      "sample": false
+    },
+    {
+      "id": "F012",
+      "category": "functional",
+      "name": "calculateScholarship: score 90, fee 4000",
+      "expected": "800.0",
+      "sample": true
+    },
+    {
+      "id": "F013",
+      "category": "functional",
+      "name": "calculateScholarship: score 100, fee 4000",
+      "expected": "800.0",
+      "sample": false
+    },
+    {
+      "id": "F014",
+      "category": "functional",
+      "name": "calculateScholarship: score 101, fee 4000",
+      "expected": "-1.0",
+      "sample": false
+    },
+    {
+      "id": "F015",
+      "category": "functional",
+      "name": "checkEligibility: J101, age 18, score 49",
+      "expected": "-1",
+      "sample": false
+    },
+    {
+      "id": "F016",
+      "category": "functional",
+      "name": "checkEligibility: J101, age 18, score 50",
+      "expected": "0",
+      "sample": false
+    },
+    {
+      "id": "F017",
+      "category": "functional",
+      "name": "checkEligibility: w201, age 25, score 60",
+      "expected": "1",
+      "sample": false
+    },
+    {
+      "id": "F018",
+      "category": "functional",
+      "name": "checkEligibility: D301, age 25, score 69",
+      "expected": "-1",
+      "sample": false
+    },
+    {
+      "id": "F019",
+      "category": "functional",
+      "name": "checkEligibility: D301, age 25, score 70",
+      "expected": "2",
+      "sample": false
+    },
+    {
+      "id": "F020",
+      "category": "functional",
+      "name": "checkEligibility: X, age 25, score 99",
+      "expected": "-1",
+      "sample": false
+    },
+    {
+      "id": "F021",
+      "category": "functional",
+      "name": "checkEligibility: J101, age 61, score 99",
+      "expected": "-1",
+      "sample": false
+    },
+    {
+      "id": "F022",
+      "category": "functional",
+      "name": "enroll: J101, score 90",
+      "expected": "fee = 3200.0; ID = EN501; seats = [1, 3, 1]",
+      "sample": true
+    },
+    {
+      "id": "F023",
+      "category": "functional",
+      "name": "enroll: W201, score 75",
+      "expected": "fee = 5400.0; ID = EN501; seats = [2, 2, 1]",
+      "sample": false
+    },
+    {
+      "id": "F024",
+      "category": "functional",
+      "name": "enroll: D301, score 70",
+      "expected": "fee = 8000.0; ID = EN501; seats = [2, 3, 0]",
+      "sample": false
+    },
+    {
+      "id": "F025",
+      "category": "functional",
+      "name": "enroll: J101, score 49",
+      "expected": "fee = -1.0; ID = NA; seats = [2, 3, 1]",
+      "sample": false
+    },
+    {
+      "id": "F026",
+      "category": "functional",
+      "name": "enroll: X, score 99",
+      "expected": "fee = -1.0; ID = NA; seats = [2, 3, 1]",
+      "sample": false
+    },
+    {
+      "id": "F027",
+      "category": "functional",
+      "name": "Null learner",
+      "expected": "eligibility = -1; fee = -1.0; ID = NA",
+      "sample": false
+    },
+    {
+      "id": "F028",
+      "category": "functional",
+      "name": "Last seat and exhausted course",
+      "expected": "first ID EN501; second fee -1.0; counter 502",
+      "sample": false
+    },
+    {
+      "id": "F029",
+      "category": "functional",
+      "name": "Direct ID generation",
+      "expected": "EN501 then EN502",
+      "sample": false
+    },
+    {
+      "id": "F030",
+      "category": "functional",
+      "name": "Learner aggregation and accessors",
+      "expected": "same learner; name Mira; age 25; score 90",
+      "sample": false
+    }
+  ],
+  "methodCount": 5
+}

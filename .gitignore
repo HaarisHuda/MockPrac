@@ -1,0 +1,5 @@
+build/
+data/
+tmp/
+dist/
+__pycache__/

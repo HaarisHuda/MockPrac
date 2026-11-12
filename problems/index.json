@@ -1,0 +1,120 @@
+[
+  {
+    "id": "01-workspace",
+    "title": "Workspace Rental",
+    "subtitle": "Deposits for offices and shops",
+    "tags": [
+      "Inheritance",
+      "Overriding"
+    ],
+    "number": 1,
+    "methodCount": 4,
+    "structuralCount": 30,
+    "functionalCount": 35,
+    "fileCount": 4
+  },
+  {
+    "id": "02-equipment",
+    "title": "Equipment Hire",
+    "subtitle": "Member upgrades and rental bills",
+    "tags": [
+      "Inheritance",
+      "Aggregation",
+      "Association"
+    ],
+    "number": 2,
+    "methodCount": 4,
+    "structuralCount": 35,
+    "functionalCount": 33,
+    "fileCount": 5
+  },
+  {
+    "id": "03-bookstore",
+    "title": "Online Bookstore",
+    "subtitle": "Discounts, stock reservation and dispatch",
+    "tags": [
+      "Inheritance",
+      "Aggregation",
+      "Static state"
+    ],
+    "number": 3,
+    "methodCount": 5,
+    "structuralCount": 38,
+    "functionalCount": 29,
+    "fileCount": 4
+  },
+  {
+    "id": "04-training",
+    "title": "Training Course Enrollment",
+    "subtitle": "Eligibility, scholarships and limited seats",
+    "tags": [
+      "Aggregation",
+      "Association"
+    ],
+    "number": 4,
+    "methodCount": 5,
+    "structuralCount": 36,
+    "functionalCount": 30,
+    "fileCount": 4
+  },
+  {
+    "id": "05-courier",
+    "title": "Courier Booking",
+    "subtitle": "Different discount rules for delivery variants",
+    "tags": [
+      "Inheritance",
+      "Aggregation",
+      "Overriding"
+    ],
+    "number": 5,
+    "methodCount": 5,
+    "structuralCount": 38,
+    "functionalCount": 33,
+    "fileCount": 5
+  },
+  {
+    "id": "06-resort",
+    "title": "Resort Reservation",
+    "subtitle": "Room discounts and additional services",
+    "tags": [
+      "Inheritance",
+      "Aggregation",
+      "Association"
+    ],
+    "number": 6,
+    "methodCount": 4,
+    "structuralCount": 34,
+    "functionalCount": 31,
+    "fileCount": 5
+  },
+  {
+    "id": "07-sports",
+    "title": "Sports Facility Booking",
+    "subtitle": "Capacity checks and member concessions",
+    "tags": [
+      "Aggregation",
+      "Association",
+      "Static state"
+    ],
+    "number": 7,
+    "methodCount": 5,
+    "structuralCount": 33,
+    "functionalCount": 28,
+    "fileCount": 4
+  },
+  {
+    "id": "08-appliance",
+    "title": "Appliance Service Booking",
+    "subtitle": "Warranty rules and spare-part consumption",
+    "tags": [
+      "Inheritance",
+      "Aggregation",
+      "Association"
+    ],
+    "number": 8,
+    "methodCount": 5,
+    "structuralCount": 37,
+    "functionalCount": 31,
+    "fileCount": 5
+  }
+]

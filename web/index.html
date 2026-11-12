@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#152e2b"><title>OOP Practice Lab</title>
+  <link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#library"><span class="brand-icon">&lt;/&gt;</span><span>Practice Lab<small>JAVA · OBJECT ORIENTED</small></span></a>
+    <div class="nav-label">YOUR WORKSPACE</div>
+    <a class="nav-link active" href="#library"><span>▦</span> Problem library <span class="nav-count">8</span></a>
+    <div class="sidebar-progress"><div><span>Your progress</span><strong id="side-count">0 / 8</strong></div><div class="progress-track"><i id="side-progress"></i></div><p>One concept. One solution at a time.</p></div>
+    <div class="nav-label">PRACTICE PROBLEMS</div><nav id="problem-nav" aria-label="Practice problems"></nav>
+    <div class="sidebar-bottom"><span class="live-dot"></span> Running locally <span id="java-version"></span><button id="help-button" class="sidebar-help">Setup & keyboard shortcuts ↗</button></div>
+  </aside>
+  <main>
+    <header class="topbar"><div class="breadcrumb" id="breadcrumb">Workspace <span>/</span> Problem library</div><div class="profile-control"><label for="profile-select">Profile</label><select id="profile-select" aria-label="Current profile"></select><button id="add-profile" class="icon-button" title="Create local profile" aria-label="Create local profile">+</button></div></header>
+    <div id="library" class="library">
+      <div class="library-heading"><div><div class="eyebrow">FA1 · JAVA OOP PRACTICE</div><h1>Build your confidence,<br>one class at a time.</h1><p>Eight detailed challenges. Real Java execution.<br>Practice the relationships, rules, and edge cases.</p></div><div class="progress-card"><span class="progress-symbol">⌘</span><strong id="solved-count">0<span> / 8</span></strong><span>problems solved</span><div class="progress-track"><i id="library-progress"></i></div><small id="progress-caption">Your next step starts here.</small></div></div>
+      <div class="library-toolbar"><div class="filter-chips" id="topic-filters"><button class="chip active" data-topic="All">All problems</button><button class="chip" data-topic="Inheritance">Inheritance</button><button class="chip" data-topic="Association">Association</button><button class="chip" data-topic="Aggregation">Aggregation</button></div><span id="problem-count" class="muted">8 problems</span></div>
+      <div id="problem-cards" class="problem-cards"></div>
+      <div class="library-note"><span>✓</span><p><strong>A judge built for OOP.</strong> Every challenge checks your class structure and method behavior. Failed checks show expected values only.</p><span class="offline-pill">Works offline</span></div>
+    </div>
+    <div id="workspace" class="workspace hidden">
+      <div class="workspace-heading"><div><button id="back-button" class="text-button">← All problems</button><h1 id="problem-title"></h1></div><div class="workspace-actions"><button id="history-button" class="button secondary">◷ History <span id="history-count"></span></button><button id="download-button" class="button secondary">↓ Download files</button></div></div>
+      <div class="work-grid" id="work-grid">
+        <section class="statement-panel"><div class="panel-tabs"><button id="statement-tab" class="panel-tab active">Problem statement</button><button id="diagram-tab" class="panel-tab">Class diagram</button><span id="problem-number"></span></div><article id="statement" class="statement"></article><div id="diagram-panel" class="diagram-panel hidden"><p>Scroll to explore all classes. Open the diagram in a new tab for a larger view.</p><div id="standalone-diagram"></div><button id="open-diagram" class="button secondary">Open full diagram ↗</button><div class="diagram-legend"><p>△ Inheritance: the child extends its parent.</p><p>◇ Aggregation: the holder receives an independently created object.</p><p>— Association: one class uses another class.</p><p>+ public · − private · {static} shared across instances</p></div></div></section>
+        <div class="splitter" id="splitter" role="separator" aria-label="Resize problem and editor panels" aria-orientation="vertical" tabindex="0"></div>
+        <section class="coding-panel"><div class="editor-heading"><div><span class="java-badge">J</span> Java <span id="file-count" class="muted"></span></div><div><button id="upload-button" class="text-button">Upload .java</button><input id="file-upload" type="file" accept=".java" multiple hidden><button id="reset-button" class="text-button">Reset</button></div></div><div id="file-tabs" class="file-tabs" role="tablist" aria-label="Java files"></div><div class="file-info"><span id="file-mode"></span><span id="save-status" role="status">All changes saved</span></div><div class="code-editor" id="code-editor"><div id="line-numbers" class="line-numbers" aria-hidden="true"></div><div class="code-surface"><pre id="highlight" class="code-highlight" aria-hidden="true"></pre><textarea id="editor" aria-label="Java source code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"></textarea></div></div><div class="editor-footer"><span id="cursor-status">Ln 1, Col 1</span><span>UTF-8 <span>·</span> 4 spaces</span></div><div class="run-bar"><span id="run-hint">Tester.java runs your solution</span><button id="samples-button" class="button secondary">▷ Run Samples</button><button id="submit-button" class="button primary">Submit solution <span>→</span></button></div></section>
+      </div>
+      <section id="results-panel" class="results-panel"><div class="results-heading"><h2>Test results</h2><span id="run-meta" class="muted">Run your code to see results</span><button id="toggle-results" class="text-button" aria-expanded="true">Collapse ↑</button></div><div id="results-content"><div class="results-empty"><span>⌁</span><div><strong>Ready when you are.</strong><p>Run sample cases or submit for all structural and functional checks.</p></div><span class="shortcut">Ctrl + Enter</span></div></div></section>
+    </div>
+    <div id="loading" class="loading hidden">Loading your workspace…</div>
+  </main>
+  <div id="toast" class="toast hidden" role="status"></div>
+  <dialog id="modal"><div class="modal-top"><h2 id="modal-title"></h2><button id="close-modal" class="icon-button" aria-label="Close dialog">×</button></div><div id="modal-body"></div></dialog>
+</body>
+</html>

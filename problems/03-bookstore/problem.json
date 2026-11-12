@@ -1,0 +1,506 @@
+{
+  "id": "03-bookstore",
+  "title": "Online Bookstore",
+  "subtitle": "Discounts, stock reservation and dispatch",
+  "tags": [
+    "Inheritance",
+    "Aggregation",
+    "Static state"
+  ],
+  "number": 3,
+  "files": [
+    {
+      "name": "BookCatalog.java",
+      "editable": false,
+      "content": "/** BookCatalog \u2014 complete the TODO methods. */\npublic class BookCatalog {\n    public static String[] titles = {\"Java\", \"Networks\", \"Databases\"};\n    public static float[] prices = {400.0f, 500.0f, 600.0f};\n    public static int[] stock = {10, 20, 15};\n\n    public BookCatalog() {\n        \n    }\n\n    public float findPrice(String title) {\n        for(int i=0;i<titles.length;i++)if(titles[i].equals(title))return prices[i];return -1.0f;\n    }\n}\n"
+    },
+    {
+      "name": "BookOrder.java",
+      "editable": true,
+      "content": "/** BookOrder \u2014 complete the TODO methods. */\npublic class BookOrder {\n    private String title;\n    private int quantity;\n    private String paymentMode;\n    private double orderPrice;\n    private String trackingId = \"NA\";\n    private static int counter = 1000;\n\n    public BookOrder(String title, int quantity, String paymentMode) {\n        this.title=title;this.quantity=quantity;this.paymentMode=paymentMode;\n    }\n\n    public String getTitle() {\n        return title;\n    }\n\n    public int getQuantity() {\n        return quantity;\n    }\n\n    public String getPaymentMode() {\n        return paymentMode;\n    }\n\n    public double getOrderPrice() {\n        return orderPrice;\n    }\n\n    public void setOrderPrice(double orderPrice) {\n        this.orderPrice = orderPrice;\n    }\n\n    public String getTrackingId() {\n        return trackingId;\n    }\n\n    public void setTrackingId(String trackingId) {\n        this.trackingId = trackingId;\n    }\n\n    public String generateTrackingId() {\n        // TODO: implement the rules in the problem statement.\n        throw new UnsupportedOperationException(\"TODO: generateTrackingId\");\n    }\n}\n"
+    },
+    {
+      "name": "OnlineBookstore.java",
+      "editable": true,
+      "content": "/** OnlineBookstore \u2014 complete the TODO methods. */\npublic class OnlineBookstore extends BookCatalog {\n    private BookOrder order;\n    private int discountPercentage;\n\n    public OnlineBookstore(BookOrder order) {\n        this.order=order;\n    }\n\n    public BookOrder getOrder() {\n        return order;\n    }\n\n    public void identifyDiscount() {\n        // TODO: implement the rules in the problem statement.\n        throw new UnsupportedOperationException(\"TODO: identifyDiscount\");\n    }\n\n    public int checkStock() {\n        // TODO: implement the rules in the problem statement.\n        throw new UnsupportedOperationException(\"TODO: checkStock\");\n    }\n\n    @Override\n    public float findPrice(String title) {\n        // TODO: implement the rules in the problem statement.\n        throw new UnsupportedOperationException(\"TODO: findPrice\");\n    }\n\n    public void dispatchOrder() {\n        // TODO: implement the rules in the problem statement.\n        throw new UnsupportedOperationException(\"TODO: dispatchOrder\");\n    }\n}\n"
+    },
+    {
+      "name": "Tester.java",
+      "editable": false,
+      "content": "import java.lang.reflect.*;\nimport java.net.*;\nimport java.nio.charset.StandardCharsets;\nimport java.nio.file.*;\nimport java.util.*;\nimport java.util.concurrent.*;\nimport javax.tools.*;\nimport com.sun.source.tree.*;\nimport com.sun.source.util.*;\n\n/** Supplied judge. Run: javac *.java && java Tester [samples|all] [report-file] */\npublic class Tester {\n    interface Check { void run() throws Exception; }\n    static class Mismatch extends Exception {}\n    static class Missing extends Exception {}\n    static class Case {\n        String id, category, name, expected; boolean sample; Check check;\n        Case(String i,String c,String n,String e,boolean s,Check k){id=i;category=c;name=n;expected=e;sample=s;check=k;}\n    }\n    static List<Case> tests = new ArrayList<>();\n    static ThreadLocal<URLClassLoader> loaders = new ThreadLocal<>();\n    static void add(String id,String cat,String name,String expected,boolean sample,Check check){tests.add(new Case(id,cat,name,expected,sample,check));}\n    static Class<?> type(String name) throws Exception {\n        try { return Class.forName(name,false,loaders.get()); } catch(ClassNotFoundException e){throw new Missing();}\n    }\n    static boolean compatible(Class<?> t,Object v){\n        if(v==null)return !t.isPrimitive();\n        if(!t.isPrimitive())return t.isInstance(v);\n        return (t==int.class&&v instanceof Integer)||(t==float.class&&v instanceof Float)||(t==double.class&&v instanceof Double)||(t==boolean.class&&v instanceof Boolean)||(t==char.class&&v instanceof Character)||(t==long.class&&v instanceof Long);\n    }\n    static boolean argsMatch(Class<?>[] types,Object[] args){\n        if(types.length!=args.length)return false;\n        for(int i=0;i<types.length;i++)if(!compatible(types[i],args[i]))return false;\n        return true;\n    }\n    static Object o(String name,Object... args)throws Exception {\n        for(Constructor<?> k:type(name).getDeclaredConstructors())if(argsMatch(k.getParameterTypes(),args)){k.setAccessible(true);return k.newInstance(args);}\n        throw new Missing();\n    }\n    static Object c(Object obj,String method,Object... args)throws Exception {\n        for(Class<?> k=obj.getClass();k!=null;k=k.getSuperclass())for(Method m:k.getDeclaredMethods())if(m.getName().equals(method)&&argsMatch(m.getParameterTypes(),args)){m.setAccessible(true);return m.invoke(obj,args);}\n        throw new Missing();\n    }\n    static Object s(String name,String method,Object... args)throws Exception {\n        for(Method m:type(name).getDeclaredMethods())if(m.getName().equals(method)&&argsMatch(m.getParameterTypes(),args)){m.setAccessible(true);return m.invoke(null,args);}\n        throw new Missing();\n    }\n    static Field fld(Class<?> cls,String name)throws Exception {\n        for(Class<?> k=cls;k!=null;k=k.getSuperclass())try {Field f=k.getDeclaredField(name);f.setAccessible(true);return f;}catch(NoSuchFieldException ignored){}\n        throw new Missing();\n    }\n    static Object f(Object obj,String name)throws Exception{return fld(obj.getClass(),name).get(obj);}\n    static Object sf(String cls,String name)throws Exception{return fld(type(cls),name).get(null);}\n    static void set(Object obj,String name,Object value)throws Exception{fld(obj.getClass(),name).set(obj,value);}\n    static void eq(Object expected,Object actual)throws Exception {\n        if(expected instanceof Number && actual instanceof Number){\n            double a=((Number)actual).doubleValue(),e=((Number)expected).doubleValue();\n            if(!Double.isFinite(a)||Math.abs(a-e)>0.001)throw new Mismatch();\n        }else if(!Objects.deepEquals(expected,actual))throw new Mismatch();\n    }\n    static void same(Object a,Object b)throws Exception{if(a!=b)throw new Mismatch();}\n    static String signature(Class<?>[] ts){StringJoiner j=new StringJoiner(\",\");for(Class<?> t:ts)j.add(t.getTypeName());return j.toString();}\n    static void fieldCheck(String cls,String name,String typ,int modifiers)throws Exception{\n        Field x;try{x=type(cls).getDeclaredField(name);}catch(NoSuchFieldException e){throw new Mismatch();}\n        eq(typ,x.getType().getTypeName());eq(modifiers,x.getModifiers());\n    }\n    static void methodCheck(String cls,String name,String ret,String params,int modifiers)throws Exception{\n        for(Method m:type(cls).getDeclaredMethods())if(m.getName().equals(name)&&signature(m.getParameterTypes()).equals(params)){eq(ret,m.getReturnType().getTypeName());eq(modifiers,m.getModifiers());return;}\n        throw new Mismatch();\n    }\n    static void constructorCheck(String cls,String params)throws Exception{\n        for(Constructor<?> k:type(cls).getDeclaredConstructors())if(signature(k.getParameterTypes()).equals(params)){eq(Modifier.PUBLIC,k.getModifiers());return;}\n        throw new Mismatch();\n    }\n    static void exactMembers(String cls,int fields,int methods,int constructors)throws Exception{\n        Class<?> t=type(cls);eq(fields,(int)Arrays.stream(t.getDeclaredFields()).filter(x->!x.isSynthetic()).count());\n        eq(methods,(int)Arrays.stream(t.getDeclaredMethods()).filter(x->!x.isSynthetic()).count());eq(constructors,t.getDeclaredConstructors().length);\n    }\n    static void callsCheck(String cls,String method,String required)throws Exception {\n        JavaCompiler compiler=ToolProvider.getSystemJavaCompiler();\n        try(StandardJavaFileManager fm=compiler.getStandardFileManager(null,null,null)){\n            JavacTask task=(JavacTask)compiler.getTask(null,fm,d->{},List.of(\"-proc:none\"),null,fm.getJavaFileObjects(cls+\".java\"));\n            boolean[] found={false};\n            for(CompilationUnitTree unit:task.parse())new TreeScanner<Void,Void>(){\n                public Void visitMethod(MethodTree node,Void p){\n                    if(node.getName().contentEquals(method))new TreeScanner<Void,Void>(){\n                        public Void visitMethodInvocation(MethodInvocationTree n,Void v){if(n.getMethodSelect().toString().equals(required))found[0]=true;return super.visitMethodInvocation(n,v);}\n                    }.scan(node.getBody(),null);return null;\n                }\n            }.scan(unit,null);\n            eq(true,found[0]);\n        }\n    }\n    static String quoted(String s){return \"\\\"\"+s.replace(\"\\\\\",\"\\\\\\\\\").replace(\"\\\"\",\"\\\\\\\"\").replace(\"\\n\",\"\\\\n\").replace(\"\\r\",\"\\\\r\").replace(\"\\t\",\"\\\\t\")+\"\\\"\";}\n    static void register(){\n        add(\"S001\",\"structural\",\"BookCatalog superclass\",\"BookCatalog extends java.lang.Object\",true, () -> { eq(\"java.lang.Object\",type(\"BookCatalog\").getSuperclass().getName()); });\n        add(\"S002\",\"structural\",\"BookCatalog visibility\",\"public class\",false, () -> { eq(java.lang.reflect.Modifier.PUBLIC,type(\"BookCatalog\").getModifiers()); });\n        add(\"S003\",\"structural\",\"BookCatalog.titles\",\"public static String[] titles\",false, () -> { fieldCheck(\"BookCatalog\",\"titles\",\"java.lang.String[]\",9); });\n        add(\"S004\",\"structural\",\"BookCatalog.prices\",\"public static float[] prices\",false, () -> { fieldCheck(\"BookCatalog\",\"prices\",\"float[]\",9); });\n        add(\"S005\",\"structural\",\"BookCatalog.stock\",\"public static int[] stock\",false, () -> { fieldCheck(\"BookCatalog\",\"stock\",\"int[]\",9); });\n        add(\"S006\",\"structural\",\"BookCatalog constructor\",\"public BookCatalog()\",false, () -> { constructorCheck(\"BookCatalog\",\"\"); });\n        add(\"S007\",\"structural\",\"BookCatalog.findPrice signature\",\"public float findPrice(String title)\",false, () -> { methodCheck(\"BookCatalog\",\"findPrice\",\"float\",\"java.lang.String\",1); });\n        add(\"S008\",\"structural\",\"BookCatalog exact members\",\"Only the declared fields, methods and constructor\",false, () -> { exactMembers(\"BookCatalog\",3,1,1); });\n        add(\"S009\",\"structural\",\"BookOrder superclass\",\"BookOrder extends java.lang.Object\",true, () -> { eq(\"java.lang.Object\",type(\"BookOrder\").getSuperclass().getName()); });\n        add(\"S010\",\"structural\",\"BookOrder visibility\",\"public class\",false, () -> { eq(java.lang.reflect.Modifier.PUBLIC,type(\"BookOrder\").getModifiers()); });\n        add(\"S011\",\"structural\",\"BookOrder.title\",\"private String title\",false, () -> { fieldCheck(\"BookOrder\",\"title\",\"java.lang.String\",2); });\n        add(\"S012\",\"structural\",\"BookOrder.quantity\",\"private int quantity\",false, () -> { fieldCheck(\"BookOrder\",\"quantity\",\"int\",2); });\n        add(\"S013\",\"structural\",\"BookOrder.paymentMode\",\"private String paymentMode\",false, () -> { fieldCheck(\"BookOrder\",\"paymentMode\",\"java.lang.String\",2); });\n        add(\"S014\",\"structural\",\"BookOrder.orderPrice\",\"private double orderPrice\",false, () -> { fieldCheck(\"BookOrder\",\"orderPrice\",\"double\",2); });\n        add(\"S015\",\"structural\",\"BookOrder.trackingId\",\"private String trackingId\",false, () -> { fieldCheck(\"BookOrder\",\"trackingId\",\"java.lang.String\",2); });\n        add(\"S016\",\"structural\",\"BookOrder.counter\",\"private static int counter\",false, () -> { fieldCheck(\"BookOrder\",\"counter\",\"int\",10); });\n        add(\"S017\",\"structural\",\"BookOrder constructor\",\"public BookOrder(String title, int quantity, String paymentMode)\",false, () -> { constructorCheck(\"BookOrder\",\"java.lang.String,int,java.lang.String\"); });\n        add(\"S018\",\"structural\",\"BookOrder.getTitle signature\",\"public String getTitle()\",false, () -> { methodCheck(\"BookOrder\",\"getTitle\",\"java.lang.String\",\"\",1); });\n        add(\"S019\",\"structural\",\"BookOrder.getQuantity signature\",\"public int getQuantity()\",false, () -> { methodCheck(\"BookOrder\",\"getQuantity\",\"int\",\"\",1); });\n        add(\"S020\",\"structural\",\"BookOrder.getPaymentMode signature\",\"public String getPaymentMode()\",false, () -> { methodCheck(\"BookOrder\",\"getPaymentMode\",\"java.lang.String\",\"\",1); });\n        add(\"S021\",\"structural\",\"BookOrder.getOrderPrice signature\",\"public double getOrderPrice()\",false, () -> { methodCheck(\"BookOrder\",\"getOrderPrice\",\"double\",\"\",1); });\n        add(\"S022\",\"structural\",\"BookOrder.setOrderPrice signature\",\"public void setOrderPrice(double orderPrice)\",false, () -> { methodCheck(\"BookOrder\",\"setOrderPrice\",\"void\",\"double\",1); });\n        add(\"S023\",\"structural\",\"BookOrder.getTrackingId signature\",\"public String getTrackingId()\",false, () -> { methodCheck(\"BookOrder\",\"getTrackingId\",\"java.lang.String\",\"\",1); });\n        add(\"S024\",\"structural\",\"BookOrder.setTrackingId signature\",\"public void setTrackingId(String trackingId)\",false, () -> { methodCheck(\"BookOrder\",\"setTrackingId\",\"void\",\"java.lang.String\",1); });\n        add(\"S025\",\"structural\",\"BookOrder.generateTrackingId signature\",\"public String generateTrackingId()\",false, () -> { methodCheck(\"BookOrder\",\"generateTrackingId\",\"java.lang.String\",\"\",1); });\n        add(\"S026\",\"structural\",\"BookOrder exact members\",\"Only the declared fields, methods and constructor\",false, () -> { exactMembers(\"BookOrder\",6,8,1); });\n        add(\"S027\",\"structural\",\"OnlineBookstore superclass\",\"OnlineBookstore extends BookCatalog\",true, () -> { eq(\"BookCatalog\",type(\"OnlineBookstore\").getSuperclass().getName()); });\n        add(\"S028\",\"structural\",\"OnlineBookstore visibility\",\"public class\",false, () -> { eq(java.lang.reflect.Modifier.PUBLIC,type(\"OnlineBookstore\").getModifiers()); });\n        add(\"S029\",\"structural\",\"OnlineBookstore.order\",\"private BookOrder order\",false, () -> { fieldCheck(\"OnlineBookstore\",\"order\",\"BookOrder\",2); });\n        add(\"S030\",\"structural\",\"OnlineBookstore.discountPercentage\",\"private int discountPercentage\",false, () -> { fieldCheck(\"OnlineBookstore\",\"discountPercentage\",\"int\",2); });\n        add(\"S031\",\"structural\",\"OnlineBookstore constructor\",\"public OnlineBookstore(BookOrder order)\",false, () -> { constructorCheck(\"OnlineBookstore\",\"BookOrder\"); });\n        add(\"S032\",\"structural\",\"OnlineBookstore.getOrder signature\",\"public BookOrder getOrder()\",false, () -> { methodCheck(\"OnlineBookstore\",\"getOrder\",\"BookOrder\",\"\",1); });\n        add(\"S033\",\"structural\",\"OnlineBookstore.identifyDiscount signature\",\"public void identifyDiscount()\",false, () -> { methodCheck(\"OnlineBookstore\",\"identifyDiscount\",\"void\",\"\",1); });\n        add(\"S034\",\"structural\",\"OnlineBookstore.checkStock signature\",\"public int checkStock()\",false, () -> { methodCheck(\"OnlineBookstore\",\"checkStock\",\"int\",\"\",1); });\n        add(\"S035\",\"structural\",\"OnlineBookstore.findPrice signature\",\"public float findPrice(String title)\",false, () -> { methodCheck(\"OnlineBookstore\",\"findPrice\",\"float\",\"java.lang.String\",1); });\n        add(\"S036\",\"structural\",\"OnlineBookstore.findPrice superclass call\",\"invoke super.findPrice(...) in findPrice\",false, () -> { callsCheck(\"OnlineBookstore\",\"findPrice\",\"super.findPrice\"); });\n        add(\"S037\",\"structural\",\"OnlineBookstore.dispatchOrder signature\",\"public void dispatchOrder()\",false, () -> { methodCheck(\"OnlineBookstore\",\"dispatchOrder\",\"void\",\"\",1); });\n        add(\"S038\",\"structural\",\"OnlineBookstore exact members\",\"Only the declared fields, methods and constructor\",false, () -> { exactMembers(\"OnlineBookstore\",2,5,1); });\n        add(\"F001\",\"functional\",\"identifyDiscount: Prepaid\",\"discountPercentage = 5\",true, () -> { Object x=o(\"OnlineBookstore\",o(\"BookOrder\",\"Java\",1,\"Prepaid\"));c(x,\"identifyDiscount\");eq(5,f(x,\"discountPercentage\")); });\n        add(\"F002\",\"functional\",\"identifyDiscount: COD\",\"discountPercentage = 0\",false, () -> { Object x=o(\"OnlineBookstore\",o(\"BookOrder\",\"Java\",1,\"COD\"));c(x,\"identifyDiscount\");eq(0,f(x,\"discountPercentage\")); });\n        add(\"F003\",\"functional\",\"identifyDiscount: prepaid\",\"discountPercentage = -1\",false, () -> { Object x=o(\"OnlineBookstore\",o(\"BookOrder\",\"Java\",1,\"prepaid\"));c(x,\"identifyDiscount\");eq(-1,f(x,\"discountPercentage\")); });\n        add(\"F004\",\"functional\",\"identifyDiscount: Card\",\"discountPercentage = -1\",false, () -> { Object x=o(\"OnlineBookstore\",o(\"BookOrder\",\"Java\",1,\"Card\"));c(x,\"identifyDiscount\");eq(-1,f(x,\"discountPercentage\")); });\n        add(\"F005\",\"functional\",\"identifyDiscount: None\",\"discountPercentage = -1\",false, () -> { Object x=o(\"OnlineBookstore\",o(\"BookOrder\",\"Java\",1,null));c(x,\"identifyDiscount\");eq(-1,f(x,\"discountPercentage\")); });\n        add(\"F006\",\"functional\",\"checkStock: Java, quantity 1\",\"return = 1; Java stock = 9\",false, () -> { Object x=o(\"OnlineBookstore\",o(\"BookOrder\",\"Java\",1,\"COD\"));eq(1,c(x,\"checkStock\"));eq(9,((int[])sf(\"BookCatalog\",\"stock\"))[0]); });\n        add(\"F007\",\"functional\",\"checkStock: Java, quantity 10\",\"return = 10; Java stock = 0\",true, () -> { Object x=o(\"OnlineBookstore\",o(\"BookOrder\",\"Java\",10,\"COD\"));eq(10,c(x,\"checkStock\"));eq(0,((int[])sf(\"BookCatalog\",\"stock\"))[0]); });\n        add(\"F008\",\"functional\",\"checkStock: Java, quantity 11\",\"return = -1; Java stock = 10\",false, () -> { Object x=o(\"OnlineBookstore\",o(\"BookOrder\",\"Java\",11,\"COD\"));eq(-1,c(x,\"checkStock\"));eq(10,((int[])sf(\"BookCatalog\",\"stock\"))[0]); });\n        add(\"F009\",\"functional\",\"checkStock: Java, quantity 0\",\"return = -1; Java stock = 10\",false, () -> { Object x=o(\"OnlineBookstore\",o(\"BookOrder\",\"Java\",0,\"COD\"));eq(-1,c(x,\"checkStock\"));eq(10,((int[])sf(\"BookCatalog\",\"stock\"))[0]); });\n        add(\"F010\",\"functional\",\"checkStock: Java, quantity -1\",\"return = -1; Java stock = 10\",false, () -> { Object x=o(\"OnlineBookstore\",o(\"BookOrder\",\"Java\",-1,\"COD\"));eq(-1,c(x,\"checkStock\"));eq(10,((int[])sf(\"BookCatalog\",\"stock\"))[0]); });\n        add(\"F011\",\"functional\",\"checkStock: java, quantity 1\",\"return = -1; Java stock = 10\",false, () -> { Object x=o(\"OnlineBookstore\",o(\"BookOrder\",\"java\",1,\"COD\"));eq(-1,c(x,\"checkStock\"));eq(10,((int[])sf(\"BookCatalog\",\"stock\"))[0]); });\n        add(\"F012\",\"functional\",\"checkStock: Unknown, quantity 1\",\"return = -1; Java stock = 10\",false, () -> { Object x=o(\"OnlineBookstore\",o(\"BookOrder\",\"Unknown\",1,\"COD\"));eq(-1,c(x,\"checkStock\"));eq(10,((int[])sf(\"BookCatalog\",\"stock\"))[0]); });\n        add(\"F013\",\"functional\",\"checkStock: Networks, quantity 20\",\"return = 20; Java stock = 10\",false, () -> { Object x=o(\"OnlineBookstore\",o(\"BookOrder\",\"Networks\",20,\"COD\"));eq(20,c(x,\"checkStock\"));eq(10,((int[])sf(\"BookCatalog\",\"stock\"))[0]); });\n        add(\"F014\",\"functional\",\"findPrice: Java, Prepaid\",\"380.0\",false, () -> { Object x=o(\"OnlineBookstore\",o(\"BookOrder\",\"Java\",1,\"Prepaid\"));eq(380.0f,c(x,\"findPrice\",\"Java\"));eq(new int[]{10,20,15},sf(\"BookCatalog\",\"stock\")); });\n        add(\"F015\",\"functional\",\"findPrice: Networks, Prepaid\",\"475.0\",false, () -> { Object x=o(\"OnlineBookstore\",o(\"BookOrder\",\"Networks\",1,\"Prepaid\"));eq(475.0f,c(x,\"findPrice\",\"Networks\"));eq(new int[]{10,20,15},sf(\"BookCatalog\",\"stock\")); });\n        add(\"F016\",\"functional\",\"findPrice: Databases, COD\",\"600.0\",false, () -> { Object x=o(\"OnlineBookstore\",o(\"BookOrder\",\"Databases\",1,\"COD\"));eq(600.0f,c(x,\"findPrice\",\"Databases\"));eq(new int[]{10,20,15},sf(\"BookCatalog\",\"stock\")); });\n        add(\"F017\",\"functional\",\"findPrice: Java, cod\",\"-1.0\",false, () -> { Object x=o(\"OnlineBookstore\",o(\"BookOrder\",\"Java\",1,\"cod\"));eq(-1.0f,c(x,\"findPrice\",\"Java\"));eq(new int[]{10,20,15},sf(\"BookCatalog\",\"stock\")); });\n        add(\"F018\",\"functional\",\"findPrice: java, COD\",\"-1.0\",false, () -> { Object x=o(\"OnlineBookstore\",o(\"BookOrder\",\"java\",1,\"COD\"));eq(-1.0f,c(x,\"findPrice\",\"java\"));eq(new int[]{10,20,15},sf(\"BookCatalog\",\"stock\")); });\n        add(\"F019\",\"functional\",\"findPrice: Unknown, Prepaid\",\"-1.0\",false, () -> { Object x=o(\"OnlineBookstore\",o(\"BookOrder\",\"Unknown\",1,\"Prepaid\"));eq(-1.0f,c(x,\"findPrice\",\"Unknown\"));eq(new int[]{10,20,15},sf(\"BookCatalog\",\"stock\")); });\n        add(\"F020\",\"functional\",\"dispatchOrder: Java, 2, Prepaid\",\"orderPrice = 760.0; trackingId = BK1000; Java stock = 8\",true, () -> { Object ord=o(\"BookOrder\",\"Java\",2,\"Prepaid\");c(o(\"OnlineBookstore\",ord),\"dispatchOrder\");eq(760.0,c(ord,\"getOrderPrice\"));eq(\"BK1000\",c(ord,\"getTrackingId\"));eq(8,((int[])sf(\"BookCatalog\",\"stock\"))[0]); });\n        add(\"F021\",\"functional\",\"dispatchOrder: Java, 10, COD\",\"orderPrice = 4000.0; trackingId = BK1000; Java stock = 0\",false, () -> { Object ord=o(\"BookOrder\",\"Java\",10,\"COD\");c(o(\"OnlineBookstore\",ord),\"dispatchOrder\");eq(4000.0,c(ord,\"getOrderPrice\"));eq(\"BK1000\",c(ord,\"getTrackingId\"));eq(0,((int[])sf(\"BookCatalog\",\"stock\"))[0]); });\n        add(\"F022\",\"functional\",\"dispatchOrder: Java, 11, COD\",\"orderPrice = -1.0; trackingId = NA; Java stock = 10\",false, () -> { Object ord=o(\"BookOrder\",\"Java\",11,\"COD\");c(o(\"OnlineBookstore\",ord),\"dispatchOrder\");eq(-1.0,c(ord,\"getOrderPrice\"));eq(\"NA\",c(ord,\"getTrackingId\"));eq(10,((int[])sf(\"BookCatalog\",\"stock\"))[0]); });\n        add(\"F023\",\"functional\",\"dispatchOrder: Java, 2, Card\",\"orderPrice = -1.0; trackingId = NA; Java stock = 8\",false, () -> { Object ord=o(\"BookOrder\",\"Java\",2,\"Card\");c(o(\"OnlineBookstore\",ord),\"dispatchOrder\");eq(-1.0,c(ord,\"getOrderPrice\"));eq(\"NA\",c(ord,\"getTrackingId\"));eq(8,((int[])sf(\"BookCatalog\",\"stock\"))[0]); });\n        add(\"F024\",\"functional\",\"dispatchOrder: java, 1, COD\",\"orderPrice = -1.0; trackingId = NA; Java stock = 10\",false, () -> { Object ord=o(\"BookOrder\",\"java\",1,\"COD\");c(o(\"OnlineBookstore\",ord),\"dispatchOrder\");eq(-1.0,c(ord,\"getOrderPrice\"));eq(\"NA\",c(ord,\"getTrackingId\"));eq(10,((int[])sf(\"BookCatalog\",\"stock\"))[0]); });\n        add(\"F025\",\"functional\",\"dispatchOrder: Java, 0, COD\",\"orderPrice = -1.0; trackingId = NA; Java stock = 10\",false, () -> { Object ord=o(\"BookOrder\",\"Java\",0,\"COD\");c(o(\"OnlineBookstore\",ord),\"dispatchOrder\");eq(-1.0,c(ord,\"getOrderPrice\"));eq(\"NA\",c(ord,\"getTrackingId\"));eq(10,((int[])sf(\"BookCatalog\",\"stock\"))[0]); });\n        add(\"F026\",\"functional\",\"Tracking IDs across two orders\",\"BK1000, BK1001; counter = 1002\",false, () -> { Object a=o(\"BookOrder\",\"Java\",1,\"COD\"),b=o(\"BookOrder\",\"Java\",1,\"COD\");eq(\"BK1000\",c(a,\"generateTrackingId\"));eq(\"BK1001\",c(b,\"generateTrackingId\"));eq(1002,sf(\"BookOrder\",\"counter\")); });\n        add(\"F027\",\"functional\",\"Failed dispatch does not consume ID\",\"successful order receives BK1000\",false, () -> { c(o(\"OnlineBookstore\",o(\"BookOrder\",\"Missing\",1,\"COD\")),\"dispatchOrder\");Object b=o(\"BookOrder\",\"Java\",1,\"COD\");c(o(\"OnlineBookstore\",b),\"dispatchOrder\");eq(\"BK1000\",c(b,\"getTrackingId\")); });\n        add(\"F028\",\"functional\",\"Repeated dispatch\",\"price = 760.0; ID = BK1001; Java stock = 6\",false, () -> { Object a=o(\"BookOrder\",\"Java\",2,\"Prepaid\");Object x=o(\"OnlineBookstore\",a);c(x,\"dispatchOrder\");c(x,\"dispatchOrder\");eq(760.0,c(a,\"getOrderPrice\"));eq(\"BK1001\",c(a,\"getTrackingId\"));eq(6,((int[])sf(\"BookCatalog\",\"stock\"))[0]); });\n        add(\"F029\",\"functional\",\"Order aggregation\",\"same BookOrder reference; title = Java; quantity = 2; mode = COD\",false, () -> { Object a=o(\"BookOrder\",\"Java\",2,\"COD\");same(a,c(o(\"OnlineBookstore\",a),\"getOrder\"));eq(\"Java\",c(a,\"getTitle\"));eq(2,c(a,\"getQuantity\"));eq(\"COD\",c(a,\"getPaymentMode\")); });\n    }\n    public static void main(String[] args)throws Exception {\n        java.io.PrintStream judgeOutput=System.out;\n        System.setOut(new java.io.PrintStream(java.io.OutputStream.nullOutputStream()));\n        System.setErr(new java.io.PrintStream(java.io.OutputStream.nullOutputStream()));\n        register();boolean samples=args.length>0&&args[0].equals(\"samples\");\n        Path report=args.length>1?Paths.get(args[1]):null;\n        if(report!=null)Files.write(report,new byte[0]);\n        URL classes=Tester.class.getProtectionDomain().getCodeSource().getLocation();\n        int passed=0,total=0;\n        for(Case t:tests){\n            if(samples&&!t.sample)continue;total++;\n            ExecutorService executor=Executors.newSingleThreadExecutor(r->{Thread th=new Thread(r);th.setDaemon(true);return th;});\n            Future<String> task=executor.submit(()->{\n                try(URLClassLoader loader=new URLClassLoader(new URL[]{classes},ClassLoader.getPlatformClassLoader())){\n                    loaders.set(loader);t.check.run();return \"passed\";\n                }catch(Missing e){return \"blocked\";}catch(Mismatch e){return \"failed\";}catch(Throwable e){return \"runtime_error\";}\n                finally{loaders.remove();}\n            });\n            String status;\n            try{status=task.get(1500,TimeUnit.MILLISECONDS);}catch(TimeoutException e){status=\"time_limit\";task.cancel(true);}catch(Exception e){status=\"runtime_error\";}\n            executor.shutdownNow();if(status.equals(\"passed\"))passed++;\n            String row=\"{\\\"id\\\":\"+quoted(t.id)+\",\\\"status\\\":\"+quoted(status)+\"}\";\n            if(report!=null)Files.writeString(report,row+\"\\n\",StandardCharsets.UTF_8,StandardOpenOption.APPEND);\n            else judgeOutput.println(t.category+\" | \"+t.name+\" | \"+status+(status.equals(\"passed\")?\"\":\" | Expected: \"+t.expected));\n            if(status.equals(\"time_limit\"))break;\n        }\n        if(report==null)judgeOutput.println(\"Passed \"+passed+\" / \"+total);\n    }\n}\n"
+    }
+  ],
+  "statement": "<section><h2>Problem description</h2><p>PageTurner sells selected books online. Complete the order and online-store classes to reserve stock, apply payment discounts and generate dispatch IDs. Carefully follow the stated sequence: reservation can occur before payment validation.</p></section><section><h2>Class diagram</h2><p>One Java file per class. The supplied Tester.java is the entry point for the custom judge.</p><div class=\"diagram\"><img src=\"/api/diagram?id=03-bookstore\" alt=\"Online Bookstore class diagram\"></div><p class=\"muted\">Open diagram to zoom. + public \u00b7 \u2212 private \u00b7 hollow triangle: inheritance \u00b7 hollow diamond: aggregation \u00b7 line: association.</p><button class=\"text-button\" data-diagram=\"03-bookstore\">Open full class diagram \u2197</button></section><section><h2>Notes and constraints</h2><ul><li>Use exactly the class names, fields, constructors, method signatures and access modifiers shown. Do not add instance/static fields or methods to the solution classes. Local variables are allowed.</li><li>Keep supplied initial array entries unchanged in source. Update mutable arrays only when the method rules require it.</li><li>Follow each method\u2019s specified comparison rules. Do not assume a single global case-sensitivity rule.</li><li>Implement only the TODO methods. Supplied methods and constructors are already complete. Each public class belongs in its own matching .java file.</li><li>Use primitive return types exactly as shown (for example boolean, not Boolean). Do not print answers; Tester invokes methods and inspects state.</li><li>Numeric results are compared with an absolute tolerance of 0.001. Do not add rounding unless explicitly required. Strings, arrays, IDs, counters and structural declarations are checked exactly.</li><li>Independent test cases reset all static data. Multi-step cases preserve it between operations. Inputs outside an explicitly stated assumption are not tested.</li><li>OnlineBookstore always receives a non-null BookOrder. Book titles and payment modes may be null and then fail their respective lookup.</li><li>Independent tests start with the original stock and counter. Within a multi-order scenario, stock and counter are shared.</li></ul></section><section><h2>Implementation details</h2><table><thead><tr><th>File</th><th>Status</th></tr></thead><tbody><tr><td><code>BookCatalog.java</code></td><td>Fully implemented \u00b7 read-only</td></tr><tr><td><code>BookOrder.java</code></td><td>Partially implemented</td></tr><tr><td><code>OnlineBookstore.java</code></td><td>Partially implemented</td></tr><tr><td><code>Tester.java</code></td><td>Supplied custom judge \u00b7 read-only</td></tr></tbody></table></section><section><h2>BookCatalog class</h2><h3>Attributes and initial values</h3><table><thead><tr><th>Declaration</th><th>Initial value</th></tr></thead><tbody><tr><td><code>public static String[] titles</code></td><td><code>{&quot;Java&quot;, &quot;Networks&quot;, &quot;Databases&quot;}</code></td></tr><tr><td><code>public static float[] prices</code></td><td><code>{400.0f, 500.0f, 600.0f}</code></td></tr><tr><td><code>public static int[] stock</code></td><td><code>{10, 20, 15}</code></td></tr></tbody></table><p>The supplied arrays correspond one-to-one by index. For example, index 0 in each array describes the same catalogue entry.</p><h3>Constructor: <code>BookCatalog()</code></h3><p class=\"method-status\">Supplied</p><ul><li>Store each argument in its corresponding field.</li></ul><h3><code>float findPrice(String title)</code></h3><p class=\"method-status \">Supplied</p><ol><li>Match title case-sensitively and return its price; return -1.0f when absent, including null.</li></ol></section><section><h2>BookOrder class</h2><h3>Attributes and initial values</h3><table><thead><tr><th>Declaration</th><th>Initial value</th></tr></thead><tbody><tr><td><code>private String title</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr><tr><td><code>private int quantity</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr><tr><td><code>private String paymentMode</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr><tr><td><code>private double orderPrice</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr><tr><td><code>private String trackingId</code></td><td><code>&quot;NA&quot;</code></td></tr><tr><td><code>private static int counter</code></td><td><code>1000</code></td></tr></tbody></table><h3>Constructor: <code>BookOrder(String title, int quantity, String paymentMode)</code></h3><p class=\"method-status\">Supplied</p><ul><li>Store each argument in its corresponding field.</li></ul><h3><code>String getTitle()</code></h3><p class=\"method-status \">Supplied</p><ol><li>Return title without changing any state.</li></ol><h3><code>int getQuantity()</code></h3><p class=\"method-status \">Supplied</p><ol><li>Return quantity without changing any state.</li></ol><h3><code>String getPaymentMode()</code></h3><p class=\"method-status \">Supplied</p><ol><li>Return paymentMode without changing any state.</li></ol><h3><code>double getOrderPrice()</code></h3><p class=\"method-status \">Supplied</p><ol><li>Return orderPrice without changing any state.</li></ol><h3><code>void setOrderPrice(double orderPrice)</code></h3><p class=\"method-status \">Supplied</p><ol><li>Set orderPrice to the supplied value.</li></ol><h3><code>String getTrackingId()</code></h3><p class=\"method-status \">Supplied</p><ol><li>Return trackingId without changing any state.</li></ol><h3><code>void setTrackingId(String trackingId)</code></h3><p class=\"method-status \">Supplied</p><ol><li>Set trackingId to the supplied value.</li></ol><h3><code>String generateTrackingId()</code></h3><p class=\"method-status todo\">You implement</p><ol><li>Set trackingId to BK followed by the current counter, then increment counter by one.</li><li>The first generated ID is BK1000, then BK1001, and so on across all BookOrder objects.</li><li>Return the generated ID. Constructing an order alone does not consume an ID.</li></ol></section><section><h2>OnlineBookstore class</h2><h3>Attributes and initial values</h3><table><thead><tr><th>Declaration</th><th>Initial value</th></tr></thead><tbody><tr><td><code>private BookOrder order</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr><tr><td><code>private int discountPercentage</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr></tbody></table><h3>Constructor: <code>OnlineBookstore(BookOrder order)</code></h3><p class=\"method-status\">Supplied</p><ul><li>Store the original non-null BookOrder reference.</li></ul><h3><code>BookOrder getOrder()</code></h3><p class=\"method-status \">Supplied</p><ol><li>Return order without changing any state.</li></ol><h3><code>void identifyDiscount()</code></h3><p class=\"method-status todo\">You implement</p><ol><li>For paymentMode exactly Prepaid, set discountPercentage to 5. For COD set it to 0.</li><li>For every other value, including null, set discountPercentage to -1. Matching is case-sensitive.</li></ol><h3><code>int checkStock()</code></h3><p class=\"method-status todo\">You implement</p><ol><li>Find the order title in titles using case-sensitive matching. If not found, return -1.</li><li>If quantity is non-positive or greater than the matching stock, return -1 without changing stock.</li><li>Otherwise immediately deduct quantity from stock and return quantity. This method reserves stock on every successful call.</li></ol><h3><code>float findPrice(String title)</code></h3><p class=\"method-status todo\">You implement</p><ol><li>Call super.findPrice(title). Return -1.0f if no price is found.</li><li>Otherwise invoke identifyDiscount(). If discountPercentage is -1, return -1.0f.</li><li>Return the base price minus its percentage discount. Do not change inventory.</li></ol><h3><code>void dispatchOrder()</code></h3><p class=\"method-status todo\">You implement</p><ol><li>Invoke checkStock() first, then findPrice() for the order title.</li><li>If either result is -1, set orderPrice to -1.0 and trackingId to NA; do not generate an ID.</li><li>Otherwise set orderPrice = reserved quantity \u00d7 discounted unit price, then invoke generateTrackingId().</li><li>Stock reserved by checkStock remains deducted even when payment is invalid. This ordering is intentional.</li><li>Each successful dispatch call is a new reservation and generates a new ID.</li></ol></section><section><h2>Worked examples</h2><div class=\"example\"><h3>Example 1</h3><p><strong>Setup:</strong> Java, quantity 2, Prepaid</p><p><strong>Expected:</strong> Discounted unit price = 380.0; orderPrice = 760.0; Java stock becomes 8; first tracking ID = BK1000.</p></div><div class=\"example\"><h3>Example 2</h3><p><strong>Setup:</strong> Java, quantity 2, Card</p><p><strong>Expected:</strong> Stock is reserved first and becomes 8. Payment is invalid: orderPrice = -1.0 and trackingId = NA. No ID is consumed.</p></div></section><section><h2>How your solution is tested</h2><p>Run Samples executes selected examples and boundaries. Submit executes all structural and functional cases. Failed cases show the expected return value or expected state only. Missing dependencies are marked Blocked; runtime failures and time limits are separate statuses.</p><p>Tester.java is supplied and visible for local study. It is restored from the problem pack on every judged run. To run an exported solution manually: <code>javac *.java</code>, then <code>java Tester all</code>.</p></section>",
+  "tests": [
+    {
+      "id": "S001",
+      "category": "structural",
+      "name": "BookCatalog superclass",
+      "expected": "BookCatalog extends java.lang.Object",
+      "sample": true
+    },
+    {
+      "id": "S002",
+      "category": "structural",
+      "name": "BookCatalog visibility",
+      "expected": "public class",
+      "sample": false
+    },
+    {
+      "id": "S003",
+      "category": "structural",
+      "name": "BookCatalog.titles",
+      "expected": "public static String[] titles",
+      "sample": false
+    },
+    {
+      "id": "S004",
+      "category": "structural",
+      "name": "BookCatalog.prices",
+      "expected": "public static float[] prices",
+      "sample": false
+    },
+    {
+      "id": "S005",
+      "category": "structural",
+      "name": "BookCatalog.stock",
+      "expected": "public static int[] stock",
+      "sample": false
+    },
+    {
+      "id": "S006",
+      "category": "structural",
+      "name": "BookCatalog constructor",
+      "expected": "public BookCatalog()",
+      "sample": false
+    },
+    {
+      "id": "S007",
+      "category": "structural",
+      "name": "BookCatalog.findPrice signature",
+      "expected": "public float findPrice(String title)",
+      "sample": false
+    },
+    {
+      "id": "S008",
+      "category": "structural",
+      "name": "BookCatalog exact members",
+      "expected": "Only the declared fields, methods and constructor",
+      "sample": false
+    },
+    {
+      "id": "S009",
+      "category": "structural",
+      "name": "BookOrder superclass",
+      "expected": "BookOrder extends java.lang.Object",
+      "sample": true
+    },
+    {
+      "id": "S010",
+      "category": "structural",
+      "name": "BookOrder visibility",
+      "expected": "public class",
+      "sample": false
+    },
+    {
+      "id": "S011",
+      "category": "structural",
+      "name": "BookOrder.title",
+      "expected": "private String title",
+      "sample": false
+    },
+    {
+      "id": "S012",
+      "category": "structural",
+      "name": "BookOrder.quantity",
+      "expected": "private int quantity",
+      "sample": false
+    },
+    {
+      "id": "S013",
+      "category": "structural",
+      "name": "BookOrder.paymentMode",
+      "expected": "private String paymentMode",
+      "sample": false
+    },
+    {
+      "id": "S014",
+      "category": "structural",
+      "name": "BookOrder.orderPrice",
+      "expected": "private double orderPrice",
+      "sample": false
+    },
+    {
+      "id": "S015",
+      "category": "structural",
+      "name": "BookOrder.trackingId",
+      "expected": "private String trackingId",
+      "sample": false
+    },
+    {
+      "id": "S016",
+      "category": "structural",
+      "name": "BookOrder.counter",
+      "expected": "private static int counter",
+      "sample": false
+    },
+    {
+      "id": "S017",
+      "category": "structural",
+      "name": "BookOrder constructor",
+      "expected": "public BookOrder(String title, int quantity, String paymentMode)",
+      "sample": false
+    },
+    {
+      "id": "S018",
+      "category": "structural",
+      "name": "BookOrder.getTitle signature",
+      "expected": "public String getTitle()",
+      "sample": false
+    },
+    {
+      "id": "S019",
+      "category": "structural",
+      "name": "BookOrder.getQuantity signature",
+      "expected": "public int getQuantity()",
+      "sample": false
+    },
+    {
+      "id": "S020",
+      "category": "structural",
+      "name": "BookOrder.getPaymentMode signature",
+      "expected": "public String getPaymentMode()",
+      "sample": false
+    },
+    {
+      "id": "S021",
+      "category": "structural",
+      "name": "BookOrder.getOrderPrice signature",
+      "expected": "public double getOrderPrice()",
+      "sample": false
+    },
+    {
+      "id": "S022",
+      "category": "structural",
+      "name": "BookOrder.setOrderPrice signature",
+      "expected": "public void setOrderPrice(double orderPrice)",
+      "sample": false
+    },
+    {
+      "id": "S023",
+      "category": "structural",
+      "name": "BookOrder.getTrackingId signature",
+      "expected": "public String getTrackingId()",
+      "sample": false
+    },
+    {
+      "id": "S024",
+      "category": "structural",
+      "name": "BookOrder.setTrackingId signature",
+      "expected": "public void setTrackingId(String trackingId)",
+      "sample": false
+    },
+    {
+      "id": "S025",
+      "category": "structural",
+      "name": "BookOrder.generateTrackingId signature",
+      "expected": "public String generateTrackingId()",
+      "sample": false
+    },
+    {
+      "id": "S026",
+      "category": "structural",
+      "name": "BookOrder exact members",
+      "expected": "Only the declared fields, methods and constructor",
+      "sample": false
+    },
+    {
+      "id": "S027",
+      "category": "structural",
+      "name": "OnlineBookstore superclass",
+      "expected": "OnlineBookstore extends BookCatalog",
+      "sample": true
+    },
+    {
+      "id": "S028",
+      "category": "structural",
+      "name": "OnlineBookstore visibility",
+      "expected": "public class",
+      "sample": false
+    },
+    {
+      "id": "S029",
+      "category": "structural",
+      "name": "OnlineBookstore.order",
+      "expected": "private BookOrder order",
+      "sample": false
+    },
+    {
+      "id": "S030",
+      "category": "structural",
+      "name": "OnlineBookstore.discountPercentage",
+      "expected": "private int discountPercentage",
+      "sample": false
+    },
+    {
+      "id": "S031",
+      "category": "structural",
+      "name": "OnlineBookstore constructor",
+      "expected": "public OnlineBookstore(BookOrder order)",
+      "sample": false
+    },
+    {
+      "id": "S032",
+      "category": "structural",
+      "name": "OnlineBookstore.getOrder signature",
+      "expected": "public BookOrder getOrder()",
+      "sample": false
+    },
+    {
+      "id": "S033",
+      "category": "structural",
+      "name": "OnlineBookstore.identifyDiscount signature",
+      "expected": "public void identifyDiscount()",
+      "sample": false
+    },
+    {
+      "id": "S034",
+      "category": "structural",
+      "name": "OnlineBookstore.checkStock signature",
+      "expected": "public int checkStock()",
+      "sample": false
+    },
+    {
+      "id": "S035",
+      "category": "structural",
+      "name": "OnlineBookstore.findPrice signature",
+      "expected": "public float findPrice(String title)",
+      "sample": false
+    },
+    {
+      "id": "S036",
+      "category": "structural",
+      "name": "OnlineBookstore.findPrice superclass call",
+      "expected": "invoke super.findPrice(...) in findPrice",
+      "sample": false
+    },
+    {
+      "id": "S037",
+      "category": "structural",
+      "name": "OnlineBookstore.dispatchOrder signature",
+      "expected": "public void dispatchOrder()",
+      "sample": false
+    },
+    {
+      "id": "S038",
+      "category": "structural",
+      "name": "OnlineBookstore exact members",
+      "expected": "Only the declared fields, methods and constructor",
+      "sample": false
+    },
+    {
+      "id": "F001",
+      "category": "functional",
+      "name": "identifyDiscount: Prepaid",
+      "expected": "discountPercentage = 5",
+      "sample": true
+    },
+    {
+      "id": "F002",
+      "category": "functional",
+      "name": "identifyDiscount: COD",
+      "expected": "discountPercentage = 0",
+      "sample": false
+    },
+    {
+      "id": "F003",
+      "category": "functional",
+      "name": "identifyDiscount: prepaid",
+      "expected": "discountPercentage = -1",
+      "sample": false
+    },
+    {
+      "id": "F004",
+      "category": "functional",
+      "name": "identifyDiscount: Card",
+      "expected": "discountPercentage = -1",
+      "sample": false
+    },
+    {
+      "id": "F005",
+      "category": "functional",
+      "name": "identifyDiscount: None",
+      "expected": "discountPercentage = -1",
+      "sample": false
+    },
+    {
+      "id": "F006",
+      "category": "functional",
+      "name": "checkStock: Java, quantity 1",
+      "expected": "return = 1; Java stock = 9",
+      "sample": false
+    },
+    {
+      "id": "F007",
+      "category": "functional",
+      "name": "checkStock: Java, quantity 10",
+      "expected": "return = 10; Java stock = 0",
+      "sample": true
+    },
+    {
+      "id": "F008",
+      "category": "functional",
+      "name": "checkStock: Java, quantity 11",
+      "expected": "return = -1; Java stock = 10",
+      "sample": false
+    },
+    {
+      "id": "F009",
+      "category": "functional",
+      "name": "checkStock: Java, quantity 0",
+      "expected": "return = -1; Java stock = 10",
+      "sample": false
+    },
+    {
+      "id": "F010",
+      "category": "functional",
+      "name": "checkStock: Java, quantity -1",
+      "expected": "return = -1; Java stock = 10",
+      "sample": false
+    },
+    {
+      "id": "F011",
+      "category": "functional",
+      "name": "checkStock: java, quantity 1",
+      "expected": "return = -1; Java stock = 10",
+      "sample": false
+    },
+    {
+      "id": "F012",
+      "category": "functional",
+      "name": "checkStock: Unknown, quantity 1",
+      "expected": "return = -1; Java stock = 10",
+      "sample": false
+    },
+    {
+      "id": "F013",
+      "category": "functional",
+      "name": "checkStock: Networks, quantity 20",
+      "expected": "return = 20; Java stock = 10",
+      "sample": false
+    },
+    {
+      "id": "F014",
+      "category": "functional",
+      "name": "findPrice: Java, Prepaid",
+      "expected": "380.0",
+      "sample": false
+    },
+    {
+      "id": "F015",
+      "category": "functional",
+      "name": "findPrice: Networks, Prepaid",
+      "expected": "475.0",
+      "sample": false
+    },
+    {
+      "id": "F016",
+      "category": "functional",
+      "name": "findPrice: Databases, COD",
+      "expected": "600.0",
+      "sample": false
+    },
+    {
+      "id": "F017",
+      "category": "functional",
+      "name": "findPrice: Java, cod",
+      "expected": "-1.0",
+      "sample": false
+    },
+    {
+      "id": "F018",
+      "category": "functional",
+      "name": "findPrice: java, COD",
+      "expected": "-1.0",
+      "sample": false
+    },
+    {
+      "id": "F019",
+      "category": "functional",
+      "name": "findPrice: Unknown, Prepaid",
+      "expected": "-1.0",
+      "sample": false
+    },
+    {
+      "id": "F020",
+      "category": "functional",
+      "name": "dispatchOrder: Java, 2, Prepaid",
+      "expected": "orderPrice = 760.0; trackingId = BK1000; Java stock = 8",
+      "sample": true
+    },
+    {
+      "id": "F021",
+      "category": "functional",
+      "name": "dispatchOrder: Java, 10, COD",
+      "expected": "orderPrice = 4000.0; trackingId = BK1000; Java stock = 0",
+      "sample": false
+    },
+    {
+      "id": "F022",
+      "category": "functional",
+      "name": "dispatchOrder: Java, 11, COD",
+      "expected": "orderPrice = -1.0; trackingId = NA; Java stock = 10",
+      "sample": false
+    },
+    {
+      "id": "F023",
+      "category": "functional",
+      "name": "dispatchOrder: Java, 2, Card",
+      "expected": "orderPrice = -1.0; trackingId = NA; Java stock = 8",
+      "sample": false
+    },
+    {
+      "id": "F024",
+      "category": "functional",
+      "name": "dispatchOrder: java, 1, COD",
+      "expected": "orderPrice = -1.0; trackingId = NA; Java stock = 10",
+      "sample": false
+    },
+    {
+      "id": "F025",
+      "category": "functional",
+      "name": "dispatchOrder: Java, 0, COD",
+      "expected": "orderPrice = -1.0; trackingId = NA; Java stock = 10",
+      "sample": false
+    },
+    {
+      "id": "F026",
+      "category": "functional",
+      "name": "Tracking IDs across two orders",
+      "expected": "BK1000, BK1001; counter = 1002",
+      "sample": false
+    },
+    {
+      "id": "F027",
+      "category": "functional",
+      "name": "Failed dispatch does not consume ID",
+      "expected": "successful order receives BK1000",
+      "sample": false
+    },
+    {
+      "id": "F028",
+      "category": "functional",
+      "name": "Repeated dispatch",
+      "expected": "price = 760.0; ID = BK1001; Java stock = 6",
+      "sample": false
+    },
+    {
+      "id": "F029",
+      "category": "functional",
+      "name": "Order aggregation",
+      "expected": "same BookOrder reference; title = Java; quantity = 2; mode = COD",
+      "sample": false
+    }
+  ],
+  "methodCount": 5
+}

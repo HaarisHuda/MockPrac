@@ -1,0 +1,497 @@
+{
+  "id": "06-resort",
+  "title": "Resort Reservation",
+  "subtitle": "Room discounts and additional services",
+  "tags": [
+    "Inheritance",
+    "Aggregation",
+    "Association"
+  ],
+  "number": 6,
+  "files": [
+    {
+      "name": "Reservation.java",
+      "editable": false,
+      "content": "/** Reservation \u2014 complete the TODO methods. */\npublic class Reservation {\n    private Guest guest;\n    private int nights;\n\n    public Reservation(Guest guest, int nights) {\n        this.guest=guest;this.nights=nights;\n    }\n\n    public Guest getGuest() {\n        return guest;\n    }\n\n    public int getNights() {\n        return nights;\n    }\n\n    public boolean validateNights() {\n        return nights>=1&&nights<=14;\n    }\n\n    public double calculateBill() {\n        return -1.0;\n    }\n}\n"
+    },
+    {
+      "name": "Guest.java",
+      "editable": true,
+      "content": "/** Guest \u2014 complete the TODO methods. */\npublic class Guest {\n    private String guestId;\n    private char tier;\n\n    public Guest(String guestId, char tier) {\n        this.guestId=guestId;this.tier=tier;\n    }\n\n    public String getGuestId() {\n        return guestId;\n    }\n\n    public float calculateDiscount(float roomAmount) {\n        // TODO: implement the rules in the problem statement.\n        throw new UnsupportedOperationException(\"TODO: calculateDiscount\");\n    }\n}\n"
+    },
+    {
+      "name": "ResortReservation.java",
+      "editable": true,
+      "content": "/** ResortReservation \u2014 complete the TODO methods. */\npublic class ResortReservation extends Reservation {\n    private String roomType;\n    private String[] services;\n    private static String[][] serviceDetails = {{\"Breakfast\", \"Airport\", \"Spa\"}, {\"300\", \"800\", \"1200\"}};\n\n    public ResortReservation(Guest guest, int nights, String roomType, String[] services) {\n        super(guest,nights);this.roomType=roomType;this.services=services;\n    }\n\n    public float calculateServiceCharge() {\n        // TODO: implement the rules in the problem statement.\n        throw new UnsupportedOperationException(\"TODO: calculateServiceCharge\");\n    }\n\n    @Override\n    public double calculateBill() {\n        // TODO: implement the rules in the problem statement.\n        throw new UnsupportedOperationException(\"TODO: calculateBill\");\n    }\n}\n"
+    },
+    {
+      "name": "RoomRates.java",
+      "editable": true,
+      "content": "/** RoomRates \u2014 complete the TODO methods. */\npublic class RoomRates {\n    private static String[] types = {\"Standard\", \"Deluxe\", \"Suite\"};\n    private static int[] rates = {2000, 3500, 5000};\n\n    public RoomRates() {\n        \n    }\n\n    public static int findRate(String roomType) {\n        // TODO: implement the rules in the problem statement.\n        throw new UnsupportedOperationException(\"TODO: findRate\");\n    }\n}\n"
+    },
+    {
+      "name": "Tester.java",
+      "editable": false,
+      "content": "import java.lang.reflect.*;\nimport java.net.*;\nimport java.nio.charset.StandardCharsets;\nimport java.nio.file.*;\nimport java.util.*;\nimport java.util.concurrent.*;\nimport javax.tools.*;\nimport com.sun.source.tree.*;\nimport com.sun.source.util.*;\n\n/** Supplied judge. Run: javac *.java && java Tester [samples|all] [report-file] */\npublic class Tester {\n    interface Check { void run() throws Exception; }\n    static class Mismatch extends Exception {}\n    static class Missing extends Exception {}\n    static class Case {\n        String id, category, name, expected; boolean sample; Check check;\n        Case(String i,String c,String n,String e,boolean s,Check k){id=i;category=c;name=n;expected=e;sample=s;check=k;}\n    }\n    static List<Case> tests = new ArrayList<>();\n    static ThreadLocal<URLClassLoader> loaders = new ThreadLocal<>();\n    static void add(String id,String cat,String name,String expected,boolean sample,Check check){tests.add(new Case(id,cat,name,expected,sample,check));}\n    static Class<?> type(String name) throws Exception {\n        try { return Class.forName(name,false,loaders.get()); } catch(ClassNotFoundException e){throw new Missing();}\n    }\n    static boolean compatible(Class<?> t,Object v){\n        if(v==null)return !t.isPrimitive();\n        if(!t.isPrimitive())return t.isInstance(v);\n        return (t==int.class&&v instanceof Integer)||(t==float.class&&v instanceof Float)||(t==double.class&&v instanceof Double)||(t==boolean.class&&v instanceof Boolean)||(t==char.class&&v instanceof Character)||(t==long.class&&v instanceof Long);\n    }\n    static boolean argsMatch(Class<?>[] types,Object[] args){\n        if(types.length!=args.length)return false;\n        for(int i=0;i<types.length;i++)if(!compatible(types[i],args[i]))return false;\n        return true;\n    }\n    static Object o(String name,Object... args)throws Exception {\n        for(Constructor<?> k:type(name).getDeclaredConstructors())if(argsMatch(k.getParameterTypes(),args)){k.setAccessible(true);return k.newInstance(args);}\n        throw new Missing();\n    }\n    static Object c(Object obj,String method,Object... args)throws Exception {\n        for(Class<?> k=obj.getClass();k!=null;k=k.getSuperclass())for(Method m:k.getDeclaredMethods())if(m.getName().equals(method)&&argsMatch(m.getParameterTypes(),args)){m.setAccessible(true);return m.invoke(obj,args);}\n        throw new Missing();\n    }\n    static Object s(String name,String method,Object... args)throws Exception {\n        for(Method m:type(name).getDeclaredMethods())if(m.getName().equals(method)&&argsMatch(m.getParameterTypes(),args)){m.setAccessible(true);return m.invoke(null,args);}\n        throw new Missing();\n    }\n    static Field fld(Class<?> cls,String name)throws Exception {\n        for(Class<?> k=cls;k!=null;k=k.getSuperclass())try {Field f=k.getDeclaredField(name);f.setAccessible(true);return f;}catch(NoSuchFieldException ignored){}\n        throw new Missing();\n    }\n    static Object f(Object obj,String name)throws Exception{return fld(obj.getClass(),name).get(obj);}\n    static Object sf(String cls,String name)throws Exception{return fld(type(cls),name).get(null);}\n    static void set(Object obj,String name,Object value)throws Exception{fld(obj.getClass(),name).set(obj,value);}\n    static void eq(Object expected,Object actual)throws Exception {\n        if(expected instanceof Number && actual instanceof Number){\n            double a=((Number)actual).doubleValue(),e=((Number)expected).doubleValue();\n            if(!Double.isFinite(a)||Math.abs(a-e)>0.001)throw new Mismatch();\n        }else if(!Objects.deepEquals(expected,actual))throw new Mismatch();\n    }\n    static void same(Object a,Object b)throws Exception{if(a!=b)throw new Mismatch();}\n    static String signature(Class<?>[] ts){StringJoiner j=new StringJoiner(\",\");for(Class<?> t:ts)j.add(t.getTypeName());return j.toString();}\n    static void fieldCheck(String cls,String name,String typ,int modifiers)throws Exception{\n        Field x;try{x=type(cls).getDeclaredField(name);}catch(NoSuchFieldException e){throw new Mismatch();}\n        eq(typ,x.getType().getTypeName());eq(modifiers,x.getModifiers());\n    }\n    static void methodCheck(String cls,String name,String ret,String params,int modifiers)throws Exception{\n        for(Method m:type(cls).getDeclaredMethods())if(m.getName().equals(name)&&signature(m.getParameterTypes()).equals(params)){eq(ret,m.getReturnType().getTypeName());eq(modifiers,m.getModifiers());return;}\n        throw new Mismatch();\n    }\n    static void constructorCheck(String cls,String params)throws Exception{\n        for(Constructor<?> k:type(cls).getDeclaredConstructors())if(signature(k.getParameterTypes()).equals(params)){eq(Modifier.PUBLIC,k.getModifiers());return;}\n        throw new Mismatch();\n    }\n    static void exactMembers(String cls,int fields,int methods,int constructors)throws Exception{\n        Class<?> t=type(cls);eq(fields,(int)Arrays.stream(t.getDeclaredFields()).filter(x->!x.isSynthetic()).count());\n        eq(methods,(int)Arrays.stream(t.getDeclaredMethods()).filter(x->!x.isSynthetic()).count());eq(constructors,t.getDeclaredConstructors().length);\n    }\n    static void callsCheck(String cls,String method,String required)throws Exception {\n        JavaCompiler compiler=ToolProvider.getSystemJavaCompiler();\n        try(StandardJavaFileManager fm=compiler.getStandardFileManager(null,null,null)){\n            JavacTask task=(JavacTask)compiler.getTask(null,fm,d->{},List.of(\"-proc:none\"),null,fm.getJavaFileObjects(cls+\".java\"));\n            boolean[] found={false};\n            for(CompilationUnitTree unit:task.parse())new TreeScanner<Void,Void>(){\n                public Void visitMethod(MethodTree node,Void p){\n                    if(node.getName().contentEquals(method))new TreeScanner<Void,Void>(){\n                        public Void visitMethodInvocation(MethodInvocationTree n,Void v){if(n.getMethodSelect().toString().equals(required))found[0]=true;return super.visitMethodInvocation(n,v);}\n                    }.scan(node.getBody(),null);return null;\n                }\n            }.scan(unit,null);\n            eq(true,found[0]);\n        }\n    }\n    static String quoted(String s){return \"\\\"\"+s.replace(\"\\\\\",\"\\\\\\\\\").replace(\"\\\"\",\"\\\\\\\"\").replace(\"\\n\",\"\\\\n\").replace(\"\\r\",\"\\\\r\").replace(\"\\t\",\"\\\\t\")+\"\\\"\";}\n    static void register(){\n        add(\"S001\",\"structural\",\"Reservation superclass\",\"Reservation extends java.lang.Object\",true, () -> { eq(\"java.lang.Object\",type(\"Reservation\").getSuperclass().getName()); });\n        add(\"S002\",\"structural\",\"Reservation visibility\",\"public class\",false, () -> { eq(java.lang.reflect.Modifier.PUBLIC,type(\"Reservation\").getModifiers()); });\n        add(\"S003\",\"structural\",\"Reservation.guest\",\"private Guest guest\",false, () -> { fieldCheck(\"Reservation\",\"guest\",\"Guest\",2); });\n        add(\"S004\",\"structural\",\"Reservation.nights\",\"private int nights\",false, () -> { fieldCheck(\"Reservation\",\"nights\",\"int\",2); });\n        add(\"S005\",\"structural\",\"Reservation constructor\",\"public Reservation(Guest guest, int nights)\",false, () -> { constructorCheck(\"Reservation\",\"Guest,int\"); });\n        add(\"S006\",\"structural\",\"Reservation.getGuest signature\",\"public Guest getGuest()\",false, () -> { methodCheck(\"Reservation\",\"getGuest\",\"Guest\",\"\",1); });\n        add(\"S007\",\"structural\",\"Reservation.getNights signature\",\"public int getNights()\",false, () -> { methodCheck(\"Reservation\",\"getNights\",\"int\",\"\",1); });\n        add(\"S008\",\"structural\",\"Reservation.validateNights signature\",\"public boolean validateNights()\",false, () -> { methodCheck(\"Reservation\",\"validateNights\",\"boolean\",\"\",1); });\n        add(\"S009\",\"structural\",\"Reservation.calculateBill signature\",\"public double calculateBill()\",false, () -> { methodCheck(\"Reservation\",\"calculateBill\",\"double\",\"\",1); });\n        add(\"S010\",\"structural\",\"Reservation exact members\",\"Only the declared fields, methods and constructor\",false, () -> { exactMembers(\"Reservation\",2,4,1); });\n        add(\"S011\",\"structural\",\"Guest superclass\",\"Guest extends java.lang.Object\",true, () -> { eq(\"java.lang.Object\",type(\"Guest\").getSuperclass().getName()); });\n        add(\"S012\",\"structural\",\"Guest visibility\",\"public class\",false, () -> { eq(java.lang.reflect.Modifier.PUBLIC,type(\"Guest\").getModifiers()); });\n        add(\"S013\",\"structural\",\"Guest.guestId\",\"private String guestId\",false, () -> { fieldCheck(\"Guest\",\"guestId\",\"java.lang.String\",2); });\n        add(\"S014\",\"structural\",\"Guest.tier\",\"private char tier\",false, () -> { fieldCheck(\"Guest\",\"tier\",\"char\",2); });\n        add(\"S015\",\"structural\",\"Guest constructor\",\"public Guest(String guestId, char tier)\",false, () -> { constructorCheck(\"Guest\",\"java.lang.String,char\"); });\n        add(\"S016\",\"structural\",\"Guest.getGuestId signature\",\"public String getGuestId()\",false, () -> { methodCheck(\"Guest\",\"getGuestId\",\"java.lang.String\",\"\",1); });\n        add(\"S017\",\"structural\",\"Guest.calculateDiscount signature\",\"public float calculateDiscount(float roomAmount)\",false, () -> { methodCheck(\"Guest\",\"calculateDiscount\",\"float\",\"float\",1); });\n        add(\"S018\",\"structural\",\"Guest exact members\",\"Only the declared fields, methods and constructor\",false, () -> { exactMembers(\"Guest\",2,2,1); });\n        add(\"S019\",\"structural\",\"ResortReservation superclass\",\"ResortReservation extends Reservation\",true, () -> { eq(\"Reservation\",type(\"ResortReservation\").getSuperclass().getName()); });\n        add(\"S020\",\"structural\",\"ResortReservation visibility\",\"public class\",false, () -> { eq(java.lang.reflect.Modifier.PUBLIC,type(\"ResortReservation\").getModifiers()); });\n        add(\"S021\",\"structural\",\"ResortReservation.roomType\",\"private String roomType\",false, () -> { fieldCheck(\"ResortReservation\",\"roomType\",\"java.lang.String\",2); });\n        add(\"S022\",\"structural\",\"ResortReservation.services\",\"private String[] services\",false, () -> { fieldCheck(\"ResortReservation\",\"services\",\"java.lang.String[]\",2); });\n        add(\"S023\",\"structural\",\"ResortReservation.serviceDetails\",\"private static String[][] serviceDetails\",false, () -> { fieldCheck(\"ResortReservation\",\"serviceDetails\",\"java.lang.String[][]\",10); });\n        add(\"S024\",\"structural\",\"ResortReservation constructor\",\"public ResortReservation(Guest guest, int nights, String roomType, String[] services)\",false, () -> { constructorCheck(\"ResortReservation\",\"Guest,int,java.lang.String,java.lang.String[]\"); });\n        add(\"S025\",\"structural\",\"ResortReservation.calculateServiceCharge signature\",\"public float calculateServiceCharge()\",false, () -> { methodCheck(\"ResortReservation\",\"calculateServiceCharge\",\"float\",\"\",1); });\n        add(\"S026\",\"structural\",\"ResortReservation.calculateBill signature\",\"public double calculateBill()\",false, () -> { methodCheck(\"ResortReservation\",\"calculateBill\",\"double\",\"\",1); });\n        add(\"S027\",\"structural\",\"ResortReservation exact members\",\"Only the declared fields, methods and constructor\",false, () -> { exactMembers(\"ResortReservation\",3,2,1); });\n        add(\"S028\",\"structural\",\"RoomRates superclass\",\"RoomRates extends java.lang.Object\",true, () -> { eq(\"java.lang.Object\",type(\"RoomRates\").getSuperclass().getName()); });\n        add(\"S029\",\"structural\",\"RoomRates visibility\",\"public class\",false, () -> { eq(java.lang.reflect.Modifier.PUBLIC,type(\"RoomRates\").getModifiers()); });\n        add(\"S030\",\"structural\",\"RoomRates.types\",\"private static String[] types\",false, () -> { fieldCheck(\"RoomRates\",\"types\",\"java.lang.String[]\",10); });\n        add(\"S031\",\"structural\",\"RoomRates.rates\",\"private static int[] rates\",false, () -> { fieldCheck(\"RoomRates\",\"rates\",\"int[]\",10); });\n        add(\"S032\",\"structural\",\"RoomRates constructor\",\"public RoomRates()\",false, () -> { constructorCheck(\"RoomRates\",\"\"); });\n        add(\"S033\",\"structural\",\"RoomRates.findRate signature\",\"public static int findRate(String roomType)\",false, () -> { methodCheck(\"RoomRates\",\"findRate\",\"int\",\"java.lang.String\",9); });\n        add(\"S034\",\"structural\",\"RoomRates exact members\",\"Only the declared fields, methods and constructor\",false, () -> { exactMembers(\"RoomRates\",2,1,1); });\n        add(\"F001\",\"functional\",\"Guest discount: tier G, room amount 2000\",\"300.0\",true, () -> { eq(300.0f,c(o(\"Guest\",\"G1\",'G'),\"calculateDiscount\",2000.0f)); });\n        add(\"F002\",\"functional\",\"Guest discount: tier g, room amount 2000\",\"300.0\",false, () -> { eq(300.0f,c(o(\"Guest\",\"G1\",'g'),\"calculateDiscount\",2000.0f)); });\n        add(\"F003\",\"functional\",\"Guest discount: tier S, room amount 2000\",\"200.0\",false, () -> { eq(200.0f,c(o(\"Guest\",\"G1\",'S'),\"calculateDiscount\",2000.0f)); });\n        add(\"F004\",\"functional\",\"Guest discount: tier s, room amount 2000\",\"200.0\",false, () -> { eq(200.0f,c(o(\"Guest\",\"G1\",'s'),\"calculateDiscount\",2000.0f)); });\n        add(\"F005\",\"functional\",\"Guest discount: tier N, room amount 2000\",\"0.0\",false, () -> { eq(0.0f,c(o(\"Guest\",\"G1\",'N'),\"calculateDiscount\",2000.0f)); });\n        add(\"F006\",\"functional\",\"Guest discount: tier X, room amount 2000\",\"-1.0\",false, () -> { eq(-1.0f,c(o(\"Guest\",\"G1\",'X'),\"calculateDiscount\",2000.0f)); });\n        add(\"F007\",\"functional\",\"Room rate: Standard\",\"2000\",false, () -> { eq(2000,s(\"RoomRates\",\"findRate\",(Object)\"Standard\")); });\n        add(\"F008\",\"functional\",\"Room rate: standard\",\"2000\",false, () -> { eq(2000,s(\"RoomRates\",\"findRate\",(Object)\"standard\")); });\n        add(\"F009\",\"functional\",\"Room rate: Deluxe\",\"3500\",false, () -> { eq(3500,s(\"RoomRates\",\"findRate\",(Object)\"Deluxe\")); });\n        add(\"F010\",\"functional\",\"Room rate: SUITE\",\"5000\",false, () -> { eq(5000,s(\"RoomRates\",\"findRate\",(Object)\"SUITE\")); });\n        add(\"F011\",\"functional\",\"Room rate: Cabin\",\"-1\",false, () -> { eq(-1,s(\"RoomRates\",\"findRate\",(Object)\"Cabin\")); });\n        add(\"F012\",\"functional\",\"Room rate: None\",\"-1\",false, () -> { eq(-1,s(\"RoomRates\",\"findRate\",(Object)null)); });\n        add(\"F013\",\"functional\",\"Service charge: new String[]{}\",\"0.0\",false, () -> { eq(0.0f,c(o(\"ResortReservation\",o(\"Guest\",\"G1\",'N'),1,\"Standard\",new String[]{}),\"calculateServiceCharge\")); });\n        add(\"F014\",\"functional\",\"Service charge: new String[]{\\\"Breakfast\\\"}\",\"300.0\",false, () -> { eq(300.0f,c(o(\"ResortReservation\",o(\"Guest\",\"G1\",'N'),1,\"Standard\",new String[]{\"Breakfast\"}),\"calculateServiceCharge\")); });\n        add(\"F015\",\"functional\",\"Service charge: new String[]{\\\"Breakfast\\\",\\\"Airport\\\"}\",\"1100.0\",true, () -> { eq(1100.0f,c(o(\"ResortReservation\",o(\"Guest\",\"G1\",'N'),1,\"Standard\",new String[]{\"Breakfast\",\"Airport\"}),\"calculateServiceCharge\")); });\n        add(\"F016\",\"functional\",\"Service charge: new String[]{\\\"spa\\\",\\\"Spa\\\"}\",\"2400.0\",false, () -> { eq(2400.0f,c(o(\"ResortReservation\",o(\"Guest\",\"G1\",'N'),1,\"Standard\",new String[]{\"spa\",\"Spa\"}),\"calculateServiceCharge\")); });\n        add(\"F017\",\"functional\",\"Service charge: new String[]{\\\"Unknown\\\"}\",\"-1.0\",false, () -> { eq(-1.0f,c(o(\"ResortReservation\",o(\"Guest\",\"G1\",'N'),1,\"Standard\",new String[]{\"Unknown\"}),\"calculateServiceCharge\")); });\n        add(\"F018\",\"functional\",\"Service charge: new String[]{\\\"Breakfast\\\",\\\"Unknown\\\"}\",\"-1.0\",false, () -> { eq(-1.0f,c(o(\"ResortReservation\",o(\"Guest\",\"G1\",'N'),1,\"Standard\",new String[]{\"Breakfast\",\"Unknown\"}),\"calculateServiceCharge\")); });\n        add(\"F019\",\"functional\",\"Service charge: null\",\"-1.0\",false, () -> { eq(-1.0f,c(o(\"ResortReservation\",o(\"Guest\",\"G1\",'N'),1,\"Standard\",null),\"calculateServiceCharge\")); });\n        add(\"F020\",\"functional\",\"Bill: 2 nights, Deluxe, tier G, new String[]{\\\"Breakfast\\\",\\\"Airport\\\"}\",\"7050.0\",true, () -> { eq(7050.0,c(o(\"ResortReservation\",o(\"Guest\",\"G1\",'G'),2,\"Deluxe\",new String[]{\"Breakfast\",\"Airport\"}),\"calculateBill\")); });\n        add(\"F021\",\"functional\",\"Bill: 1 nights, Standard, tier N, new String[]{}\",\"2000.0\",false, () -> { eq(2000.0,c(o(\"ResortReservation\",o(\"Guest\",\"G1\",'N'),1,\"Standard\",new String[]{}),\"calculateBill\")); });\n        add(\"F022\",\"functional\",\"Bill: 14 nights, Suite, tier S, new String[]{\\\"Spa\\\"}\",\"64200.0\",false, () -> { eq(64200.0,c(o(\"ResortReservation\",o(\"Guest\",\"G1\",'S'),14,\"Suite\",new String[]{\"Spa\"}),\"calculateBill\")); });\n        add(\"F023\",\"functional\",\"Bill: 0 nights, Standard, tier N, new String[]{}\",\"-1.0\",false, () -> { eq(-1.0,c(o(\"ResortReservation\",o(\"Guest\",\"G1\",'N'),0,\"Standard\",new String[]{}),\"calculateBill\")); });\n        add(\"F024\",\"functional\",\"Bill: 15 nights, Standard, tier N, new String[]{}\",\"-1.0\",false, () -> { eq(-1.0,c(o(\"ResortReservation\",o(\"Guest\",\"G1\",'N'),15,\"Standard\",new String[]{}),\"calculateBill\")); });\n        add(\"F025\",\"functional\",\"Bill: 2 nights, Cabin, tier N, new String[]{}\",\"-1.0\",false, () -> { eq(-1.0,c(o(\"ResortReservation\",o(\"Guest\",\"G1\",'N'),2,\"Cabin\",new String[]{}),\"calculateBill\")); });\n        add(\"F026\",\"functional\",\"Bill: 2 nights, Standard, tier X, new String[]{}\",\"-1.0\",false, () -> { eq(-1.0,c(o(\"ResortReservation\",o(\"Guest\",\"G1\",'X'),2,\"Standard\",new String[]{}),\"calculateBill\")); });\n        add(\"F027\",\"functional\",\"Bill: 2 nights, Standard, tier N, null\",\"-1.0\",false, () -> { eq(-1.0,c(o(\"ResortReservation\",o(\"Guest\",\"G1\",'N'),2,\"Standard\",null),\"calculateBill\")); });\n        add(\"F028\",\"functional\",\"Bill: 2 nights, Standard, tier N, new String[]{\\\"Unknown\\\"}\",\"-1.0\",false, () -> { eq(-1.0,c(o(\"ResortReservation\",o(\"Guest\",\"G1\",'N'),2,\"Standard\",new String[]{\"Unknown\"}),\"calculateBill\")); });\n        add(\"F029\",\"functional\",\"Null guest\",\"bill = -1.0\",false, () -> { eq(-1.0,c(o(\"ResortReservation\",null,1,\"Standard\",new String[]{}),\"calculateBill\")); });\n        add(\"F030\",\"functional\",\"Repeated calculation\",\"bill = 7050.0 on both calls\",false, () -> { Object x=o(\"ResortReservation\",o(\"Guest\",\"G1\",'G'),2,\"Deluxe\",new String[]{\"Breakfast\",\"Airport\"});eq(7050.0,c(x,\"calculateBill\"));eq(7050.0,c(x,\"calculateBill\")); });\n        add(\"F031\",\"functional\",\"Guest aggregation and constructors\",\"same Guest; nights = 2; guestId = G1\",false, () -> { Object a=o(\"Guest\",\"G1\",'N');Object x=o(\"ResortReservation\",a,2,\"Suite\",new String[]{});same(a,c(x,\"getGuest\"));eq(2,c(x,\"getNights\"));eq(\"G1\",c(a,\"getGuestId\")); });\n    }\n    public static void main(String[] args)throws Exception {\n        java.io.PrintStream judgeOutput=System.out;\n        System.setOut(new java.io.PrintStream(java.io.OutputStream.nullOutputStream()));\n        System.setErr(new java.io.PrintStream(java.io.OutputStream.nullOutputStream()));\n        register();boolean samples=args.length>0&&args[0].equals(\"samples\");\n        Path report=args.length>1?Paths.get(args[1]):null;\n        if(report!=null)Files.write(report,new byte[0]);\n        URL classes=Tester.class.getProtectionDomain().getCodeSource().getLocation();\n        int passed=0,total=0;\n        for(Case t:tests){\n            if(samples&&!t.sample)continue;total++;\n            ExecutorService executor=Executors.newSingleThreadExecutor(r->{Thread th=new Thread(r);th.setDaemon(true);return th;});\n            Future<String> task=executor.submit(()->{\n                try(URLClassLoader loader=new URLClassLoader(new URL[]{classes},ClassLoader.getPlatformClassLoader())){\n                    loaders.set(loader);t.check.run();return \"passed\";\n                }catch(Missing e){return \"blocked\";}catch(Mismatch e){return \"failed\";}catch(Throwable e){return \"runtime_error\";}\n                finally{loaders.remove();}\n            });\n            String status;\n            try{status=task.get(1500,TimeUnit.MILLISECONDS);}catch(TimeoutException e){status=\"time_limit\";task.cancel(true);}catch(Exception e){status=\"runtime_error\";}\n            executor.shutdownNow();if(status.equals(\"passed\"))passed++;\n            String row=\"{\\\"id\\\":\"+quoted(t.id)+\",\\\"status\\\":\"+quoted(status)+\"}\";\n            if(report!=null)Files.writeString(report,row+\"\\n\",StandardCharsets.UTF_8,StandardOpenOption.APPEND);\n            else judgeOutput.println(t.category+\" | \"+t.name+\" | \"+status+(status.equals(\"passed\")?\"\":\" | Expected: \"+t.expected));\n            if(status.equals(\"time_limit\"))break;\n        }\n        if(report==null)judgeOutput.println(\"Passed \"+passed+\" / \"+total);\n    }\n}\n"
+    }
+  ],
+  "statement": "<section><h2>Problem description</h2><p>PalmStay calculates reservation bills using nightly room rates and optional services. Guests are supplied independently, and a separate RoomRates class provides prices. Complete the calculation without changing any catalogue data.</p></section><section><h2>Class diagram</h2><p>One Java file per class. The supplied Tester.java is the entry point for the custom judge.</p><div class=\"diagram\"><img src=\"/api/diagram?id=06-resort\" alt=\"Resort Reservation class diagram\"></div><p class=\"muted\">Open diagram to zoom. + public \u00b7 \u2212 private \u00b7 hollow triangle: inheritance \u00b7 hollow diamond: aggregation \u00b7 line: association.</p><button class=\"text-button\" data-diagram=\"06-resort\">Open full class diagram \u2197</button></section><section><h2>Notes and constraints</h2><ul><li>Use exactly the class names, fields, constructors, method signatures and access modifiers shown. Do not add instance/static fields or methods to the solution classes. Local variables are allowed.</li><li>Keep supplied initial array entries unchanged in source. Update mutable arrays only when the method rules require it.</li><li>Follow each method\u2019s specified comparison rules. Do not assume a single global case-sensitivity rule.</li><li>Implement only the TODO methods. Supplied methods and constructors are already complete. Each public class belongs in its own matching .java file.</li><li>Use primitive return types exactly as shown (for example boolean, not Boolean). Do not print answers; Tester invokes methods and inspects state.</li><li>Numeric results are compared with an absolute tolerance of 0.001. Do not add rounding unless explicitly required. Strings, arrays, IDs, counters and structural declarations are checked exactly.</li><li>Independent test cases reset all static data. Multi-step cases preserve it between operations. Inputs outside an explicitly stated assumption are not tested.</li><li>Guest IDs and individual service strings are non-null. The services array may be null. Duplicate services represent multiple purchases.</li><li>Amounts passed directly to calculateDiscount are non-negative. Do not introduce tax, rounding, or per-night service multipliers.</li></ul></section><section><h2>Implementation details</h2><table><thead><tr><th>File</th><th>Status</th></tr></thead><tbody><tr><td><code>Reservation.java</code></td><td>Fully implemented \u00b7 read-only</td></tr><tr><td><code>Guest.java</code></td><td>Partially implemented</td></tr><tr><td><code>ResortReservation.java</code></td><td>Partially implemented</td></tr><tr><td><code>RoomRates.java</code></td><td>Partially implemented</td></tr><tr><td><code>Tester.java</code></td><td>Supplied custom judge \u00b7 read-only</td></tr></tbody></table></section><section><h2>Reservation class</h2><h3>Attributes and initial values</h3><table><thead><tr><th>Declaration</th><th>Initial value</th></tr></thead><tbody><tr><td><code>private Guest guest</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr><tr><td><code>private int nights</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr></tbody></table><h3>Constructor: <code>Reservation(Guest guest, int nights)</code></h3><p class=\"method-status\">Supplied</p><ul><li>Store each argument in its corresponding field.</li></ul><h3><code>Guest getGuest()</code></h3><p class=\"method-status \">Supplied</p><ol><li>Return guest without changing any state.</li></ol><h3><code>int getNights()</code></h3><p class=\"method-status \">Supplied</p><ol><li>Return nights without changing any state.</li></ol><h3><code>boolean validateNights()</code></h3><p class=\"method-status \">Supplied</p><ol><li>Return true for 1 through 14 nights inclusive.</li></ol><h3><code>double calculateBill()</code></h3><p class=\"method-status \">Supplied</p><ol><li>Base implementation returns -1.0.</li></ol></section><section><h2>Guest class</h2><h3>Attributes and initial values</h3><table><thead><tr><th>Declaration</th><th>Initial value</th></tr></thead><tbody><tr><td><code>private String guestId</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr><tr><td><code>private char tier</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr></tbody></table><h3>Constructor: <code>Guest(String guestId, char tier)</code></h3><p class=\"method-status\">Supplied</p><ul><li>Store each argument in its corresponding field.</li></ul><h3><code>String getGuestId()</code></h3><p class=\"method-status \">Supplied</p><ol><li>Return guestId without changing any state.</li></ol><h3><code>float calculateDiscount(float roomAmount)</code></h3><p class=\"method-status todo\">You implement</p><ol><li>Match tier ignoring case. G receives 15%, S receives 10%, and N receives no discount.</li><li>Return the discount amount. Return -1.0f for any other tier.</li></ol></section><section><h2>ResortReservation class</h2><h3>Attributes and initial values</h3><table><thead><tr><th>Declaration</th><th>Initial value</th></tr></thead><tbody><tr><td><code>private String roomType</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr><tr><td><code>private String[] services</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr><tr><td><code>private static String[][] serviceDetails</code></td><td><code>{{&quot;Breakfast&quot;, &quot;Airport&quot;, &quot;Spa&quot;}, {&quot;300&quot;, &quot;800&quot;, &quot;1200&quot;}}</code></td></tr></tbody></table><p>In the supplied 2D array, row 0 contains names and row 1 contains their numeric charges as strings. The two rows correspond by index.</p><h3>Constructor: <code>ResortReservation(Guest guest, int nights, String roomType, String[] services)</code></h3><p class=\"method-status\">Supplied</p><ul><li>Store each argument in its corresponding field.</li></ul><h3><code>float calculateServiceCharge()</code></h3><p class=\"method-status todo\">You implement</p><ol><li>Return -1.0f if services is null. An empty array is valid and costs 0.0f.</li><li>For each service, match serviceDetails ignoring case and add its charge. Each charge is once per stay, not per night.</li><li>If any service is unknown, return -1.0f. Duplicate services are permitted and charged once per occurrence.</li></ol><h3><code>double calculateBill()</code></h3><p class=\"method-status todo\">You implement</p><ol><li>Get the room rate from RoomRates, validate the stay using validateNights(), and obtain calculateServiceCharge().</li><li>Return -1.0 if the room rate is invalid, nights are invalid, guest is null, or service charge is -1.0f.</li><li>Calculate roomAmount = nights \u00d7 nightly rate. Ask the Guest for its discount on roomAmount. If it returns -1.0f, return -1.0.</li><li>Otherwise return roomAmount \u2212 discount + service charge as double. Services are not discounted.</li><li>This calculation does not update guest state or any shared table; repeated calls return the same amount.</li></ol></section><section><h2>RoomRates class</h2><h3>Attributes and initial values</h3><table><thead><tr><th>Declaration</th><th>Initial value</th></tr></thead><tbody><tr><td><code>private static String[] types</code></td><td><code>{&quot;Standard&quot;, &quot;Deluxe&quot;, &quot;Suite&quot;}</code></td></tr><tr><td><code>private static int[] rates</code></td><td><code>{2000, 3500, 5000}</code></td></tr></tbody></table><p>The supplied arrays correspond one-to-one by index. For example, index 0 in each array describes the same catalogue entry.</p><h3>Constructor: <code>RoomRates()</code></h3><p class=\"method-status\">Supplied</p><ul><li>Store each argument in its corresponding field.</li></ul><h3><code>int findRate(String roomType)</code></h3><p class=\"method-status todo\">You implement</p><ol><li>Return the rate for roomType using case-insensitive matching. Return -1 if unknown or null.</li></ol></section><section><h2>Worked examples</h2><div class=\"example\"><h3>Example 1</h3><p><strong>Setup:</strong> Deluxe, 2 nights, G guest, Breakfast and Airport</p><p><strong>Expected:</strong> Room amount = 7000; discount = 1050; services = 1100; final bill = 7050.0.</p></div><div class=\"example\"><h3>Example 2</h3><p><strong>Setup:</strong> Standard, 1 night, N guest, empty services</p><p><strong>Expected:</strong> No discount or service charge; final bill = 2000.0.</p></div></section><section><h2>How your solution is tested</h2><p>Run Samples executes selected examples and boundaries. Submit executes all structural and functional cases. Failed cases show the expected return value or expected state only. Missing dependencies are marked Blocked; runtime failures and time limits are separate statuses.</p><p>Tester.java is supplied and visible for local study. It is restored from the problem pack on every judged run. To run an exported solution manually: <code>javac *.java</code>, then <code>java Tester all</code>.</p></section>",
+  "tests": [
+    {
+      "id": "S001",
+      "category": "structural",
+      "name": "Reservation superclass",
+      "expected": "Reservation extends java.lang.Object",
+      "sample": true
+    },
+    {
+      "id": "S002",
+      "category": "structural",
+      "name": "Reservation visibility",
+      "expected": "public class",
+      "sample": false
+    },
+    {
+      "id": "S003",
+      "category": "structural",
+      "name": "Reservation.guest",
+      "expected": "private Guest guest",
+      "sample": false
+    },
+    {
+      "id": "S004",
+      "category": "structural",
+      "name": "Reservation.nights",
+      "expected": "private int nights",
+      "sample": false
+    },
+    {
+      "id": "S005",
+      "category": "structural",
+      "name": "Reservation constructor",
+      "expected": "public Reservation(Guest guest, int nights)",
+      "sample": false
+    },
+    {
+      "id": "S006",
+      "category": "structural",
+      "name": "Reservation.getGuest signature",
+      "expected": "public Guest getGuest()",
+      "sample": false
+    },
+    {
+      "id": "S007",
+      "category": "structural",
+      "name": "Reservation.getNights signature",
+      "expected": "public int getNights()",
+      "sample": false
+    },
+    {
+      "id": "S008",
+      "category": "structural",
+      "name": "Reservation.validateNights signature",
+      "expected": "public boolean validateNights()",
+      "sample": false
+    },
+    {
+      "id": "S009",
+      "category": "structural",
+      "name": "Reservation.calculateBill signature",
+      "expected": "public double calculateBill()",
+      "sample": false
+    },
+    {
+      "id": "S010",
+      "category": "structural",
+      "name": "Reservation exact members",
+      "expected": "Only the declared fields, methods and constructor",
+      "sample": false
+    },
+    {
+      "id": "S011",
+      "category": "structural",
+      "name": "Guest superclass",
+      "expected": "Guest extends java.lang.Object",
+      "sample": true
+    },
+    {
+      "id": "S012",
+      "category": "structural",
+      "name": "Guest visibility",
+      "expected": "public class",
+      "sample": false
+    },
+    {
+      "id": "S013",
+      "category": "structural",
+      "name": "Guest.guestId",
+      "expected": "private String guestId",
+      "sample": false
+    },
+    {
+      "id": "S014",
+      "category": "structural",
+      "name": "Guest.tier",
+      "expected": "private char tier",
+      "sample": false
+    },
+    {
+      "id": "S015",
+      "category": "structural",
+      "name": "Guest constructor",
+      "expected": "public Guest(String guestId, char tier)",
+      "sample": false
+    },
+    {
+      "id": "S016",
+      "category": "structural",
+      "name": "Guest.getGuestId signature",
+      "expected": "public String getGuestId()",
+      "sample": false
+    },
+    {
+      "id": "S017",
+      "category": "structural",
+      "name": "Guest.calculateDiscount signature",
+      "expected": "public float calculateDiscount(float roomAmount)",
+      "sample": false
+    },
+    {
+      "id": "S018",
+      "category": "structural",
+      "name": "Guest exact members",
+      "expected": "Only the declared fields, methods and constructor",
+      "sample": false
+    },
+    {
+      "id": "S019",
+      "category": "structural",
+      "name": "ResortReservation superclass",
+      "expected": "ResortReservation extends Reservation",
+      "sample": true
+    },
+    {
+      "id": "S020",
+      "category": "structural",
+      "name": "ResortReservation visibility",
+      "expected": "public class",
+      "sample": false
+    },
+    {
+      "id": "S021",
+      "category": "structural",
+      "name": "ResortReservation.roomType",
+      "expected": "private String roomType",
+      "sample": false
+    },
+    {
+      "id": "S022",
+      "category": "structural",
+      "name": "ResortReservation.services",
+      "expected": "private String[] services",
+      "sample": false
+    },
+    {
+      "id": "S023",
+      "category": "structural",
+      "name": "ResortReservation.serviceDetails",
+      "expected": "private static String[][] serviceDetails",
+      "sample": false
+    },
+    {
+      "id": "S024",
+      "category": "structural",
+      "name": "ResortReservation constructor",
+      "expected": "public ResortReservation(Guest guest, int nights, String roomType, String[] services)",
+      "sample": false
+    },
+    {
+      "id": "S025",
+      "category": "structural",
+      "name": "ResortReservation.calculateServiceCharge signature",
+      "expected": "public float calculateServiceCharge()",
+      "sample": false
+    },
+    {
+      "id": "S026",
+      "category": "structural",
+      "name": "ResortReservation.calculateBill signature",
+      "expected": "public double calculateBill()",
+      "sample": false
+    },
+    {
+      "id": "S027",
+      "category": "structural",
+      "name": "ResortReservation exact members",
+      "expected": "Only the declared fields, methods and constructor",
+      "sample": false
+    },
+    {
+      "id": "S028",
+      "category": "structural",
+      "name": "RoomRates superclass",
+      "expected": "RoomRates extends java.lang.Object",
+      "sample": true
+    },
+    {
+      "id": "S029",
+      "category": "structural",
+      "name": "RoomRates visibility",
+      "expected": "public class",
+      "sample": false
+    },
+    {
+      "id": "S030",
+      "category": "structural",
+      "name": "RoomRates.types",
+      "expected": "private static String[] types",
+      "sample": false
+    },
+    {
+      "id": "S031",
+      "category": "structural",
+      "name": "RoomRates.rates",
+      "expected": "private static int[] rates",
+      "sample": false
+    },
+    {
+      "id": "S032",
+      "category": "structural",
+      "name": "RoomRates constructor",
+      "expected": "public RoomRates()",
+      "sample": false
+    },
+    {
+      "id": "S033",
+      "category": "structural",
+      "name": "RoomRates.findRate signature",
+      "expected": "public static int findRate(String roomType)",
+      "sample": false
+    },
+    {
+      "id": "S034",
+      "category": "structural",
+      "name": "RoomRates exact members",
+      "expected": "Only the declared fields, methods and constructor",
+      "sample": false
+    },
+    {
+      "id": "F001",
+      "category": "functional",
+      "name": "Guest discount: tier G, room amount 2000",
+      "expected": "300.0",
+      "sample": true
+    },
+    {
+      "id": "F002",
+      "category": "functional",
+      "name": "Guest discount: tier g, room amount 2000",
+      "expected": "300.0",
+      "sample": false
+    },
+    {
+      "id": "F003",
+      "category": "functional",
+      "name": "Guest discount: tier S, room amount 2000",
+      "expected": "200.0",
+      "sample": false
+    },
+    {
+      "id": "F004",
+      "category": "functional",
+      "name": "Guest discount: tier s, room amount 2000",
+      "expected": "200.0",
+      "sample": false
+    },
+    {
+      "id": "F005",
+      "category": "functional",
+      "name": "Guest discount: tier N, room amount 2000",
+      "expected": "0.0",
+      "sample": false
+    },
+    {
+      "id": "F006",
+      "category": "functional",
+      "name": "Guest discount: tier X, room amount 2000",
+      "expected": "-1.0",
+      "sample": false
+    },
+    {
+      "id": "F007",
+      "category": "functional",
+      "name": "Room rate: Standard",
+      "expected": "2000",
+      "sample": false
+    },
+    {
+      "id": "F008",
+      "category": "functional",
+      "name": "Room rate: standard",
+      "expected": "2000",
+      "sample": false
+    },
+    {
+      "id": "F009",
+      "category": "functional",
+      "name": "Room rate: Deluxe",
+      "expected": "3500",
+      "sample": false
+    },
+    {
+      "id": "F010",
+      "category": "functional",
+      "name": "Room rate: SUITE",
+      "expected": "5000",
+      "sample": false
+    },
+    {
+      "id": "F011",
+      "category": "functional",
+      "name": "Room rate: Cabin",
+      "expected": "-1",
+      "sample": false
+    },
+    {
+      "id": "F012",
+      "category": "functional",
+      "name": "Room rate: None",
+      "expected": "-1",
+      "sample": false
+    },
+    {
+      "id": "F013",
+      "category": "functional",
+      "name": "Service charge: new String[]{}",
+      "expected": "0.0",
+      "sample": false
+    },
+    {
+      "id": "F014",
+      "category": "functional",
+      "name": "Service charge: new String[]{\"Breakfast\"}",
+      "expected": "300.0",
+      "sample": false
+    },
+    {
+      "id": "F015",
+      "category": "functional",
+      "name": "Service charge: new String[]{\"Breakfast\",\"Airport\"}",
+      "expected": "1100.0",
+      "sample": true
+    },
+    {
+      "id": "F016",
+      "category": "functional",
+      "name": "Service charge: new String[]{\"spa\",\"Spa\"}",
+      "expected": "2400.0",
+      "sample": false
+    },
+    {
+      "id": "F017",
+      "category": "functional",
+      "name": "Service charge: new String[]{\"Unknown\"}",
+      "expected": "-1.0",
+      "sample": false
+    },
+    {
+      "id": "F018",
+      "category": "functional",
+      "name": "Service charge: new String[]{\"Breakfast\",\"Unknown\"}",
+      "expected": "-1.0",
+      "sample": false
+    },
+    {
+      "id": "F019",
+      "category": "functional",
+      "name": "Service charge: null",
+      "expected": "-1.0",
+      "sample": false
+    },
+    {
+      "id": "F020",
+      "category": "functional",
+      "name": "Bill: 2 nights, Deluxe, tier G, new String[]{\"Breakfast\",\"Airport\"}",
+      "expected": "7050.0",
+      "sample": true
+    },
+    {
+      "id": "F021",
+      "category": "functional",
+      "name": "Bill: 1 nights, Standard, tier N, new String[]{}",
+      "expected": "2000.0",
+      "sample": false
+    },
+    {
+      "id": "F022",
+      "category": "functional",
+      "name": "Bill: 14 nights, Suite, tier S, new String[]{\"Spa\"}",
+      "expected": "64200.0",
+      "sample": false
+    },
+    {
+      "id": "F023",
+      "category": "functional",
+      "name": "Bill: 0 nights, Standard, tier N, new String[]{}",
+      "expected": "-1.0",
+      "sample": false
+    },
+    {
+      "id": "F024",
+      "category": "functional",
+      "name": "Bill: 15 nights, Standard, tier N, new String[]{}",
+      "expected": "-1.0",
+      "sample": false
+    },
+    {
+      "id": "F025",
+      "category": "functional",
+      "name": "Bill: 2 nights, Cabin, tier N, new String[]{}",
+      "expected": "-1.0",
+      "sample": false
+    },
+    {
+      "id": "F026",
+      "category": "functional",
+      "name": "Bill: 2 nights, Standard, tier X, new String[]{}",
+      "expected": "-1.0",
+      "sample": false
+    },
+    {
+      "id": "F027",
+      "category": "functional",
+      "name": "Bill: 2 nights, Standard, tier N, null",
+      "expected": "-1.0",
+      "sample": false
+    },
+    {
+      "id": "F028",
+      "category": "functional",
+      "name": "Bill: 2 nights, Standard, tier N, new String[]{\"Unknown\"}",
+      "expected": "-1.0",
+      "sample": false
+    },
+    {
+      "id": "F029",
+      "category": "functional",
+      "name": "Null guest",
+      "expected": "bill = -1.0",
+      "sample": false
+    },
+    {
+      "id": "F030",
+      "category": "functional",
+      "name": "Repeated calculation",
+      "expected": "bill = 7050.0 on both calls",
+      "sample": false
+    },
+    {
+      "id": "F031",
+      "category": "functional",
+      "name": "Guest aggregation and constructors",
+      "expected": "same Guest; nights = 2; guestId = G1",
+      "sample": false
+    }
+  ],
+  "methodCount": 4
+}

@@ -1,0 +1,518 @@
+{
+  "id": "02-equipment",
+  "title": "Equipment Hire",
+  "subtitle": "Member upgrades and rental bills",
+  "tags": [
+    "Inheritance",
+    "Aggregation",
+    "Association"
+  ],
+  "number": 2,
+  "files": [
+    {
+      "name": "Rental.java",
+      "editable": false,
+      "content": "/** Rental \u2014 complete the TODO methods. */\npublic class Rental {\n    private Member member;\n    private int days;\n\n    public Rental(Member member, int days) {\n        this.member=member;this.days=days;\n    }\n\n    public Member getMember() {\n        return member;\n    }\n\n    public int getDays() {\n        return days;\n    }\n\n    public boolean validateDays() {\n        return days>=1 && days<=30;\n    }\n\n    public double calculateFinalAmount() {\n        return -1.0;\n    }\n}\n"
+    },
+    {
+      "name": "Member.java",
+      "editable": true,
+      "content": "/** Member \u2014 complete the TODO methods. */\npublic class Member {\n    public static String[] memberIds = {\"1001P\", \"1051R\", \"1072P\", \"2019R\"};\n    public static int[] spending = {2050, 5345, 6896, 9100};\n    private String memberId;\n    private String name;\n\n    public Member(String memberId, String name) {\n        this.memberId=memberId;this.name=name;\n    }\n\n    public String getMemberId() {\n        return memberId;\n    }\n\n    public String getName() {\n        return name;\n    }\n\n    public void upgradeMember(float rentalAmount) {\n        // TODO: implement the rules in the problem statement.\n        throw new UnsupportedOperationException(\"TODO: upgradeMember\");\n    }\n\n    public float calculateDiscount(float rentalAmount) {\n        // TODO: implement the rules in the problem statement.\n        throw new UnsupportedOperationException(\"TODO: calculateDiscount\");\n    }\n}\n"
+    },
+    {
+      "name": "EquipmentHire.java",
+      "editable": true,
+      "content": "/** EquipmentHire \u2014 complete the TODO methods. */\npublic class EquipmentHire extends Rental {\n    private String equipmentName;\n\n    public EquipmentHire(Member member, int days, String equipmentName) {\n        super(member,days);this.equipmentName=equipmentName;\n    }\n\n    @Override\n    public double calculateFinalAmount() {\n        // TODO: implement the rules in the problem statement.\n        throw new UnsupportedOperationException(\"TODO: calculateFinalAmount\");\n    }\n}\n"
+    },
+    {
+      "name": "EquipmentRates.java",
+      "editable": true,
+      "content": "/** EquipmentRates \u2014 complete the TODO methods. */\npublic class EquipmentRates {\n    private static String[] equipmentNames = {\"Camera\", \"Projector\", \"Speaker\"};\n    private static int[] dailyRates = {800, 1200, 500};\n\n    public EquipmentRates() {\n        \n    }\n\n    public static int identifyDailyRate(String equipmentName) {\n        // TODO: implement the rules in the problem statement.\n        throw new UnsupportedOperationException(\"TODO: identifyDailyRate\");\n    }\n}\n"
+    },
+    {
+      "name": "Tester.java",
+      "editable": false,
+      "content": "import java.lang.reflect.*;\nimport java.net.*;\nimport java.nio.charset.StandardCharsets;\nimport java.nio.file.*;\nimport java.util.*;\nimport java.util.concurrent.*;\nimport javax.tools.*;\nimport com.sun.source.tree.*;\nimport com.sun.source.util.*;\n\n/** Supplied judge. Run: javac *.java && java Tester [samples|all] [report-file] */\npublic class Tester {\n    interface Check { void run() throws Exception; }\n    static class Mismatch extends Exception {}\n    static class Missing extends Exception {}\n    static class Case {\n        String id, category, name, expected; boolean sample; Check check;\n        Case(String i,String c,String n,String e,boolean s,Check k){id=i;category=c;name=n;expected=e;sample=s;check=k;}\n    }\n    static List<Case> tests = new ArrayList<>();\n    static ThreadLocal<URLClassLoader> loaders = new ThreadLocal<>();\n    static void add(String id,String cat,String name,String expected,boolean sample,Check check){tests.add(new Case(id,cat,name,expected,sample,check));}\n    static Class<?> type(String name) throws Exception {\n        try { return Class.forName(name,false,loaders.get()); } catch(ClassNotFoundException e){throw new Missing();}\n    }\n    static boolean compatible(Class<?> t,Object v){\n        if(v==null)return !t.isPrimitive();\n        if(!t.isPrimitive())return t.isInstance(v);\n        return (t==int.class&&v instanceof Integer)||(t==float.class&&v instanceof Float)||(t==double.class&&v instanceof Double)||(t==boolean.class&&v instanceof Boolean)||(t==char.class&&v instanceof Character)||(t==long.class&&v instanceof Long);\n    }\n    static boolean argsMatch(Class<?>[] types,Object[] args){\n        if(types.length!=args.length)return false;\n        for(int i=0;i<types.length;i++)if(!compatible(types[i],args[i]))return false;\n        return true;\n    }\n    static Object o(String name,Object... args)throws Exception {\n        for(Constructor<?> k:type(name).getDeclaredConstructors())if(argsMatch(k.getParameterTypes(),args)){k.setAccessible(true);return k.newInstance(args);}\n        throw new Missing();\n    }\n    static Object c(Object obj,String method,Object... args)throws Exception {\n        for(Class<?> k=obj.getClass();k!=null;k=k.getSuperclass())for(Method m:k.getDeclaredMethods())if(m.getName().equals(method)&&argsMatch(m.getParameterTypes(),args)){m.setAccessible(true);return m.invoke(obj,args);}\n        throw new Missing();\n    }\n    static Object s(String name,String method,Object... args)throws Exception {\n        for(Method m:type(name).getDeclaredMethods())if(m.getName().equals(method)&&argsMatch(m.getParameterTypes(),args)){m.setAccessible(true);return m.invoke(null,args);}\n        throw new Missing();\n    }\n    static Field fld(Class<?> cls,String name)throws Exception {\n        for(Class<?> k=cls;k!=null;k=k.getSuperclass())try {Field f=k.getDeclaredField(name);f.setAccessible(true);return f;}catch(NoSuchFieldException ignored){}\n        throw new Missing();\n    }\n    static Object f(Object obj,String name)throws Exception{return fld(obj.getClass(),name).get(obj);}\n    static Object sf(String cls,String name)throws Exception{return fld(type(cls),name).get(null);}\n    static void set(Object obj,String name,Object value)throws Exception{fld(obj.getClass(),name).set(obj,value);}\n    static void eq(Object expected,Object actual)throws Exception {\n        if(expected instanceof Number && actual instanceof Number){\n            double a=((Number)actual).doubleValue(),e=((Number)expected).doubleValue();\n            if(!Double.isFinite(a)||Math.abs(a-e)>0.001)throw new Mismatch();\n        }else if(!Objects.deepEquals(expected,actual))throw new Mismatch();\n    }\n    static void same(Object a,Object b)throws Exception{if(a!=b)throw new Mismatch();}\n    static String signature(Class<?>[] ts){StringJoiner j=new StringJoiner(\",\");for(Class<?> t:ts)j.add(t.getTypeName());return j.toString();}\n    static void fieldCheck(String cls,String name,String typ,int modifiers)throws Exception{\n        Field x;try{x=type(cls).getDeclaredField(name);}catch(NoSuchFieldException e){throw new Mismatch();}\n        eq(typ,x.getType().getTypeName());eq(modifiers,x.getModifiers());\n    }\n    static void methodCheck(String cls,String name,String ret,String params,int modifiers)throws Exception{\n        for(Method m:type(cls).getDeclaredMethods())if(m.getName().equals(name)&&signature(m.getParameterTypes()).equals(params)){eq(ret,m.getReturnType().getTypeName());eq(modifiers,m.getModifiers());return;}\n        throw new Mismatch();\n    }\n    static void constructorCheck(String cls,String params)throws Exception{\n        for(Constructor<?> k:type(cls).getDeclaredConstructors())if(signature(k.getParameterTypes()).equals(params)){eq(Modifier.PUBLIC,k.getModifiers());return;}\n        throw new Mismatch();\n    }\n    static void exactMembers(String cls,int fields,int methods,int constructors)throws Exception{\n        Class<?> t=type(cls);eq(fields,(int)Arrays.stream(t.getDeclaredFields()).filter(x->!x.isSynthetic()).count());\n        eq(methods,(int)Arrays.stream(t.getDeclaredMethods()).filter(x->!x.isSynthetic()).count());eq(constructors,t.getDeclaredConstructors().length);\n    }\n    static void callsCheck(String cls,String method,String required)throws Exception {\n        JavaCompiler compiler=ToolProvider.getSystemJavaCompiler();\n        try(StandardJavaFileManager fm=compiler.getStandardFileManager(null,null,null)){\n            JavacTask task=(JavacTask)compiler.getTask(null,fm,d->{},List.of(\"-proc:none\"),null,fm.getJavaFileObjects(cls+\".java\"));\n            boolean[] found={false};\n            for(CompilationUnitTree unit:task.parse())new TreeScanner<Void,Void>(){\n                public Void visitMethod(MethodTree node,Void p){\n                    if(node.getName().contentEquals(method))new TreeScanner<Void,Void>(){\n                        public Void visitMethodInvocation(MethodInvocationTree n,Void v){if(n.getMethodSelect().toString().equals(required))found[0]=true;return super.visitMethodInvocation(n,v);}\n                    }.scan(node.getBody(),null);return null;\n                }\n            }.scan(unit,null);\n            eq(true,found[0]);\n        }\n    }\n    static String quoted(String s){return \"\\\"\"+s.replace(\"\\\\\",\"\\\\\\\\\").replace(\"\\\"\",\"\\\\\\\"\").replace(\"\\n\",\"\\\\n\").replace(\"\\r\",\"\\\\r\").replace(\"\\t\",\"\\\\t\")+\"\\\"\";}\n    static void register(){\n        add(\"S001\",\"structural\",\"Rental superclass\",\"Rental extends java.lang.Object\",true, () -> { eq(\"java.lang.Object\",type(\"Rental\").getSuperclass().getName()); });\n        add(\"S002\",\"structural\",\"Rental visibility\",\"public class\",false, () -> { eq(java.lang.reflect.Modifier.PUBLIC,type(\"Rental\").getModifiers()); });\n        add(\"S003\",\"structural\",\"Rental.member\",\"private Member member\",false, () -> { fieldCheck(\"Rental\",\"member\",\"Member\",2); });\n        add(\"S004\",\"structural\",\"Rental.days\",\"private int days\",false, () -> { fieldCheck(\"Rental\",\"days\",\"int\",2); });\n        add(\"S005\",\"structural\",\"Rental constructor\",\"public Rental(Member member, int days)\",false, () -> { constructorCheck(\"Rental\",\"Member,int\"); });\n        add(\"S006\",\"structural\",\"Rental.getMember signature\",\"public Member getMember()\",false, () -> { methodCheck(\"Rental\",\"getMember\",\"Member\",\"\",1); });\n        add(\"S007\",\"structural\",\"Rental.getDays signature\",\"public int getDays()\",false, () -> { methodCheck(\"Rental\",\"getDays\",\"int\",\"\",1); });\n        add(\"S008\",\"structural\",\"Rental.validateDays signature\",\"public boolean validateDays()\",false, () -> { methodCheck(\"Rental\",\"validateDays\",\"boolean\",\"\",1); });\n        add(\"S009\",\"structural\",\"Rental.calculateFinalAmount signature\",\"public double calculateFinalAmount()\",false, () -> { methodCheck(\"Rental\",\"calculateFinalAmount\",\"double\",\"\",1); });\n        add(\"S010\",\"structural\",\"Rental exact members\",\"Only the declared fields, methods and constructor\",false, () -> { exactMembers(\"Rental\",2,4,1); });\n        add(\"S011\",\"structural\",\"Member superclass\",\"Member extends java.lang.Object\",true, () -> { eq(\"java.lang.Object\",type(\"Member\").getSuperclass().getName()); });\n        add(\"S012\",\"structural\",\"Member visibility\",\"public class\",false, () -> { eq(java.lang.reflect.Modifier.PUBLIC,type(\"Member\").getModifiers()); });\n        add(\"S013\",\"structural\",\"Member.memberIds\",\"public static String[] memberIds\",false, () -> { fieldCheck(\"Member\",\"memberIds\",\"java.lang.String[]\",9); });\n        add(\"S014\",\"structural\",\"Member.spending\",\"public static int[] spending\",false, () -> { fieldCheck(\"Member\",\"spending\",\"int[]\",9); });\n        add(\"S015\",\"structural\",\"Member.memberId\",\"private String memberId\",false, () -> { fieldCheck(\"Member\",\"memberId\",\"java.lang.String\",2); });\n        add(\"S016\",\"structural\",\"Member.name\",\"private String name\",false, () -> { fieldCheck(\"Member\",\"name\",\"java.lang.String\",2); });\n        add(\"S017\",\"structural\",\"Member constructor\",\"public Member(String memberId, String name)\",false, () -> { constructorCheck(\"Member\",\"java.lang.String,java.lang.String\"); });\n        add(\"S018\",\"structural\",\"Member.getMemberId signature\",\"public String getMemberId()\",false, () -> { methodCheck(\"Member\",\"getMemberId\",\"java.lang.String\",\"\",1); });\n        add(\"S019\",\"structural\",\"Member.getName signature\",\"public String getName()\",false, () -> { methodCheck(\"Member\",\"getName\",\"java.lang.String\",\"\",1); });\n        add(\"S020\",\"structural\",\"Member.upgradeMember signature\",\"public void upgradeMember(float rentalAmount)\",false, () -> { methodCheck(\"Member\",\"upgradeMember\",\"void\",\"float\",1); });\n        add(\"S021\",\"structural\",\"Member.calculateDiscount signature\",\"public float calculateDiscount(float rentalAmount)\",false, () -> { methodCheck(\"Member\",\"calculateDiscount\",\"float\",\"float\",1); });\n        add(\"S022\",\"structural\",\"Member exact members\",\"Only the declared fields, methods and constructor\",false, () -> { exactMembers(\"Member\",4,4,1); });\n        add(\"S023\",\"structural\",\"EquipmentHire superclass\",\"EquipmentHire extends Rental\",true, () -> { eq(\"Rental\",type(\"EquipmentHire\").getSuperclass().getName()); });\n        add(\"S024\",\"structural\",\"EquipmentHire visibility\",\"public class\",false, () -> { eq(java.lang.reflect.Modifier.PUBLIC,type(\"EquipmentHire\").getModifiers()); });\n        add(\"S025\",\"structural\",\"EquipmentHire.equipmentName\",\"private String equipmentName\",false, () -> { fieldCheck(\"EquipmentHire\",\"equipmentName\",\"java.lang.String\",2); });\n        add(\"S026\",\"structural\",\"EquipmentHire constructor\",\"public EquipmentHire(Member member, int days, String equipmentName)\",false, () -> { constructorCheck(\"EquipmentHire\",\"Member,int,java.lang.String\"); });\n        add(\"S027\",\"structural\",\"EquipmentHire.calculateFinalAmount signature\",\"public double calculateFinalAmount()\",false, () -> { methodCheck(\"EquipmentHire\",\"calculateFinalAmount\",\"double\",\"\",1); });\n        add(\"S028\",\"structural\",\"EquipmentHire exact members\",\"Only the declared fields, methods and constructor\",false, () -> { exactMembers(\"EquipmentHire\",1,1,1); });\n        add(\"S029\",\"structural\",\"EquipmentRates superclass\",\"EquipmentRates extends java.lang.Object\",true, () -> { eq(\"java.lang.Object\",type(\"EquipmentRates\").getSuperclass().getName()); });\n        add(\"S030\",\"structural\",\"EquipmentRates visibility\",\"public class\",false, () -> { eq(java.lang.reflect.Modifier.PUBLIC,type(\"EquipmentRates\").getModifiers()); });\n        add(\"S031\",\"structural\",\"EquipmentRates.equipmentNames\",\"private static String[] equipmentNames\",false, () -> { fieldCheck(\"EquipmentRates\",\"equipmentNames\",\"java.lang.String[]\",10); });\n        add(\"S032\",\"structural\",\"EquipmentRates.dailyRates\",\"private static int[] dailyRates\",false, () -> { fieldCheck(\"EquipmentRates\",\"dailyRates\",\"int[]\",10); });\n        add(\"S033\",\"structural\",\"EquipmentRates constructor\",\"public EquipmentRates()\",false, () -> { constructorCheck(\"EquipmentRates\",\"\"); });\n        add(\"S034\",\"structural\",\"EquipmentRates.identifyDailyRate signature\",\"public static int identifyDailyRate(String equipmentName)\",false, () -> { methodCheck(\"EquipmentRates\",\"identifyDailyRate\",\"int\",\"java.lang.String\",9); });\n        add(\"S035\",\"structural\",\"EquipmentRates exact members\",\"Only the declared fields, methods and constructor\",false, () -> { exactMembers(\"EquipmentRates\",2,1,1); });\n        add(\"F001\",\"functional\",\"identifyDailyRate: Camera\",\"800\",true, () -> { eq(800,s(\"EquipmentRates\",\"identifyDailyRate\",(Object)\"Camera\")); });\n        add(\"F002\",\"functional\",\"identifyDailyRate: camera\",\"800\",false, () -> { eq(800,s(\"EquipmentRates\",\"identifyDailyRate\",(Object)\"camera\")); });\n        add(\"F003\",\"functional\",\"identifyDailyRate: PROJECTOR\",\"1200\",false, () -> { eq(1200,s(\"EquipmentRates\",\"identifyDailyRate\",(Object)\"PROJECTOR\")); });\n        add(\"F004\",\"functional\",\"identifyDailyRate: Speaker\",\"500\",false, () -> { eq(500,s(\"EquipmentRates\",\"identifyDailyRate\",(Object)\"Speaker\")); });\n        add(\"F005\",\"functional\",\"identifyDailyRate: Drone\",\"-1\",false, () -> { eq(-1,s(\"EquipmentRates\",\"identifyDailyRate\",(Object)\"Drone\")); });\n        add(\"F006\",\"functional\",\"identifyDailyRate: None\",\"-1\",false, () -> { eq(-1,s(\"EquipmentRates\",\"identifyDailyRate\",(Object)null)); });\n        add(\"F007\",\"functional\",\"upgradeMember: 1051R, amount 4654\",\"memberId = 1051R; spending unchanged\",false, () -> { Object x=o(\"Member\",\"1051R\",\"Asha\");c(x,\"upgradeMember\",4654.0f);eq(\"1051R\",c(x,\"getMemberId\"));eq(new int[]{2050,5345,6896,9100},sf(\"Member\",\"spending\")); });\n        add(\"F008\",\"functional\",\"calculateDiscount: 1051R, amount 4654\",\"discount = 465.4; memberId = 1051R\",false, () -> { Object x=o(\"Member\",\"1051R\",\"Asha\");eq(465.4f,c(x,\"calculateDiscount\",4654.0f));eq(\"1051R\",c(x,\"getMemberId\")); });\n        add(\"F009\",\"functional\",\"upgradeMember: 1051R, amount 4655\",\"memberId = 1051P; spending unchanged\",false, () -> { Object x=o(\"Member\",\"1051R\",\"Asha\");c(x,\"upgradeMember\",4655.0f);eq(\"1051P\",c(x,\"getMemberId\"));eq(new int[]{2050,5345,6896,9100},sf(\"Member\",\"spending\")); });\n        add(\"F010\",\"functional\",\"calculateDiscount: 1051R, amount 4655\",\"discount = 698.25; memberId = 1051P\",false, () -> { Object x=o(\"Member\",\"1051R\",\"Asha\");eq(698.25f,c(x,\"calculateDiscount\",4655.0f));eq(\"1051P\",c(x,\"getMemberId\")); });\n        add(\"F011\",\"functional\",\"upgradeMember: 2019R, amount 899\",\"memberId = 2019R; spending unchanged\",false, () -> { Object x=o(\"Member\",\"2019R\",\"Asha\");c(x,\"upgradeMember\",899.0f);eq(\"2019R\",c(x,\"getMemberId\"));eq(new int[]{2050,5345,6896,9100},sf(\"Member\",\"spending\")); });\n        add(\"F012\",\"functional\",\"calculateDiscount: 2019R, amount 899\",\"discount = 89.9; memberId = 2019R\",false, () -> { Object x=o(\"Member\",\"2019R\",\"Asha\");eq(89.9f,c(x,\"calculateDiscount\",899.0f));eq(\"2019R\",c(x,\"getMemberId\")); });\n        add(\"F013\",\"functional\",\"upgradeMember: 2019R, amount 900\",\"memberId = 2019P; spending unchanged\",false, () -> { Object x=o(\"Member\",\"2019R\",\"Asha\");c(x,\"upgradeMember\",900.0f);eq(\"2019P\",c(x,\"getMemberId\"));eq(new int[]{2050,5345,6896,9100},sf(\"Member\",\"spending\")); });\n        add(\"F014\",\"functional\",\"calculateDiscount: 2019R, amount 900\",\"discount = 135; memberId = 2019P\",true, () -> { Object x=o(\"Member\",\"2019R\",\"Asha\");eq(135f,c(x,\"calculateDiscount\",900.0f));eq(\"2019P\",c(x,\"getMemberId\")); });\n        add(\"F015\",\"functional\",\"upgradeMember: 1001P, amount 800\",\"memberId = 1001P; spending unchanged\",false, () -> { Object x=o(\"Member\",\"1001P\",\"Asha\");c(x,\"upgradeMember\",800.0f);eq(\"1001P\",c(x,\"getMemberId\"));eq(new int[]{2050,5345,6896,9100},sf(\"Member\",\"spending\")); });\n        add(\"F016\",\"functional\",\"calculateDiscount: 1001P, amount 800\",\"discount = 120; memberId = 1001P\",false, () -> { Object x=o(\"Member\",\"1001P\",\"Asha\");eq(120f,c(x,\"calculateDiscount\",800.0f));eq(\"1001P\",c(x,\"getMemberId\")); });\n        add(\"F017\",\"functional\",\"upgradeMember: 9999R, amount 800\",\"memberId = 9999R; spending unchanged\",false, () -> { Object x=o(\"Member\",\"9999R\",\"Asha\");c(x,\"upgradeMember\",800.0f);eq(\"9999R\",c(x,\"getMemberId\"));eq(new int[]{2050,5345,6896,9100},sf(\"Member\",\"spending\")); });\n        add(\"F018\",\"functional\",\"calculateDiscount: 9999R, amount 800\",\"discount = -1; memberId = 9999R\",false, () -> { Object x=o(\"Member\",\"9999R\",\"Asha\");eq(-1f,c(x,\"calculateDiscount\",800.0f));eq(\"9999R\",c(x,\"getMemberId\")); });\n        add(\"F019\",\"functional\",\"upgradeMember: 1051r, amount 800\",\"memberId = 1051r; spending unchanged\",false, () -> { Object x=o(\"Member\",\"1051r\",\"Asha\");c(x,\"upgradeMember\",800.0f);eq(\"1051r\",c(x,\"getMemberId\"));eq(new int[]{2050,5345,6896,9100},sf(\"Member\",\"spending\")); });\n        add(\"F020\",\"functional\",\"calculateDiscount: 1051r, amount 800\",\"discount = -1; memberId = 1051r\",false, () -> { Object x=o(\"Member\",\"1051r\",\"Asha\");eq(-1f,c(x,\"calculateDiscount\",800.0f));eq(\"1051r\",c(x,\"getMemberId\")); });\n        add(\"F021\",\"functional\",\"Final hire: 1 days, Camera, 1051R\",\"amount = 720.0; spending[1] = 6065\",true, () -> { Object x=o(\"EquipmentHire\",o(\"Member\",\"1051R\",\"Asha\"),1,\"Camera\");eq(720.0,c(x,\"calculateFinalAmount\"));eq(6065,((int[])sf(\"Member\",\"spending\"))[1]); });\n        add(\"F022\",\"functional\",\"Final hire: 2 days, Projector, 1001P\",\"amount = 2040.0; spending[0] = 4090\",false, () -> { Object x=o(\"EquipmentHire\",o(\"Member\",\"1001P\",\"Asha\"),2,\"Projector\");eq(2040.0,c(x,\"calculateFinalAmount\"));eq(4090,((int[])sf(\"Member\",\"spending\"))[0]); });\n        add(\"F023\",\"functional\",\"Final hire: 1 days, Projector, 2019R\",\"amount = 1020.0; spending[3] = 10120\",false, () -> { Object x=o(\"EquipmentHire\",o(\"Member\",\"2019R\",\"Asha\"),1,\"Projector\");eq(1020.0,c(x,\"calculateFinalAmount\"));eq(10120,((int[])sf(\"Member\",\"spending\"))[3]); });\n        add(\"F024\",\"functional\",\"Final hire: 30 days, Speaker, 1051R\",\"amount = 12750.0; spending[1] = 18095\",false, () -> { Object x=o(\"EquipmentHire\",o(\"Member\",\"1051R\",\"Asha\"),30,\"Speaker\");eq(12750.0,c(x,\"calculateFinalAmount\"));eq(18095,((int[])sf(\"Member\",\"spending\"))[1]); });\n        add(\"F025\",\"functional\",\"Final hire: 0 days, Camera, 1051R\",\"amount = -1.0; spending[1] = 5345\",false, () -> { Object x=o(\"EquipmentHire\",o(\"Member\",\"1051R\",\"Asha\"),0,\"Camera\");eq(-1.0,c(x,\"calculateFinalAmount\"));eq(5345,((int[])sf(\"Member\",\"spending\"))[1]); });\n        add(\"F026\",\"functional\",\"Final hire: 31 days, Camera, 1051R\",\"amount = -1.0; spending[1] = 5345\",false, () -> { Object x=o(\"EquipmentHire\",o(\"Member\",\"1051R\",\"Asha\"),31,\"Camera\");eq(-1.0,c(x,\"calculateFinalAmount\"));eq(5345,((int[])sf(\"Member\",\"spending\"))[1]); });\n        add(\"F027\",\"functional\",\"Final hire: -1 days, Camera, 1051R\",\"amount = -1.0; spending[1] = 5345\",false, () -> { Object x=o(\"EquipmentHire\",o(\"Member\",\"1051R\",\"Asha\"),-1,\"Camera\");eq(-1.0,c(x,\"calculateFinalAmount\"));eq(5345,((int[])sf(\"Member\",\"spending\"))[1]); });\n        add(\"F028\",\"functional\",\"Final hire: 1 days, Drone, 1051R\",\"amount = -1.0; spending[1] = 5345\",false, () -> { Object x=o(\"EquipmentHire\",o(\"Member\",\"1051R\",\"Asha\"),1,\"Drone\");eq(-1.0,c(x,\"calculateFinalAmount\"));eq(5345,((int[])sf(\"Member\",\"spending\"))[1]); });\n        add(\"F029\",\"functional\",\"Final hire: 1 days, Camera, 9999R\",\"amount = -1.0; spending[1] = 5345\",false, () -> { Object x=o(\"EquipmentHire\",o(\"Member\",\"9999R\",\"Asha\"),1,\"Camera\");eq(-1.0,c(x,\"calculateFinalAmount\"));eq(5345,((int[])sf(\"Member\",\"spending\"))[1]); });\n        add(\"F030\",\"functional\",\"Null member\",\"amount = -1.0\",false, () -> { eq(-1.0,c(o(\"EquipmentHire\",null,1,\"Camera\"),\"calculateFinalAmount\")); });\n        add(\"F031\",\"functional\",\"Aggregation and constructor getters\",\"same Member reference; days = 2; name = Asha\",false, () -> { Object m=o(\"Member\",\"1001P\",\"Asha\");Object x=o(\"EquipmentHire\",m,2,\"Camera\");same(m,c(x,\"getMember\"));eq(2,c(x,\"getDays\"));eq(\"Asha\",c(m,\"getName\")); });\n        add(\"F032\",\"functional\",\"Upgrade updates shared ID entry\",\"memberIds[3] = 2019P\",false, () -> { Object m=o(\"Member\",\"2019R\",\"Asha\");c(m,\"upgradeMember\",900.0f);eq(\"2019P\",((String[])sf(\"Member\",\"memberIds\"))[3]); });\n        add(\"F033\",\"functional\",\"Two hires share spending\",\"amounts = 720.0, 720.0; spending[1] = 6785\",false, () -> { Object m=o(\"Member\",\"1051R\",\"Asha\");Object x=o(\"EquipmentHire\",m,1,\"Camera\");eq(720.0,c(x,\"calculateFinalAmount\"));eq(720.0,c(x,\"calculateFinalAmount\"));eq(6785,((int[])sf(\"Member\",\"spending\"))[1]); });\n    }\n    public static void main(String[] args)throws Exception {\n        java.io.PrintStream judgeOutput=System.out;\n        System.setOut(new java.io.PrintStream(java.io.OutputStream.nullOutputStream()));\n        System.setErr(new java.io.PrintStream(java.io.OutputStream.nullOutputStream()));\n        register();boolean samples=args.length>0&&args[0].equals(\"samples\");\n        Path report=args.length>1?Paths.get(args[1]):null;\n        if(report!=null)Files.write(report,new byte[0]);\n        URL classes=Tester.class.getProtectionDomain().getCodeSource().getLocation();\n        int passed=0,total=0;\n        for(Case t:tests){\n            if(samples&&!t.sample)continue;total++;\n            ExecutorService executor=Executors.newSingleThreadExecutor(r->{Thread th=new Thread(r);th.setDaemon(true);return th;});\n            Future<String> task=executor.submit(()->{\n                try(URLClassLoader loader=new URLClassLoader(new URL[]{classes},ClassLoader.getPlatformClassLoader())){\n                    loaders.set(loader);t.check.run();return \"passed\";\n                }catch(Missing e){return \"blocked\";}catch(Mismatch e){return \"failed\";}catch(Throwable e){return \"runtime_error\";}\n                finally{loaders.remove();}\n            });\n            String status;\n            try{status=task.get(1500,TimeUnit.MILLISECONDS);}catch(TimeoutException e){status=\"time_limit\";task.cancel(true);}catch(Exception e){status=\"runtime_error\";}\n            executor.shutdownNow();if(status.equals(\"passed\"))passed++;\n            String row=\"{\\\"id\\\":\"+quoted(t.id)+\",\\\"status\\\":\"+quoted(status)+\"}\";\n            if(report!=null)Files.writeString(report,row+\"\\n\",StandardCharsets.UTF_8,StandardOpenOption.APPEND);\n            else judgeOutput.println(t.category+\" | \"+t.name+\" | \"+status+(status.equals(\"passed\")?\"\":\" | Expected: \"+t.expected));\n            if(status.equals(\"time_limit\"))break;\n        }\n        if(report==null)judgeOutput.println(\"Passed \"+passed+\" / \"+total);\n    }\n}\n"
+    }
+  ],
+  "statement": "<section><h2>Problem description</h2><p>LensLoop hires equipment to registered members. Calculate daily rental charges, upgrade eligible members, and update their accumulated spending. Rental stores a Member supplied by its caller, while EquipmentHire uses the independent EquipmentRates lookup class.</p></section><section><h2>Class diagram</h2><p>One Java file per class. The supplied Tester.java is the entry point for the custom judge.</p><div class=\"diagram\"><img src=\"/api/diagram?id=02-equipment\" alt=\"Equipment Hire class diagram\"></div><p class=\"muted\">Open diagram to zoom. + public \u00b7 \u2212 private \u00b7 hollow triangle: inheritance \u00b7 hollow diamond: aggregation \u00b7 line: association.</p><button class=\"text-button\" data-diagram=\"02-equipment\">Open full class diagram \u2197</button></section><section><h2>Notes and constraints</h2><ul><li>Use exactly the class names, fields, constructors, method signatures and access modifiers shown. Do not add instance/static fields or methods to the solution classes. Local variables are allowed.</li><li>Keep supplied initial array entries unchanged in source. Update mutable arrays only when the method rules require it.</li><li>Follow each method\u2019s specified comparison rules. Do not assume a single global case-sensitivity rule.</li><li>Implement only the TODO methods. Supplied methods and constructors are already complete. Each public class belongs in its own matching .java file.</li><li>Use primitive return types exactly as shown (for example boolean, not Boolean). Do not print answers; Tester invokes methods and inspects state.</li><li>Numeric results are compared with an absolute tolerance of 0.001. Do not add rounding unless explicitly required. Strings, arrays, IDs, counters and structural declarations are checked exactly.</li><li>Independent test cases reset all static data. Multi-step cases preserve it between operations. Inputs outside an explicitly stated assumption are not tested.</li><li>Non-null member IDs and names are supplied to Member. Existing IDs end in P or R. rentalAmount passed directly to member methods is non-negative.</li><li>The two public static arrays correspond by index. Keep their initial entries exactly as given.</li></ul></section><section><h2>Implementation details</h2><table><thead><tr><th>File</th><th>Status</th></tr></thead><tbody><tr><td><code>Rental.java</code></td><td>Fully implemented \u00b7 read-only</td></tr><tr><td><code>Member.java</code></td><td>Partially implemented</td></tr><tr><td><code>EquipmentHire.java</code></td><td>Partially implemented</td></tr><tr><td><code>EquipmentRates.java</code></td><td>Partially implemented</td></tr><tr><td><code>Tester.java</code></td><td>Supplied custom judge \u00b7 read-only</td></tr></tbody></table></section><section><h2>Rental class</h2><h3>Attributes and initial values</h3><table><thead><tr><th>Declaration</th><th>Initial value</th></tr></thead><tbody><tr><td><code>private Member member</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr><tr><td><code>private int days</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr></tbody></table><h3>Constructor: <code>Rental(Member member, int days)</code></h3><p class=\"method-status\">Supplied</p><ul><li>Store the supplied Member reference and days.</li></ul><h3><code>Member getMember()</code></h3><p class=\"method-status \">Supplied</p><ol><li>Return member without changing any state.</li></ol><h3><code>int getDays()</code></h3><p class=\"method-status \">Supplied</p><ol><li>Return days without changing any state.</li></ol><h3><code>boolean validateDays()</code></h3><p class=\"method-status \">Supplied</p><ol><li>Return true for 1 through 30 days, inclusive.</li></ol><h3><code>double calculateFinalAmount()</code></h3><p class=\"method-status \">Supplied</p><ol><li>Base implementation returns -1.0. Subclasses override it.</li></ol></section><section><h2>Member class</h2><h3>Attributes and initial values</h3><table><thead><tr><th>Declaration</th><th>Initial value</th></tr></thead><tbody><tr><td><code>public static String[] memberIds</code></td><td><code>{&quot;1001P&quot;, &quot;1051R&quot;, &quot;1072P&quot;, &quot;2019R&quot;}</code></td></tr><tr><td><code>public static int[] spending</code></td><td><code>{2050, 5345, 6896, 9100}</code></td></tr><tr><td><code>private String memberId</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr><tr><td><code>private String name</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr></tbody></table><p>The supplied arrays correspond one-to-one by index. For example, index 0 in each array describes the same catalogue entry.</p><h3>Constructor: <code>Member(String memberId, String name)</code></h3><p class=\"method-status\">Supplied</p><ul><li>Store each argument in its corresponding field.</li></ul><h3><code>String getMemberId()</code></h3><p class=\"method-status \">Supplied</p><ol><li>Return memberId without changing any state.</li></ol><h3><code>String getName()</code></h3><p class=\"method-status \">Supplied</p><ol><li>Return name without changing any state.</li></ol><h3><code>void upgradeMember(float rentalAmount)</code></h3><p class=\"method-status todo\">You implement</p><ol><li>Find memberId in memberIds using case-sensitive matching. If it is absent, leave all state unchanged.</li><li>If the member ID ends in R and existing spending plus rentalAmount is at least 10000.0f, replace the R suffix with P in both this object and the matching memberIds entry.</li><li>Otherwise leave the ID unchanged. Do not update spending in this method.</li></ol><h3><code>float calculateDiscount(float rentalAmount)</code></h3><p class=\"method-status todo\">You implement</p><ol><li>Find this member using case-sensitive ID matching. Return -1.0f if absent.</li><li>Invoke upgradeMember(rentalAmount) before deciding the discount.</li><li>Return 15% of rentalAmount for a P member or 10% for an R member, using the possibly upgraded ID.</li><li>Do not update spending here.</li></ol></section><section><h2>EquipmentHire class</h2><h3>Attributes and initial values</h3><table><thead><tr><th>Declaration</th><th>Initial value</th></tr></thead><tbody><tr><td><code>private String equipmentName</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr></tbody></table><h3>Constructor: <code>EquipmentHire(Member member, int days, String equipmentName)</code></h3><p class=\"method-status\">Supplied</p><ul><li>Pass member and days to the superclass; store equipmentName.</li></ul><h3><code>double calculateFinalAmount()</code></h3><p class=\"method-status todo\">You implement</p><ol><li>Obtain the daily rate from EquipmentRates and validateDays() from Rental.</li><li>If the rate is -1, days are invalid, or the member reference is null, return -1.0 without updating member data.</li><li>Calculate rentalAmount as days \u00d7 daily rate. Obtain the discount from the member object.</li><li>If discount is -1.0f, return -1.0. Otherwise calculate the final amount by subtracting discount from rentalAmount.</li><li>Find the member using its current ID, which may have changed during the discount call. Add the final amount, truncated toward zero to int, to the corresponding spending entry.</li><li>Return the final amount as double. Each successful call represents a new hire and adds spending again.</li></ol></section><section><h2>EquipmentRates class</h2><h3>Attributes and initial values</h3><table><thead><tr><th>Declaration</th><th>Initial value</th></tr></thead><tbody><tr><td><code>private static String[] equipmentNames</code></td><td><code>{&quot;Camera&quot;, &quot;Projector&quot;, &quot;Speaker&quot;}</code></td></tr><tr><td><code>private static int[] dailyRates</code></td><td><code>{800, 1200, 500}</code></td></tr></tbody></table><p>The supplied arrays correspond one-to-one by index. For example, index 0 in each array describes the same catalogue entry.</p><h3>Constructor: <code>EquipmentRates()</code></h3><p class=\"method-status\">Supplied</p><ul><li>Store each argument in its corresponding field.</li></ul><h3><code>int identifyDailyRate(String equipmentName)</code></h3><p class=\"method-status todo\">You implement</p><ol><li>Find equipmentName in equipmentNames with case-insensitive comparison.</li><li>Return the corresponding dailyRates value. Return -1 for an unknown name or null.</li></ol></section><section><h2>Worked examples</h2><div class=\"example\"><h3>Example 1</h3><p><strong>Setup:</strong> Member 1051R hires Camera for 1 day</p><p><strong>Expected:</strong> Rental = 800; no upgrade; discount = 80; final amount = 720.0; spending changes from 5345 to 6065.</p></div><div class=\"example\"><h3>Example 2</h3><p><strong>Setup:</strong> Member 2019R hires Projector for 1 day</p><p><strong>Expected:</strong> 9100 + 1200 reaches the upgrade threshold; ID becomes 2019P; discount = 180; final amount = 1020.0; spending becomes 10120.</p></div></section><section><h2>How your solution is tested</h2><p>Run Samples executes selected examples and boundaries. Submit executes all structural and functional cases. Failed cases show the expected return value or expected state only. Missing dependencies are marked Blocked; runtime failures and time limits are separate statuses.</p><p>Tester.java is supplied and visible for local study. It is restored from the problem pack on every judged run. To run an exported solution manually: <code>javac *.java</code>, then <code>java Tester all</code>.</p></section>",
+  "tests": [
+    {
+      "id": "S001",
+      "category": "structural",
+      "name": "Rental superclass",
+      "expected": "Rental extends java.lang.Object",
+      "sample": true
+    },
+    {
+      "id": "S002",
+      "category": "structural",
+      "name": "Rental visibility",
+      "expected": "public class",
+      "sample": false
+    },
+    {
+      "id": "S003",
+      "category": "structural",
+      "name": "Rental.member",
+      "expected": "private Member member",
+      "sample": false
+    },
+    {
+      "id": "S004",
+      "category": "structural",
+      "name": "Rental.days",
+      "expected": "private int days",
+      "sample": false
+    },
+    {
+      "id": "S005",
+      "category": "structural",
+      "name": "Rental constructor",
+      "expected": "public Rental(Member member, int days)",
+      "sample": false
+    },
+    {
+      "id": "S006",
+      "category": "structural",
+      "name": "Rental.getMember signature",
+      "expected": "public Member getMember()",
+      "sample": false
+    },
+    {
+      "id": "S007",
+      "category": "structural",
+      "name": "Rental.getDays signature",
+      "expected": "public int getDays()",
+      "sample": false
+    },
+    {
+      "id": "S008",
+      "category": "structural",
+      "name": "Rental.validateDays signature",
+      "expected": "public boolean validateDays()",
+      "sample": false
+    },
+    {
+      "id": "S009",
+      "category": "structural",
+      "name": "Rental.calculateFinalAmount signature",
+      "expected": "public double calculateFinalAmount()",
+      "sample": false
+    },
+    {
+      "id": "S010",
+      "category": "structural",
+      "name": "Rental exact members",
+      "expected": "Only the declared fields, methods and constructor",
+      "sample": false
+    },
+    {
+      "id": "S011",
+      "category": "structural",
+      "name": "Member superclass",
+      "expected": "Member extends java.lang.Object",
+      "sample": true
+    },
+    {
+      "id": "S012",
+      "category": "structural",
+      "name": "Member visibility",
+      "expected": "public class",
+      "sample": false
+    },
+    {
+      "id": "S013",
+      "category": "structural",
+      "name": "Member.memberIds",
+      "expected": "public static String[] memberIds",
+      "sample": false
+    },
+    {
+      "id": "S014",
+      "category": "structural",
+      "name": "Member.spending",
+      "expected": "public static int[] spending",
+      "sample": false
+    },
+    {
+      "id": "S015",
+      "category": "structural",
+      "name": "Member.memberId",
+      "expected": "private String memberId",
+      "sample": false
+    },
+    {
+      "id": "S016",
+      "category": "structural",
+      "name": "Member.name",
+      "expected": "private String name",
+      "sample": false
+    },
+    {
+      "id": "S017",
+      "category": "structural",
+      "name": "Member constructor",
+      "expected": "public Member(String memberId, String name)",
+      "sample": false
+    },
+    {
+      "id": "S018",
+      "category": "structural",
+      "name": "Member.getMemberId signature",
+      "expected": "public String getMemberId()",
+      "sample": false
+    },
+    {
+      "id": "S019",
+      "category": "structural",
+      "name": "Member.getName signature",
+      "expected": "public String getName()",
+      "sample": false
+    },
+    {
+      "id": "S020",
+      "category": "structural",
+      "name": "Member.upgradeMember signature",
+      "expected": "public void upgradeMember(float rentalAmount)",
+      "sample": false
+    },
+    {
+      "id": "S021",
+      "category": "structural",
+      "name": "Member.calculateDiscount signature",
+      "expected": "public float calculateDiscount(float rentalAmount)",
+      "sample": false
+    },
+    {
+      "id": "S022",
+      "category": "structural",
+      "name": "Member exact members",
+      "expected": "Only the declared fields, methods and constructor",
+      "sample": false
+    },
+    {
+      "id": "S023",
+      "category": "structural",
+      "name": "EquipmentHire superclass",
+      "expected": "EquipmentHire extends Rental",
+      "sample": true
+    },
+    {
+      "id": "S024",
+      "category": "structural",
+      "name": "EquipmentHire visibility",
+      "expected": "public class",
+      "sample": false
+    },
+    {
+      "id": "S025",
+      "category": "structural",
+      "name": "EquipmentHire.equipmentName",
+      "expected": "private String equipmentName",
+      "sample": false
+    },
+    {
+      "id": "S026",
+      "category": "structural",
+      "name": "EquipmentHire constructor",
+      "expected": "public EquipmentHire(Member member, int days, String equipmentName)",
+      "sample": false
+    },
+    {
+      "id": "S027",
+      "category": "structural",
+      "name": "EquipmentHire.calculateFinalAmount signature",
+      "expected": "public double calculateFinalAmount()",
+      "sample": false
+    },
+    {
+      "id": "S028",
+      "category": "structural",
+      "name": "EquipmentHire exact members",
+      "expected": "Only the declared fields, methods and constructor",
+      "sample": false
+    },
+    {
+      "id": "S029",
+      "category": "structural",
+      "name": "EquipmentRates superclass",
+      "expected": "EquipmentRates extends java.lang.Object",
+      "sample": true
+    },
+    {
+      "id": "S030",
+      "category": "structural",
+      "name": "EquipmentRates visibility",
+      "expected": "public class",
+      "sample": false
+    },
+    {
+      "id": "S031",
+      "category": "structural",
+      "name": "EquipmentRates.equipmentNames",
+      "expected": "private static String[] equipmentNames",
+      "sample": false
+    },
+    {
+      "id": "S032",
+      "category": "structural",
+      "name": "EquipmentRates.dailyRates",
+      "expected": "private static int[] dailyRates",
+      "sample": false
+    },
+    {
+      "id": "S033",
+      "category": "structural",
+      "name": "EquipmentRates constructor",
+      "expected": "public EquipmentRates()",
+      "sample": false
+    },
+    {
+      "id": "S034",
+      "category": "structural",
+      "name": "EquipmentRates.identifyDailyRate signature",
+      "expected": "public static int identifyDailyRate(String equipmentName)",
+      "sample": false
+    },
+    {
+      "id": "S035",
+      "category": "structural",
+      "name": "EquipmentRates exact members",
+      "expected": "Only the declared fields, methods and constructor",
+      "sample": false
+    },
+    {
+      "id": "F001",
+      "category": "functional",
+      "name": "identifyDailyRate: Camera",
+      "expected": "800",
+      "sample": true
+    },
+    {
+      "id": "F002",
+      "category": "functional",
+      "name": "identifyDailyRate: camera",
+      "expected": "800",
+      "sample": false
+    },
+    {
+      "id": "F003",
+      "category": "functional",
+      "name": "identifyDailyRate: PROJECTOR",
+      "expected": "1200",
+      "sample": false
+    },
+    {
+      "id": "F004",
+      "category": "functional",
+      "name": "identifyDailyRate: Speaker",
+      "expected": "500",
+      "sample": false
+    },
+    {
+      "id": "F005",
+      "category": "functional",
+      "name": "identifyDailyRate: Drone",
+      "expected": "-1",
+      "sample": false
+    },
+    {
+      "id": "F006",
+      "category": "functional",
+      "name": "identifyDailyRate: None",
+      "expected": "-1",
+      "sample": false
+    },
+    {
+      "id": "F007",
+      "category": "functional",
+      "name": "upgradeMember: 1051R, amount 4654",
+      "expected": "memberId = 1051R; spending unchanged",
+      "sample": false
+    },
+    {
+      "id": "F008",
+      "category": "functional",
+      "name": "calculateDiscount: 1051R, amount 4654",
+      "expected": "discount = 465.4; memberId = 1051R",
+      "sample": false
+    },
+    {
+      "id": "F009",
+      "category": "functional",
+      "name": "upgradeMember: 1051R, amount 4655",
+      "expected": "memberId = 1051P; spending unchanged",
+      "sample": false
+    },
+    {
+      "id": "F010",
+      "category": "functional",
+      "name": "calculateDiscount: 1051R, amount 4655",
+      "expected": "discount = 698.25; memberId = 1051P",
+      "sample": false
+    },
+    {
+      "id": "F011",
+      "category": "functional",
+      "name": "upgradeMember: 2019R, amount 899",
+      "expected": "memberId = 2019R; spending unchanged",
+      "sample": false
+    },
+    {
+      "id": "F012",
+      "category": "functional",
+      "name": "calculateDiscount: 2019R, amount 899",
+      "expected": "discount = 89.9; memberId = 2019R",
+      "sample": false
+    },
+    {
+      "id": "F013",
+      "category": "functional",
+      "name": "upgradeMember: 2019R, amount 900",
+      "expected": "memberId = 2019P; spending unchanged",
+      "sample": false
+    },
+    {
+      "id": "F014",
+      "category": "functional",
+      "name": "calculateDiscount: 2019R, amount 900",
+      "expected": "discount = 135; memberId = 2019P",
+      "sample": true
+    },
+    {
+      "id": "F015",
+      "category": "functional",
+      "name": "upgradeMember: 1001P, amount 800",
+      "expected": "memberId = 1001P; spending unchanged",
+      "sample": false
+    },
+    {
+      "id": "F016",
+      "category": "functional",
+      "name": "calculateDiscount: 1001P, amount 800",
+      "expected": "discount = 120; memberId = 1001P",
+      "sample": false
+    },
+    {
+      "id": "F017",
+      "category": "functional",
+      "name": "upgradeMember: 9999R, amount 800",
+      "expected": "memberId = 9999R; spending unchanged",
+      "sample": false
+    },
+    {
+      "id": "F018",
+      "category": "functional",
+      "name": "calculateDiscount: 9999R, amount 800",
+      "expected": "discount = -1; memberId = 9999R",
+      "sample": false
+    },
+    {
+      "id": "F019",
+      "category": "functional",
+      "name": "upgradeMember: 1051r, amount 800",
+      "expected": "memberId = 1051r; spending unchanged",
+      "sample": false
+    },
+    {
+      "id": "F020",
+      "category": "functional",
+      "name": "calculateDiscount: 1051r, amount 800",
+      "expected": "discount = -1; memberId = 1051r",
+      "sample": false
+    },
+    {
+      "id": "F021",
+      "category": "functional",
+      "name": "Final hire: 1 days, Camera, 1051R",
+      "expected": "amount = 720.0; spending[1] = 6065",
+      "sample": true
+    },
+    {
+      "id": "F022",
+      "category": "functional",
+      "name": "Final hire: 2 days, Projector, 1001P",
+      "expected": "amount = 2040.0; spending[0] = 4090",
+      "sample": false
+    },
+    {
+      "id": "F023",
+      "category": "functional",
+      "name": "Final hire: 1 days, Projector, 2019R",
+      "expected": "amount = 1020.0; spending[3] = 10120",
+      "sample": false
+    },
+    {
+      "id": "F024",
+      "category": "functional",
+      "name": "Final hire: 30 days, Speaker, 1051R",
+      "expected": "amount = 12750.0; spending[1] = 18095",
+      "sample": false
+    },
+    {
+      "id": "F025",
+      "category": "functional",
+      "name": "Final hire: 0 days, Camera, 1051R",
+      "expected": "amount = -1.0; spending[1] = 5345",
+      "sample": false
+    },
+    {
+      "id": "F026",
+      "category": "functional",
+      "name": "Final hire: 31 days, Camera, 1051R",
+      "expected": "amount = -1.0; spending[1] = 5345",
+      "sample": false
+    },
+    {
+      "id": "F027",
+      "category": "functional",
+      "name": "Final hire: -1 days, Camera, 1051R",
+      "expected": "amount = -1.0; spending[1] = 5345",
+      "sample": false
+    },
+    {
+      "id": "F028",
+      "category": "functional",
+      "name": "Final hire: 1 days, Drone, 1051R",
+      "expected": "amount = -1.0; spending[1] = 5345",
+      "sample": false
+    },
+    {
+      "id": "F029",
+      "category": "functional",
+      "name": "Final hire: 1 days, Camera, 9999R",
+      "expected": "amount = -1.0; spending[1] = 5345",
+      "sample": false
+    },
+    {
+      "id": "F030",
+      "category": "functional",
+      "name": "Null member",
+      "expected": "amount = -1.0",
+      "sample": false
+    },
+    {
+      "id": "F031",
+      "category": "functional",
+      "name": "Aggregation and constructor getters",
+      "expected": "same Member reference; days = 2; name = Asha",
+      "sample": false
+    },
+    {
+      "id": "F032",
+      "category": "functional",
+      "name": "Upgrade updates shared ID entry",
+      "expected": "memberIds[3] = 2019P",
+      "sample": false
+    },
+    {
+      "id": "F033",
+      "category": "functional",
+      "name": "Two hires share spending",
+      "expected": "amounts = 720.0, 720.0; spending[1] = 6785",
+      "sample": false
+    }
+  ],
+  "methodCount": 4
+}

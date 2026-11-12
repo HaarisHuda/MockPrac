@@ -1,0 +1,464 @@
+{
+  "id": "07-sports",
+  "title": "Sports Facility Booking",
+  "subtitle": "Capacity checks and member concessions",
+  "tags": [
+    "Aggregation",
+    "Association",
+    "Static state"
+  ],
+  "number": 7,
+  "files": [
+    {
+      "name": "FacilityCatalog.java",
+      "editable": false,
+      "content": "/** FacilityCatalog \u2014 complete the TODO methods. */\npublic class FacilityCatalog {\n    public static String[] names = {\"Badminton\", \"Tennis\", \"Swimming\"};\n    public static int[] hourlyRates = {200, 400, 150};\n    public static int[] availableHours = {6, 4, 8};\n\n    public FacilityCatalog() {\n        \n    }\n\n    public static int findIndex(String facilityName) {\n        for(int i=0;i<names.length;i++)if(names[i].equalsIgnoreCase(facilityName))return i;return -1;\n    }\n}\n"
+    },
+    {
+      "name": "Player.java",
+      "editable": true,
+      "content": "/** Player \u2014 complete the TODO methods. */\npublic class Player {\n    private String playerId;\n    private char membership;\n\n    public Player(String playerId, char membership) {\n        this.playerId=playerId;this.membership=membership;\n    }\n\n    public String getPlayerId() {\n        return playerId;\n    }\n\n    public float calculateConcession(float amount) {\n        // TODO: implement the rules in the problem statement.\n        throw new UnsupportedOperationException(\"TODO: calculateConcession\");\n    }\n}\n"
+    },
+    {
+      "name": "FacilityBooking.java",
+      "editable": true,
+      "content": "/** FacilityBooking \u2014 complete the TODO methods. */\npublic class FacilityBooking {\n    private Player player;\n    private String facilityName;\n    private int hours;\n    private float amount;\n    private String bookingId = \"NA\";\n    private static int counter = 700;\n\n    public FacilityBooking(Player player, String facilityName, int hours) {\n        this.player=player;this.facilityName=facilityName;this.hours=hours;\n    }\n\n    public Player getPlayer() {\n        return player;\n    }\n\n    public float getAmount() {\n        return amount;\n    }\n\n    public String getBookingId() {\n        return bookingId;\n    }\n\n    public boolean validateHours() {\n        // TODO: implement the rules in the problem statement.\n        throw new UnsupportedOperationException(\"TODO: validateHours\");\n    }\n\n    public int checkAvailability() {\n        // TODO: implement the rules in the problem statement.\n        throw new UnsupportedOperationException(\"TODO: checkAvailability\");\n    }\n\n    public String generateBookingId() {\n        // TODO: implement the rules in the problem statement.\n        throw new UnsupportedOperationException(\"TODO: generateBookingId\");\n    }\n\n    public void bookFacility() {\n        // TODO: implement the rules in the problem statement.\n        throw new UnsupportedOperationException(\"TODO: bookFacility\");\n    }\n}\n"
+    },
+    {
+      "name": "Tester.java",
+      "editable": false,
+      "content": "import java.lang.reflect.*;\nimport java.net.*;\nimport java.nio.charset.StandardCharsets;\nimport java.nio.file.*;\nimport java.util.*;\nimport java.util.concurrent.*;\nimport javax.tools.*;\nimport com.sun.source.tree.*;\nimport com.sun.source.util.*;\n\n/** Supplied judge. Run: javac *.java && java Tester [samples|all] [report-file] */\npublic class Tester {\n    interface Check { void run() throws Exception; }\n    static class Mismatch extends Exception {}\n    static class Missing extends Exception {}\n    static class Case {\n        String id, category, name, expected; boolean sample; Check check;\n        Case(String i,String c,String n,String e,boolean s,Check k){id=i;category=c;name=n;expected=e;sample=s;check=k;}\n    }\n    static List<Case> tests = new ArrayList<>();\n    static ThreadLocal<URLClassLoader> loaders = new ThreadLocal<>();\n    static void add(String id,String cat,String name,String expected,boolean sample,Check check){tests.add(new Case(id,cat,name,expected,sample,check));}\n    static Class<?> type(String name) throws Exception {\n        try { return Class.forName(name,false,loaders.get()); } catch(ClassNotFoundException e){throw new Missing();}\n    }\n    static boolean compatible(Class<?> t,Object v){\n        if(v==null)return !t.isPrimitive();\n        if(!t.isPrimitive())return t.isInstance(v);\n        return (t==int.class&&v instanceof Integer)||(t==float.class&&v instanceof Float)||(t==double.class&&v instanceof Double)||(t==boolean.class&&v instanceof Boolean)||(t==char.class&&v instanceof Character)||(t==long.class&&v instanceof Long);\n    }\n    static boolean argsMatch(Class<?>[] types,Object[] args){\n        if(types.length!=args.length)return false;\n        for(int i=0;i<types.length;i++)if(!compatible(types[i],args[i]))return false;\n        return true;\n    }\n    static Object o(String name,Object... args)throws Exception {\n        for(Constructor<?> k:type(name).getDeclaredConstructors())if(argsMatch(k.getParameterTypes(),args)){k.setAccessible(true);return k.newInstance(args);}\n        throw new Missing();\n    }\n    static Object c(Object obj,String method,Object... args)throws Exception {\n        for(Class<?> k=obj.getClass();k!=null;k=k.getSuperclass())for(Method m:k.getDeclaredMethods())if(m.getName().equals(method)&&argsMatch(m.getParameterTypes(),args)){m.setAccessible(true);return m.invoke(obj,args);}\n        throw new Missing();\n    }\n    static Object s(String name,String method,Object... args)throws Exception {\n        for(Method m:type(name).getDeclaredMethods())if(m.getName().equals(method)&&argsMatch(m.getParameterTypes(),args)){m.setAccessible(true);return m.invoke(null,args);}\n        throw new Missing();\n    }\n    static Field fld(Class<?> cls,String name)throws Exception {\n        for(Class<?> k=cls;k!=null;k=k.getSuperclass())try {Field f=k.getDeclaredField(name);f.setAccessible(true);return f;}catch(NoSuchFieldException ignored){}\n        throw new Missing();\n    }\n    static Object f(Object obj,String name)throws Exception{return fld(obj.getClass(),name).get(obj);}\n    static Object sf(String cls,String name)throws Exception{return fld(type(cls),name).get(null);}\n    static void set(Object obj,String name,Object value)throws Exception{fld(obj.getClass(),name).set(obj,value);}\n    static void eq(Object expected,Object actual)throws Exception {\n        if(expected instanceof Number && actual instanceof Number){\n            double a=((Number)actual).doubleValue(),e=((Number)expected).doubleValue();\n            if(!Double.isFinite(a)||Math.abs(a-e)>0.001)throw new Mismatch();\n        }else if(!Objects.deepEquals(expected,actual))throw new Mismatch();\n    }\n    static void same(Object a,Object b)throws Exception{if(a!=b)throw new Mismatch();}\n    static String signature(Class<?>[] ts){StringJoiner j=new StringJoiner(\",\");for(Class<?> t:ts)j.add(t.getTypeName());return j.toString();}\n    static void fieldCheck(String cls,String name,String typ,int modifiers)throws Exception{\n        Field x;try{x=type(cls).getDeclaredField(name);}catch(NoSuchFieldException e){throw new Mismatch();}\n        eq(typ,x.getType().getTypeName());eq(modifiers,x.getModifiers());\n    }\n    static void methodCheck(String cls,String name,String ret,String params,int modifiers)throws Exception{\n        for(Method m:type(cls).getDeclaredMethods())if(m.getName().equals(name)&&signature(m.getParameterTypes()).equals(params)){eq(ret,m.getReturnType().getTypeName());eq(modifiers,m.getModifiers());return;}\n        throw new Mismatch();\n    }\n    static void constructorCheck(String cls,String params)throws Exception{\n        for(Constructor<?> k:type(cls).getDeclaredConstructors())if(signature(k.getParameterTypes()).equals(params)){eq(Modifier.PUBLIC,k.getModifiers());return;}\n        throw new Mismatch();\n    }\n    static void exactMembers(String cls,int fields,int methods,int constructors)throws Exception{\n        Class<?> t=type(cls);eq(fields,(int)Arrays.stream(t.getDeclaredFields()).filter(x->!x.isSynthetic()).count());\n        eq(methods,(int)Arrays.stream(t.getDeclaredMethods()).filter(x->!x.isSynthetic()).count());eq(constructors,t.getDeclaredConstructors().length);\n    }\n    static void callsCheck(String cls,String method,String required)throws Exception {\n        JavaCompiler compiler=ToolProvider.getSystemJavaCompiler();\n        try(StandardJavaFileManager fm=compiler.getStandardFileManager(null,null,null)){\n            JavacTask task=(JavacTask)compiler.getTask(null,fm,d->{},List.of(\"-proc:none\"),null,fm.getJavaFileObjects(cls+\".java\"));\n            boolean[] found={false};\n            for(CompilationUnitTree unit:task.parse())new TreeScanner<Void,Void>(){\n                public Void visitMethod(MethodTree node,Void p){\n                    if(node.getName().contentEquals(method))new TreeScanner<Void,Void>(){\n                        public Void visitMethodInvocation(MethodInvocationTree n,Void v){if(n.getMethodSelect().toString().equals(required))found[0]=true;return super.visitMethodInvocation(n,v);}\n                    }.scan(node.getBody(),null);return null;\n                }\n            }.scan(unit,null);\n            eq(true,found[0]);\n        }\n    }\n    static String quoted(String s){return \"\\\"\"+s.replace(\"\\\\\",\"\\\\\\\\\").replace(\"\\\"\",\"\\\\\\\"\").replace(\"\\n\",\"\\\\n\").replace(\"\\r\",\"\\\\r\").replace(\"\\t\",\"\\\\t\")+\"\\\"\";}\n    static void register(){\n        add(\"S001\",\"structural\",\"FacilityCatalog superclass\",\"FacilityCatalog extends java.lang.Object\",true, () -> { eq(\"java.lang.Object\",type(\"FacilityCatalog\").getSuperclass().getName()); });\n        add(\"S002\",\"structural\",\"FacilityCatalog visibility\",\"public class\",false, () -> { eq(java.lang.reflect.Modifier.PUBLIC,type(\"FacilityCatalog\").getModifiers()); });\n        add(\"S003\",\"structural\",\"FacilityCatalog.names\",\"public static String[] names\",false, () -> { fieldCheck(\"FacilityCatalog\",\"names\",\"java.lang.String[]\",9); });\n        add(\"S004\",\"structural\",\"FacilityCatalog.hourlyRates\",\"public static int[] hourlyRates\",false, () -> { fieldCheck(\"FacilityCatalog\",\"hourlyRates\",\"int[]\",9); });\n        add(\"S005\",\"structural\",\"FacilityCatalog.availableHours\",\"public static int[] availableHours\",false, () -> { fieldCheck(\"FacilityCatalog\",\"availableHours\",\"int[]\",9); });\n        add(\"S006\",\"structural\",\"FacilityCatalog constructor\",\"public FacilityCatalog()\",false, () -> { constructorCheck(\"FacilityCatalog\",\"\"); });\n        add(\"S007\",\"structural\",\"FacilityCatalog.findIndex signature\",\"public static int findIndex(String facilityName)\",false, () -> { methodCheck(\"FacilityCatalog\",\"findIndex\",\"int\",\"java.lang.String\",9); });\n        add(\"S008\",\"structural\",\"FacilityCatalog exact members\",\"Only the declared fields, methods and constructor\",false, () -> { exactMembers(\"FacilityCatalog\",3,1,1); });\n        add(\"S009\",\"structural\",\"Player superclass\",\"Player extends java.lang.Object\",true, () -> { eq(\"java.lang.Object\",type(\"Player\").getSuperclass().getName()); });\n        add(\"S010\",\"structural\",\"Player visibility\",\"public class\",false, () -> { eq(java.lang.reflect.Modifier.PUBLIC,type(\"Player\").getModifiers()); });\n        add(\"S011\",\"structural\",\"Player.playerId\",\"private String playerId\",false, () -> { fieldCheck(\"Player\",\"playerId\",\"java.lang.String\",2); });\n        add(\"S012\",\"structural\",\"Player.membership\",\"private char membership\",false, () -> { fieldCheck(\"Player\",\"membership\",\"char\",2); });\n        add(\"S013\",\"structural\",\"Player constructor\",\"public Player(String playerId, char membership)\",false, () -> { constructorCheck(\"Player\",\"java.lang.String,char\"); });\n        add(\"S014\",\"structural\",\"Player.getPlayerId signature\",\"public String getPlayerId()\",false, () -> { methodCheck(\"Player\",\"getPlayerId\",\"java.lang.String\",\"\",1); });\n        add(\"S015\",\"structural\",\"Player.calculateConcession signature\",\"public float calculateConcession(float amount)\",false, () -> { methodCheck(\"Player\",\"calculateConcession\",\"float\",\"float\",1); });\n        add(\"S016\",\"structural\",\"Player exact members\",\"Only the declared fields, methods and constructor\",false, () -> { exactMembers(\"Player\",2,2,1); });\n        add(\"S017\",\"structural\",\"FacilityBooking superclass\",\"FacilityBooking extends java.lang.Object\",true, () -> { eq(\"java.lang.Object\",type(\"FacilityBooking\").getSuperclass().getName()); });\n        add(\"S018\",\"structural\",\"FacilityBooking visibility\",\"public class\",false, () -> { eq(java.lang.reflect.Modifier.PUBLIC,type(\"FacilityBooking\").getModifiers()); });\n        add(\"S019\",\"structural\",\"FacilityBooking.player\",\"private Player player\",false, () -> { fieldCheck(\"FacilityBooking\",\"player\",\"Player\",2); });\n        add(\"S020\",\"structural\",\"FacilityBooking.facilityName\",\"private String facilityName\",false, () -> { fieldCheck(\"FacilityBooking\",\"facilityName\",\"java.lang.String\",2); });\n        add(\"S021\",\"structural\",\"FacilityBooking.hours\",\"private int hours\",false, () -> { fieldCheck(\"FacilityBooking\",\"hours\",\"int\",2); });\n        add(\"S022\",\"structural\",\"FacilityBooking.amount\",\"private float amount\",false, () -> { fieldCheck(\"FacilityBooking\",\"amount\",\"float\",2); });\n        add(\"S023\",\"structural\",\"FacilityBooking.bookingId\",\"private String bookingId\",false, () -> { fieldCheck(\"FacilityBooking\",\"bookingId\",\"java.lang.String\",2); });\n        add(\"S024\",\"structural\",\"FacilityBooking.counter\",\"private static int counter\",false, () -> { fieldCheck(\"FacilityBooking\",\"counter\",\"int\",10); });\n        add(\"S025\",\"structural\",\"FacilityBooking constructor\",\"public FacilityBooking(Player player, String facilityName, int hours)\",false, () -> { constructorCheck(\"FacilityBooking\",\"Player,java.lang.String,int\"); });\n        add(\"S026\",\"structural\",\"FacilityBooking.getPlayer signature\",\"public Player getPlayer()\",false, () -> { methodCheck(\"FacilityBooking\",\"getPlayer\",\"Player\",\"\",1); });\n        add(\"S027\",\"structural\",\"FacilityBooking.getAmount signature\",\"public float getAmount()\",false, () -> { methodCheck(\"FacilityBooking\",\"getAmount\",\"float\",\"\",1); });\n        add(\"S028\",\"structural\",\"FacilityBooking.getBookingId signature\",\"public String getBookingId()\",false, () -> { methodCheck(\"FacilityBooking\",\"getBookingId\",\"java.lang.String\",\"\",1); });\n        add(\"S029\",\"structural\",\"FacilityBooking.validateHours signature\",\"public boolean validateHours()\",false, () -> { methodCheck(\"FacilityBooking\",\"validateHours\",\"boolean\",\"\",1); });\n        add(\"S030\",\"structural\",\"FacilityBooking.checkAvailability signature\",\"public int checkAvailability()\",false, () -> { methodCheck(\"FacilityBooking\",\"checkAvailability\",\"int\",\"\",1); });\n        add(\"S031\",\"structural\",\"FacilityBooking.generateBookingId signature\",\"public String generateBookingId()\",false, () -> { methodCheck(\"FacilityBooking\",\"generateBookingId\",\"java.lang.String\",\"\",1); });\n        add(\"S032\",\"structural\",\"FacilityBooking.bookFacility signature\",\"public void bookFacility()\",false, () -> { methodCheck(\"FacilityBooking\",\"bookFacility\",\"void\",\"\",1); });\n        add(\"S033\",\"structural\",\"FacilityBooking exact members\",\"Only the declared fields, methods and constructor\",false, () -> { exactMembers(\"FacilityBooking\",6,7,1); });\n        add(\"F001\",\"functional\",\"validateHours: -1\",\"false\",false, () -> { eq(false,c(o(\"FacilityBooking\",o(\"Player\",\"P1\",'N'),\"Tennis\",-1),\"validateHours\")); });\n        add(\"F002\",\"functional\",\"validateHours: 0\",\"false\",false, () -> { eq(false,c(o(\"FacilityBooking\",o(\"Player\",\"P1\",'N'),\"Tennis\",0),\"validateHours\")); });\n        add(\"F003\",\"functional\",\"validateHours: 1\",\"true\",false, () -> { eq(true,c(o(\"FacilityBooking\",o(\"Player\",\"P1\",'N'),\"Tennis\",1),\"validateHours\")); });\n        add(\"F004\",\"functional\",\"validateHours: 2\",\"true\",false, () -> { eq(true,c(o(\"FacilityBooking\",o(\"Player\",\"P1\",'N'),\"Tennis\",2),\"validateHours\")); });\n        add(\"F005\",\"functional\",\"validateHours: 3\",\"true\",true, () -> { eq(true,c(o(\"FacilityBooking\",o(\"Player\",\"P1\",'N'),\"Tennis\",3),\"validateHours\")); });\n        add(\"F006\",\"functional\",\"validateHours: 4\",\"false\",false, () -> { eq(false,c(o(\"FacilityBooking\",o(\"Player\",\"P1\",'N'),\"Tennis\",4),\"validateHours\")); });\n        add(\"F007\",\"functional\",\"Concession: P, amount 600\",\"120.0\",false, () -> { eq(120.0f,c(o(\"Player\",\"P1\",'P'),\"calculateConcession\",600.0f)); });\n        add(\"F008\",\"functional\",\"Concession: p, amount 600\",\"120.0\",false, () -> { eq(120.0f,c(o(\"Player\",\"P1\",'p'),\"calculateConcession\",600.0f)); });\n        add(\"F009\",\"functional\",\"Concession: R, amount 600\",\"60.0\",false, () -> { eq(60.0f,c(o(\"Player\",\"P1\",'R'),\"calculateConcession\",600.0f)); });\n        add(\"F010\",\"functional\",\"Concession: N, amount 600\",\"0.0\",false, () -> { eq(0.0f,c(o(\"Player\",\"P1\",'N'),\"calculateConcession\",600.0f)); });\n        add(\"F011\",\"functional\",\"Concession: X, amount 600\",\"-1.0\",false, () -> { eq(-1.0f,c(o(\"Player\",\"P1\",'X'),\"calculateConcession\",600.0f)); });\n        add(\"F012\",\"functional\",\"checkAvailability: Badminton, 1 hours\",\"index = 0; capacity unchanged\",false, () -> { eq(0,c(o(\"FacilityBooking\",o(\"Player\",\"P1\",'N'),\"Badminton\",1),\"checkAvailability\"));eq(new int[]{6,4,8},sf(\"FacilityCatalog\",\"availableHours\")); });\n        add(\"F013\",\"functional\",\"checkAvailability: tennis, 3 hours\",\"index = 1; capacity unchanged\",true, () -> { eq(1,c(o(\"FacilityBooking\",o(\"Player\",\"P1\",'N'),\"tennis\",3),\"checkAvailability\"));eq(new int[]{6,4,8},sf(\"FacilityCatalog\",\"availableHours\")); });\n        add(\"F014\",\"functional\",\"checkAvailability: Swimming, 3 hours\",\"index = 2; capacity unchanged\",false, () -> { eq(2,c(o(\"FacilityBooking\",o(\"Player\",\"P1\",'N'),\"Swimming\",3),\"checkAvailability\"));eq(new int[]{6,4,8},sf(\"FacilityCatalog\",\"availableHours\")); });\n        add(\"F015\",\"functional\",\"checkAvailability: Football, 1 hours\",\"index = -1; capacity unchanged\",false, () -> { eq(-1,c(o(\"FacilityBooking\",o(\"Player\",\"P1\",'N'),\"Football\",1),\"checkAvailability\"));eq(new int[]{6,4,8},sf(\"FacilityCatalog\",\"availableHours\")); });\n        add(\"F016\",\"functional\",\"checkAvailability: Tennis, 0 hours\",\"index = -1; capacity unchanged\",false, () -> { eq(-1,c(o(\"FacilityBooking\",o(\"Player\",\"P1\",'N'),\"Tennis\",0),\"checkAvailability\"));eq(new int[]{6,4,8},sf(\"FacilityCatalog\",\"availableHours\")); });\n        add(\"F017\",\"functional\",\"checkAvailability: Tennis, 4 hours\",\"index = -1; capacity unchanged\",false, () -> { eq(-1,c(o(\"FacilityBooking\",o(\"Player\",\"P1\",'N'),\"Tennis\",4),\"checkAvailability\"));eq(new int[]{6,4,8},sf(\"FacilityCatalog\",\"availableHours\")); });\n        add(\"F018\",\"functional\",\"bookFacility: Badminton, 2, member P\",\"amount = 320.0; ID = SP700; hours = [4, 4, 8]\",true, () -> { Object x=o(\"FacilityBooking\",o(\"Player\",\"P1\",'P'),\"Badminton\",2);c(x,\"bookFacility\");eq(320.0f,c(x,\"getAmount\"));eq(\"SP700\",c(x,\"getBookingId\"));eq(new int[]{4,4,8},sf(\"FacilityCatalog\",\"availableHours\")); });\n        add(\"F019\",\"functional\",\"bookFacility: Tennis, 3, member R\",\"amount = 1080.0; ID = SP700; hours = [6, 1, 8]\",false, () -> { Object x=o(\"FacilityBooking\",o(\"Player\",\"P1\",'R'),\"Tennis\",3);c(x,\"bookFacility\");eq(1080.0f,c(x,\"getAmount\"));eq(\"SP700\",c(x,\"getBookingId\"));eq(new int[]{6,1,8},sf(\"FacilityCatalog\",\"availableHours\")); });\n        add(\"F020\",\"functional\",\"bookFacility: Swimming, 1, member N\",\"amount = 150.0; ID = SP700; hours = [6, 4, 7]\",false, () -> { Object x=o(\"FacilityBooking\",o(\"Player\",\"P1\",'N'),\"Swimming\",1);c(x,\"bookFacility\");eq(150.0f,c(x,\"getAmount\"));eq(\"SP700\",c(x,\"getBookingId\"));eq(new int[]{6,4,7},sf(\"FacilityCatalog\",\"availableHours\")); });\n        add(\"F021\",\"functional\",\"bookFacility: Tennis, 1, member X\",\"amount = -1.0; ID = NA; hours = [6, 4, 8]\",false, () -> { Object x=o(\"FacilityBooking\",o(\"Player\",\"P1\",'X'),\"Tennis\",1);c(x,\"bookFacility\");eq(-1.0f,c(x,\"getAmount\"));eq(\"NA\",c(x,\"getBookingId\"));eq(new int[]{6,4,8},sf(\"FacilityCatalog\",\"availableHours\")); });\n        add(\"F022\",\"functional\",\"bookFacility: Tennis, 4, member P\",\"amount = -1.0; ID = NA; hours = [6, 4, 8]\",false, () -> { Object x=o(\"FacilityBooking\",o(\"Player\",\"P1\",'P'),\"Tennis\",4);c(x,\"bookFacility\");eq(-1.0f,c(x,\"getAmount\"));eq(\"NA\",c(x,\"getBookingId\"));eq(new int[]{6,4,8},sf(\"FacilityCatalog\",\"availableHours\")); });\n        add(\"F023\",\"functional\",\"bookFacility: Football, 1, member N\",\"amount = -1.0; ID = NA; hours = [6, 4, 8]\",false, () -> { Object x=o(\"FacilityBooking\",o(\"Player\",\"P1\",'N'),\"Football\",1);c(x,\"bookFacility\");eq(-1.0f,c(x,\"getAmount\"));eq(\"NA\",c(x,\"getBookingId\"));eq(new int[]{6,4,8},sf(\"FacilityCatalog\",\"availableHours\")); });\n        add(\"F024\",\"functional\",\"Two bookings exactly exhaust capacity\",\"IDs SP700, SP701; Tennis capacity = 0\",false, () -> { Object p=o(\"Player\",\"P1\",'N');Object a=o(\"FacilityBooking\",p,\"Tennis\",3),b=o(\"FacilityBooking\",p,\"Tennis\",1);c(a,\"bookFacility\");c(b,\"bookFacility\");eq(\"SP700\",c(a,\"getBookingId\"));eq(\"SP701\",c(b,\"getBookingId\"));eq(0,((int[])sf(\"FacilityCatalog\",\"availableHours\"))[1]); });\n        add(\"F025\",\"functional\",\"Insufficient remaining hours\",\"second availability = -1; amount = -1.0; counter = 701\",false, () -> { Object p=o(\"Player\",\"P1\",'N');c(o(\"FacilityBooking\",p,\"Tennis\",3),\"bookFacility\");Object b=o(\"FacilityBooking\",p,\"Tennis\",2);eq(-1,c(b,\"checkAvailability\"));c(b,\"bookFacility\");eq(-1.0f,c(b,\"getAmount\"));eq(701,sf(\"FacilityBooking\",\"counter\")); });\n        add(\"F026\",\"functional\",\"Null player\",\"amount = -1.0; capacity unchanged\",false, () -> { Object x=o(\"FacilityBooking\",null,\"Tennis\",1);c(x,\"bookFacility\");eq(-1.0f,c(x,\"getAmount\"));eq(new int[]{6,4,8},sf(\"FacilityCatalog\",\"availableHours\")); });\n        add(\"F027\",\"functional\",\"Direct IDs\",\"SP700 then SP701\",false, () -> { Object x=o(\"FacilityBooking\",null,\"Unknown\",0);eq(\"SP700\",c(x,\"generateBookingId\"));eq(\"SP701\",c(x,\"generateBookingId\")); });\n        add(\"F028\",\"functional\",\"Player aggregation\",\"same Player reference; playerId = P1\",false, () -> { Object p=o(\"Player\",\"P1\",'N');same(p,c(o(\"FacilityBooking\",p,\"Tennis\",1),\"getPlayer\"));eq(\"P1\",c(p,\"getPlayerId\")); });\n    }\n    public static void main(String[] args)throws Exception {\n        java.io.PrintStream judgeOutput=System.out;\n        System.setOut(new java.io.PrintStream(java.io.OutputStream.nullOutputStream()));\n        System.setErr(new java.io.PrintStream(java.io.OutputStream.nullOutputStream()));\n        register();boolean samples=args.length>0&&args[0].equals(\"samples\");\n        Path report=args.length>1?Paths.get(args[1]):null;\n        if(report!=null)Files.write(report,new byte[0]);\n        URL classes=Tester.class.getProtectionDomain().getCodeSource().getLocation();\n        int passed=0,total=0;\n        for(Case t:tests){\n            if(samples&&!t.sample)continue;total++;\n            ExecutorService executor=Executors.newSingleThreadExecutor(r->{Thread th=new Thread(r);th.setDaemon(true);return th;});\n            Future<String> task=executor.submit(()->{\n                try(URLClassLoader loader=new URLClassLoader(new URL[]{classes},ClassLoader.getPlatformClassLoader())){\n                    loaders.set(loader);t.check.run();return \"passed\";\n                }catch(Missing e){return \"blocked\";}catch(Mismatch e){return \"failed\";}catch(Throwable e){return \"runtime_error\";}\n                finally{loaders.remove();}\n            });\n            String status;\n            try{status=task.get(1500,TimeUnit.MILLISECONDS);}catch(TimeoutException e){status=\"time_limit\";task.cancel(true);}catch(Exception e){status=\"runtime_error\";}\n            executor.shutdownNow();if(status.equals(\"passed\"))passed++;\n            String row=\"{\\\"id\\\":\"+quoted(t.id)+\",\\\"status\\\":\"+quoted(status)+\"}\";\n            if(report!=null)Files.writeString(report,row+\"\\n\",StandardCharsets.UTF_8,StandardOpenOption.APPEND);\n            else judgeOutput.println(t.category+\" | \"+t.name+\" | \"+status+(status.equals(\"passed\")?\"\":\" | Expected: \"+t.expected));\n            if(status.equals(\"time_limit\"))break;\n        }\n        if(report==null)judgeOutput.println(\"Passed \"+passed+\" / \"+total);\n    }\n}\n"
+    }
+  ],
+  "statement": "<section><h2>Problem description</h2><p>PlayArena accepts bookings against a daily pool of available facility hours. Players can make multiple bookings and retain independent identities. Complete availability checks and booking confirmation while keeping failed attempts free of capacity changes.</p></section><section><h2>Class diagram</h2><p>One Java file per class. The supplied Tester.java is the entry point for the custom judge.</p><div class=\"diagram\"><img src=\"/api/diagram?id=07-sports\" alt=\"Sports Facility Booking class diagram\"></div><p class=\"muted\">Open diagram to zoom. + public \u00b7 \u2212 private \u00b7 hollow triangle: inheritance \u00b7 hollow diamond: aggregation \u00b7 line: association.</p><button class=\"text-button\" data-diagram=\"07-sports\">Open full class diagram \u2197</button></section><section><h2>Notes and constraints</h2><ul><li>Use exactly the class names, fields, constructors, method signatures and access modifiers shown. Do not add instance/static fields or methods to the solution classes. Local variables are allowed.</li><li>Keep supplied initial array entries unchanged in source. Update mutable arrays only when the method rules require it.</li><li>Follow each method\u2019s specified comparison rules. Do not assume a single global case-sensitivity rule.</li><li>Implement only the TODO methods. Supplied methods and constructors are already complete. Each public class belongs in its own matching .java file.</li><li>Use primitive return types exactly as shown (for example boolean, not Boolean). Do not print answers; Tester invokes methods and inspects state.</li><li>Numeric results are compared with an absolute tolerance of 0.001. Do not add rounding unless explicitly required. Strings, arrays, IDs, counters and structural declarations are checked exactly.</li><li>Independent test cases reset all static data. Multi-step cases preserve it between operations. Inputs outside an explicitly stated assumption are not tested.</li><li>Player IDs are non-null. Amounts passed directly to calculateConcession are non-negative. Availability represents total hours, not time slots.</li></ul></section><section><h2>Implementation details</h2><table><thead><tr><th>File</th><th>Status</th></tr></thead><tbody><tr><td><code>FacilityCatalog.java</code></td><td>Fully implemented \u00b7 read-only</td></tr><tr><td><code>Player.java</code></td><td>Partially implemented</td></tr><tr><td><code>FacilityBooking.java</code></td><td>Partially implemented</td></tr><tr><td><code>Tester.java</code></td><td>Supplied custom judge \u00b7 read-only</td></tr></tbody></table></section><section><h2>FacilityCatalog class</h2><h3>Attributes and initial values</h3><table><thead><tr><th>Declaration</th><th>Initial value</th></tr></thead><tbody><tr><td><code>public static String[] names</code></td><td><code>{&quot;Badminton&quot;, &quot;Tennis&quot;, &quot;Swimming&quot;}</code></td></tr><tr><td><code>public static int[] hourlyRates</code></td><td><code>{200, 400, 150}</code></td></tr><tr><td><code>public static int[] availableHours</code></td><td><code>{6, 4, 8}</code></td></tr></tbody></table><p>The supplied arrays correspond one-to-one by index. For example, index 0 in each array describes the same catalogue entry.</p><h3>Constructor: <code>FacilityCatalog()</code></h3><p class=\"method-status\">Supplied</p><ul><li>Store each argument in its corresponding field.</li></ul><h3><code>int findIndex(String facilityName)</code></h3><p class=\"method-status \">Supplied</p><ol><li>Return the matching index ignoring case, or -1 for unknown or null.</li></ol></section><section><h2>Player class</h2><h3>Attributes and initial values</h3><table><thead><tr><th>Declaration</th><th>Initial value</th></tr></thead><tbody><tr><td><code>private String playerId</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr><tr><td><code>private char membership</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr></tbody></table><h3>Constructor: <code>Player(String playerId, char membership)</code></h3><p class=\"method-status\">Supplied</p><ul><li>Store each argument in its corresponding field.</li></ul><h3><code>String getPlayerId()</code></h3><p class=\"method-status \">Supplied</p><ol><li>Return playerId without changing any state.</li></ol><h3><code>float calculateConcession(float amount)</code></h3><p class=\"method-status todo\">You implement</p><ol><li>Match membership ignoring case: P receives 20%, R receives 10%, N receives zero.</li><li>Return the concession amount. Return -1.0f for any other membership.</li></ol></section><section><h2>FacilityBooking class</h2><h3>Attributes and initial values</h3><table><thead><tr><th>Declaration</th><th>Initial value</th></tr></thead><tbody><tr><td><code>private Player player</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr><tr><td><code>private String facilityName</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr><tr><td><code>private int hours</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr><tr><td><code>private float amount</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr><tr><td><code>private String bookingId</code></td><td><code>&quot;NA&quot;</code></td></tr><tr><td><code>private static int counter</code></td><td><code>700</code></td></tr></tbody></table><h3>Constructor: <code>FacilityBooking(Player player, String facilityName, int hours)</code></h3><p class=\"method-status\">Supplied</p><ul><li>Store each argument in its corresponding field.</li></ul><h3><code>Player getPlayer()</code></h3><p class=\"method-status \">Supplied</p><ol><li>Return player without changing any state.</li></ol><h3><code>float getAmount()</code></h3><p class=\"method-status \">Supplied</p><ol><li>Return amount without changing any state.</li></ol><h3><code>String getBookingId()</code></h3><p class=\"method-status \">Supplied</p><ol><li>Return bookingId without changing any state.</li></ol><h3><code>boolean validateHours()</code></h3><p class=\"method-status todo\">You implement</p><ol><li>Return true only for 1 through 3 hours inclusive.</li></ol><h3><code>int checkAvailability()</code></h3><p class=\"method-status todo\">You implement</p><ol><li>Look up facilityName and invoke validateHours(). Return -1 if either is invalid.</li><li>If fewer than hours remain available, return -1; otherwise return the facility index.</li><li>This method only checks availability; it must not deduct hours.</li></ol><h3><code>String generateBookingId()</code></h3><p class=\"method-status todo\">You implement</p><ol><li>Set and return SP followed by the shared counter, then increment it. The first ID is SP700.</li></ol><h3><code>void bookFacility()</code></h3><p class=\"method-status todo\">You implement</p><ol><li>Invoke checkAvailability(). If invalid or player is null, set amount to -1.0f and bookingId to NA without changing capacity or counter.</li><li>Compute gross = hours \u00d7 hourly rate and obtain the player concession. If invalid, set the same failure values without changing capacity or counter.</li><li>Otherwise store gross \u2212 concession, deduct the requested hours, and generate a booking ID.</li><li>Each call is a new booking attempt. Shared capacity must be observed across different booking objects.</li></ol></section><section><h2>Worked examples</h2><div class=\"example\"><h3>Example 1</h3><p><strong>Setup:</strong> Badminton, 2 hours, P member</p><p><strong>Expected:</strong> Gross = 400; concession = 80; amount = 320.0; capacity becomes {4,4,8}; first ID = SP700.</p></div><div class=\"example\"><h3>Example 2</h3><p><strong>Setup:</strong> Tennis bookings of 3 hours followed by 2 hours</p><p><strong>Expected:</strong> First succeeds and leaves 1 hour. Second fails: amount = -1.0, ID = NA, remaining capacity stays 1.</p></div></section><section><h2>How your solution is tested</h2><p>Run Samples executes selected examples and boundaries. Submit executes all structural and functional cases. Failed cases show the expected return value or expected state only. Missing dependencies are marked Blocked; runtime failures and time limits are separate statuses.</p><p>Tester.java is supplied and visible for local study. It is restored from the problem pack on every judged run. To run an exported solution manually: <code>javac *.java</code>, then <code>java Tester all</code>.</p></section>",
+  "tests": [
+    {
+      "id": "S001",
+      "category": "structural",
+      "name": "FacilityCatalog superclass",
+      "expected": "FacilityCatalog extends java.lang.Object",
+      "sample": true
+    },
+    {
+      "id": "S002",
+      "category": "structural",
+      "name": "FacilityCatalog visibility",
+      "expected": "public class",
+      "sample": false
+    },
+    {
+      "id": "S003",
+      "category": "structural",
+      "name": "FacilityCatalog.names",
+      "expected": "public static String[] names",
+      "sample": false
+    },
+    {
+      "id": "S004",
+      "category": "structural",
+      "name": "FacilityCatalog.hourlyRates",
+      "expected": "public static int[] hourlyRates",
+      "sample": false
+    },
+    {
+      "id": "S005",
+      "category": "structural",
+      "name": "FacilityCatalog.availableHours",
+      "expected": "public static int[] availableHours",
+      "sample": false
+    },
+    {
+      "id": "S006",
+      "category": "structural",
+      "name": "FacilityCatalog constructor",
+      "expected": "public FacilityCatalog()",
+      "sample": false
+    },
+    {
+      "id": "S007",
+      "category": "structural",
+      "name": "FacilityCatalog.findIndex signature",
+      "expected": "public static int findIndex(String facilityName)",
+      "sample": false
+    },
+    {
+      "id": "S008",
+      "category": "structural",
+      "name": "FacilityCatalog exact members",
+      "expected": "Only the declared fields, methods and constructor",
+      "sample": false
+    },
+    {
+      "id": "S009",
+      "category": "structural",
+      "name": "Player superclass",
+      "expected": "Player extends java.lang.Object",
+      "sample": true
+    },
+    {
+      "id": "S010",
+      "category": "structural",
+      "name": "Player visibility",
+      "expected": "public class",
+      "sample": false
+    },
+    {
+      "id": "S011",
+      "category": "structural",
+      "name": "Player.playerId",
+      "expected": "private String playerId",
+      "sample": false
+    },
+    {
+      "id": "S012",
+      "category": "structural",
+      "name": "Player.membership",
+      "expected": "private char membership",
+      "sample": false
+    },
+    {
+      "id": "S013",
+      "category": "structural",
+      "name": "Player constructor",
+      "expected": "public Player(String playerId, char membership)",
+      "sample": false
+    },
+    {
+      "id": "S014",
+      "category": "structural",
+      "name": "Player.getPlayerId signature",
+      "expected": "public String getPlayerId()",
+      "sample": false
+    },
+    {
+      "id": "S015",
+      "category": "structural",
+      "name": "Player.calculateConcession signature",
+      "expected": "public float calculateConcession(float amount)",
+      "sample": false
+    },
+    {
+      "id": "S016",
+      "category": "structural",
+      "name": "Player exact members",
+      "expected": "Only the declared fields, methods and constructor",
+      "sample": false
+    },
+    {
+      "id": "S017",
+      "category": "structural",
+      "name": "FacilityBooking superclass",
+      "expected": "FacilityBooking extends java.lang.Object",
+      "sample": true
+    },
+    {
+      "id": "S018",
+      "category": "structural",
+      "name": "FacilityBooking visibility",
+      "expected": "public class",
+      "sample": false
+    },
+    {
+      "id": "S019",
+      "category": "structural",
+      "name": "FacilityBooking.player",
+      "expected": "private Player player",
+      "sample": false
+    },
+    {
+      "id": "S020",
+      "category": "structural",
+      "name": "FacilityBooking.facilityName",
+      "expected": "private String facilityName",
+      "sample": false
+    },
+    {
+      "id": "S021",
+      "category": "structural",
+      "name": "FacilityBooking.hours",
+      "expected": "private int hours",
+      "sample": false
+    },
+    {
+      "id": "S022",
+      "category": "structural",
+      "name": "FacilityBooking.amount",
+      "expected": "private float amount",
+      "sample": false
+    },
+    {
+      "id": "S023",
+      "category": "structural",
+      "name": "FacilityBooking.bookingId",
+      "expected": "private String bookingId",
+      "sample": false
+    },
+    {
+      "id": "S024",
+      "category": "structural",
+      "name": "FacilityBooking.counter",
+      "expected": "private static int counter",
+      "sample": false
+    },
+    {
+      "id": "S025",
+      "category": "structural",
+      "name": "FacilityBooking constructor",
+      "expected": "public FacilityBooking(Player player, String facilityName, int hours)",
+      "sample": false
+    },
+    {
+      "id": "S026",
+      "category": "structural",
+      "name": "FacilityBooking.getPlayer signature",
+      "expected": "public Player getPlayer()",
+      "sample": false
+    },
+    {
+      "id": "S027",
+      "category": "structural",
+      "name": "FacilityBooking.getAmount signature",
+      "expected": "public float getAmount()",
+      "sample": false
+    },
+    {
+      "id": "S028",
+      "category": "structural",
+      "name": "FacilityBooking.getBookingId signature",
+      "expected": "public String getBookingId()",
+      "sample": false
+    },
+    {
+      "id": "S029",
+      "category": "structural",
+      "name": "FacilityBooking.validateHours signature",
+      "expected": "public boolean validateHours()",
+      "sample": false
+    },
+    {
+      "id": "S030",
+      "category": "structural",
+      "name": "FacilityBooking.checkAvailability signature",
+      "expected": "public int checkAvailability()",
+      "sample": false
+    },
+    {
+      "id": "S031",
+      "category": "structural",
+      "name": "FacilityBooking.generateBookingId signature",
+      "expected": "public String generateBookingId()",
+      "sample": false
+    },
+    {
+      "id": "S032",
+      "category": "structural",
+      "name": "FacilityBooking.bookFacility signature",
+      "expected": "public void bookFacility()",
+      "sample": false
+    },
+    {
+      "id": "S033",
+      "category": "structural",
+      "name": "FacilityBooking exact members",
+      "expected": "Only the declared fields, methods and constructor",
+      "sample": false
+    },
+    {
+      "id": "F001",
+      "category": "functional",
+      "name": "validateHours: -1",
+      "expected": "false",
+      "sample": false
+    },
+    {
+      "id": "F002",
+      "category": "functional",
+      "name": "validateHours: 0",
+      "expected": "false",
+      "sample": false
+    },
+    {
+      "id": "F003",
+      "category": "functional",
+      "name": "validateHours: 1",
+      "expected": "true",
+      "sample": false
+    },
+    {
+      "id": "F004",
+      "category": "functional",
+      "name": "validateHours: 2",
+      "expected": "true",
+      "sample": false
+    },
+    {
+      "id": "F005",
+      "category": "functional",
+      "name": "validateHours: 3",
+      "expected": "true",
+      "sample": true
+    },
+    {
+      "id": "F006",
+      "category": "functional",
+      "name": "validateHours: 4",
+      "expected": "false",
+      "sample": false
+    },
+    {
+      "id": "F007",
+      "category": "functional",
+      "name": "Concession: P, amount 600",
+      "expected": "120.0",
+      "sample": false
+    },
+    {
+      "id": "F008",
+      "category": "functional",
+      "name": "Concession: p, amount 600",
+      "expected": "120.0",
+      "sample": false
+    },
+    {
+      "id": "F009",
+      "category": "functional",
+      "name": "Concession: R, amount 600",
+      "expected": "60.0",
+      "sample": false
+    },
+    {
+      "id": "F010",
+      "category": "functional",
+      "name": "Concession: N, amount 600",
+      "expected": "0.0",
+      "sample": false
+    },
+    {
+      "id": "F011",
+      "category": "functional",
+      "name": "Concession: X, amount 600",
+      "expected": "-1.0",
+      "sample": false
+    },
+    {
+      "id": "F012",
+      "category": "functional",
+      "name": "checkAvailability: Badminton, 1 hours",
+      "expected": "index = 0; capacity unchanged",
+      "sample": false
+    },
+    {
+      "id": "F013",
+      "category": "functional",
+      "name": "checkAvailability: tennis, 3 hours",
+      "expected": "index = 1; capacity unchanged",
+      "sample": true
+    },
+    {
+      "id": "F014",
+      "category": "functional",
+      "name": "checkAvailability: Swimming, 3 hours",
+      "expected": "index = 2; capacity unchanged",
+      "sample": false
+    },
+    {
+      "id": "F015",
+      "category": "functional",
+      "name": "checkAvailability: Football, 1 hours",
+      "expected": "index = -1; capacity unchanged",
+      "sample": false
+    },
+    {
+      "id": "F016",
+      "category": "functional",
+      "name": "checkAvailability: Tennis, 0 hours",
+      "expected": "index = -1; capacity unchanged",
+      "sample": false
+    },
+    {
+      "id": "F017",
+      "category": "functional",
+      "name": "checkAvailability: Tennis, 4 hours",
+      "expected": "index = -1; capacity unchanged",
+      "sample": false
+    },
+    {
+      "id": "F018",
+      "category": "functional",
+      "name": "bookFacility: Badminton, 2, member P",
+      "expected": "amount = 320.0; ID = SP700; hours = [4, 4, 8]",
+      "sample": true
+    },
+    {
+      "id": "F019",
+      "category": "functional",
+      "name": "bookFacility: Tennis, 3, member R",
+      "expected": "amount = 1080.0; ID = SP700; hours = [6, 1, 8]",
+      "sample": false
+    },
+    {
+      "id": "F020",
+      "category": "functional",
+      "name": "bookFacility: Swimming, 1, member N",
+      "expected": "amount = 150.0; ID = SP700; hours = [6, 4, 7]",
+      "sample": false
+    },
+    {
+      "id": "F021",
+      "category": "functional",
+      "name": "bookFacility: Tennis, 1, member X",
+      "expected": "amount = -1.0; ID = NA; hours = [6, 4, 8]",
+      "sample": false
+    },
+    {
+      "id": "F022",
+      "category": "functional",
+      "name": "bookFacility: Tennis, 4, member P",
+      "expected": "amount = -1.0; ID = NA; hours = [6, 4, 8]",
+      "sample": false
+    },
+    {
+      "id": "F023",
+      "category": "functional",
+      "name": "bookFacility: Football, 1, member N",
+      "expected": "amount = -1.0; ID = NA; hours = [6, 4, 8]",
+      "sample": false
+    },
+    {
+      "id": "F024",
+      "category": "functional",
+      "name": "Two bookings exactly exhaust capacity",
+      "expected": "IDs SP700, SP701; Tennis capacity = 0",
+      "sample": false
+    },
+    {
+      "id": "F025",
+      "category": "functional",
+      "name": "Insufficient remaining hours",
+      "expected": "second availability = -1; amount = -1.0; counter = 701",
+      "sample": false
+    },
+    {
+      "id": "F026",
+      "category": "functional",
+      "name": "Null player",
+      "expected": "amount = -1.0; capacity unchanged",
+      "sample": false
+    },
+    {
+      "id": "F027",
+      "category": "functional",
+      "name": "Direct IDs",
+      "expected": "SP700 then SP701",
+      "sample": false
+    },
+    {
+      "id": "F028",
+      "category": "functional",
+      "name": "Player aggregation",
+      "expected": "same Player reference; playerId = P1",
+      "sample": false
+    }
+  ],
+  "methodCount": 5
+}

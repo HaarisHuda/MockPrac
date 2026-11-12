@@ -1,0 +1,539 @@
+{
+  "id": "05-courier",
+  "title": "Courier Booking",
+  "subtitle": "Different discount rules for delivery variants",
+  "tags": [
+    "Inheritance",
+    "Aggregation",
+    "Overriding"
+  ],
+  "number": 5,
+  "files": [
+    {
+      "name": "ParcelBooking.java",
+      "editable": false,
+      "content": "/** ParcelBooking \u2014 complete the TODO methods. */\npublic class ParcelBooking {\n    private Sender sender;\n    private int weight;\n    private char zone;\n    private float charge;\n\n    public ParcelBooking(Sender sender, int weight, char zone) {\n        this.sender=sender;this.weight=weight;this.zone=zone;\n    }\n\n    public Sender getSender() {\n        return sender;\n    }\n\n    public int getWeight() {\n        return weight;\n    }\n\n    public char getZone() {\n        return zone;\n    }\n\n    public float getCharge() {\n        return charge;\n    }\n\n    public void setCharge(float charge) {\n        this.charge = charge;\n    }\n\n    public void calculateCharge() {\n        int rate=Character.toUpperCase(zone)=='L'?40:Character.toUpperCase(zone)=='N'?70:-1;\n        charge=sender==null||weight<1||weight>20||rate==-1?-1.0f:weight*rate;\n    }\n}\n"
+    },
+    {
+      "name": "Sender.java",
+      "editable": true,
+      "content": "/** Sender \u2014 complete the TODO methods. */\npublic class Sender {\n    private String senderId;\n    private boolean member;\n\n    public Sender(String senderId, boolean member) {\n        this.senderId=senderId;this.member=member;\n    }\n\n    public String getSenderId() {\n        return senderId;\n    }\n\n    public float calculateConcession(float amount) {\n        // TODO: implement the rules in the problem statement.\n        throw new UnsupportedOperationException(\"TODO: calculateConcession\");\n    }\n}\n"
+    },
+    {
+      "name": "StandardBooking.java",
+      "editable": true,
+      "content": "/** StandardBooking \u2014 complete the TODO methods. */\npublic class StandardBooking extends ParcelBooking {\n    private String packaging;\n\n    public StandardBooking(Sender sender, int weight, char zone, String packaging) {\n        super(sender,weight,zone);this.packaging=packaging;\n    }\n\n    public int identifyPackagingCharge() {\n        // TODO: implement the rules in the problem statement.\n        throw new UnsupportedOperationException(\"TODO: identifyPackagingCharge\");\n    }\n\n    @Override\n    public void calculateCharge() {\n        // TODO: implement the rules in the problem statement.\n        throw new UnsupportedOperationException(\"TODO: calculateCharge\");\n    }\n}\n"
+    },
+    {
+      "name": "ExpressBooking.java",
+      "editable": true,
+      "content": "/** ExpressBooking \u2014 complete the TODO methods. */\npublic class ExpressBooking extends ParcelBooking {\n    private int deliveryHours;\n\n    public ExpressBooking(Sender sender, int weight, char zone, int deliveryHours) {\n        super(sender,weight,zone);this.deliveryHours=deliveryHours;\n    }\n\n    public int identifyExpressCharge() {\n        // TODO: implement the rules in the problem statement.\n        throw new UnsupportedOperationException(\"TODO: identifyExpressCharge\");\n    }\n\n    @Override\n    public void calculateCharge() {\n        // TODO: implement the rules in the problem statement.\n        throw new UnsupportedOperationException(\"TODO: calculateCharge\");\n    }\n}\n"
+    },
+    {
+      "name": "Tester.java",
+      "editable": false,
+      "content": "import java.lang.reflect.*;\nimport java.net.*;\nimport java.nio.charset.StandardCharsets;\nimport java.nio.file.*;\nimport java.util.*;\nimport java.util.concurrent.*;\nimport javax.tools.*;\nimport com.sun.source.tree.*;\nimport com.sun.source.util.*;\n\n/** Supplied judge. Run: javac *.java && java Tester [samples|all] [report-file] */\npublic class Tester {\n    interface Check { void run() throws Exception; }\n    static class Mismatch extends Exception {}\n    static class Missing extends Exception {}\n    static class Case {\n        String id, category, name, expected; boolean sample; Check check;\n        Case(String i,String c,String n,String e,boolean s,Check k){id=i;category=c;name=n;expected=e;sample=s;check=k;}\n    }\n    static List<Case> tests = new ArrayList<>();\n    static ThreadLocal<URLClassLoader> loaders = new ThreadLocal<>();\n    static void add(String id,String cat,String name,String expected,boolean sample,Check check){tests.add(new Case(id,cat,name,expected,sample,check));}\n    static Class<?> type(String name) throws Exception {\n        try { return Class.forName(name,false,loaders.get()); } catch(ClassNotFoundException e){throw new Missing();}\n    }\n    static boolean compatible(Class<?> t,Object v){\n        if(v==null)return !t.isPrimitive();\n        if(!t.isPrimitive())return t.isInstance(v);\n        return (t==int.class&&v instanceof Integer)||(t==float.class&&v instanceof Float)||(t==double.class&&v instanceof Double)||(t==boolean.class&&v instanceof Boolean)||(t==char.class&&v instanceof Character)||(t==long.class&&v instanceof Long);\n    }\n    static boolean argsMatch(Class<?>[] types,Object[] args){\n        if(types.length!=args.length)return false;\n        for(int i=0;i<types.length;i++)if(!compatible(types[i],args[i]))return false;\n        return true;\n    }\n    static Object o(String name,Object... args)throws Exception {\n        for(Constructor<?> k:type(name).getDeclaredConstructors())if(argsMatch(k.getParameterTypes(),args)){k.setAccessible(true);return k.newInstance(args);}\n        throw new Missing();\n    }\n    static Object c(Object obj,String method,Object... args)throws Exception {\n        for(Class<?> k=obj.getClass();k!=null;k=k.getSuperclass())for(Method m:k.getDeclaredMethods())if(m.getName().equals(method)&&argsMatch(m.getParameterTypes(),args)){m.setAccessible(true);return m.invoke(obj,args);}\n        throw new Missing();\n    }\n    static Object s(String name,String method,Object... args)throws Exception {\n        for(Method m:type(name).getDeclaredMethods())if(m.getName().equals(method)&&argsMatch(m.getParameterTypes(),args)){m.setAccessible(true);return m.invoke(null,args);}\n        throw new Missing();\n    }\n    static Field fld(Class<?> cls,String name)throws Exception {\n        for(Class<?> k=cls;k!=null;k=k.getSuperclass())try {Field f=k.getDeclaredField(name);f.setAccessible(true);return f;}catch(NoSuchFieldException ignored){}\n        throw new Missing();\n    }\n    static Object f(Object obj,String name)throws Exception{return fld(obj.getClass(),name).get(obj);}\n    static Object sf(String cls,String name)throws Exception{return fld(type(cls),name).get(null);}\n    static void set(Object obj,String name,Object value)throws Exception{fld(obj.getClass(),name).set(obj,value);}\n    static void eq(Object expected,Object actual)throws Exception {\n        if(expected instanceof Number && actual instanceof Number){\n            double a=((Number)actual).doubleValue(),e=((Number)expected).doubleValue();\n            if(!Double.isFinite(a)||Math.abs(a-e)>0.001)throw new Mismatch();\n        }else if(!Objects.deepEquals(expected,actual))throw new Mismatch();\n    }\n    static void same(Object a,Object b)throws Exception{if(a!=b)throw new Mismatch();}\n    static String signature(Class<?>[] ts){StringJoiner j=new StringJoiner(\",\");for(Class<?> t:ts)j.add(t.getTypeName());return j.toString();}\n    static void fieldCheck(String cls,String name,String typ,int modifiers)throws Exception{\n        Field x;try{x=type(cls).getDeclaredField(name);}catch(NoSuchFieldException e){throw new Mismatch();}\n        eq(typ,x.getType().getTypeName());eq(modifiers,x.getModifiers());\n    }\n    static void methodCheck(String cls,String name,String ret,String params,int modifiers)throws Exception{\n        for(Method m:type(cls).getDeclaredMethods())if(m.getName().equals(name)&&signature(m.getParameterTypes()).equals(params)){eq(ret,m.getReturnType().getTypeName());eq(modifiers,m.getModifiers());return;}\n        throw new Mismatch();\n    }\n    static void constructorCheck(String cls,String params)throws Exception{\n        for(Constructor<?> k:type(cls).getDeclaredConstructors())if(signature(k.getParameterTypes()).equals(params)){eq(Modifier.PUBLIC,k.getModifiers());return;}\n        throw new Mismatch();\n    }\n    static void exactMembers(String cls,int fields,int methods,int constructors)throws Exception{\n        Class<?> t=type(cls);eq(fields,(int)Arrays.stream(t.getDeclaredFields()).filter(x->!x.isSynthetic()).count());\n        eq(methods,(int)Arrays.stream(t.getDeclaredMethods()).filter(x->!x.isSynthetic()).count());eq(constructors,t.getDeclaredConstructors().length);\n    }\n    static void callsCheck(String cls,String method,String required)throws Exception {\n        JavaCompiler compiler=ToolProvider.getSystemJavaCompiler();\n        try(StandardJavaFileManager fm=compiler.getStandardFileManager(null,null,null)){\n            JavacTask task=(JavacTask)compiler.getTask(null,fm,d->{},List.of(\"-proc:none\"),null,fm.getJavaFileObjects(cls+\".java\"));\n            boolean[] found={false};\n            for(CompilationUnitTree unit:task.parse())new TreeScanner<Void,Void>(){\n                public Void visitMethod(MethodTree node,Void p){\n                    if(node.getName().contentEquals(method))new TreeScanner<Void,Void>(){\n                        public Void visitMethodInvocation(MethodInvocationTree n,Void v){if(n.getMethodSelect().toString().equals(required))found[0]=true;return super.visitMethodInvocation(n,v);}\n                    }.scan(node.getBody(),null);return null;\n                }\n            }.scan(unit,null);\n            eq(true,found[0]);\n        }\n    }\n    static String quoted(String s){return \"\\\"\"+s.replace(\"\\\\\",\"\\\\\\\\\").replace(\"\\\"\",\"\\\\\\\"\").replace(\"\\n\",\"\\\\n\").replace(\"\\r\",\"\\\\r\").replace(\"\\t\",\"\\\\t\")+\"\\\"\";}\n    static void register(){\n        add(\"S001\",\"structural\",\"ParcelBooking superclass\",\"ParcelBooking extends java.lang.Object\",true, () -> { eq(\"java.lang.Object\",type(\"ParcelBooking\").getSuperclass().getName()); });\n        add(\"S002\",\"structural\",\"ParcelBooking visibility\",\"public class\",false, () -> { eq(java.lang.reflect.Modifier.PUBLIC,type(\"ParcelBooking\").getModifiers()); });\n        add(\"S003\",\"structural\",\"ParcelBooking.sender\",\"private Sender sender\",false, () -> { fieldCheck(\"ParcelBooking\",\"sender\",\"Sender\",2); });\n        add(\"S004\",\"structural\",\"ParcelBooking.weight\",\"private int weight\",false, () -> { fieldCheck(\"ParcelBooking\",\"weight\",\"int\",2); });\n        add(\"S005\",\"structural\",\"ParcelBooking.zone\",\"private char zone\",false, () -> { fieldCheck(\"ParcelBooking\",\"zone\",\"char\",2); });\n        add(\"S006\",\"structural\",\"ParcelBooking.charge\",\"private float charge\",false, () -> { fieldCheck(\"ParcelBooking\",\"charge\",\"float\",2); });\n        add(\"S007\",\"structural\",\"ParcelBooking constructor\",\"public ParcelBooking(Sender sender, int weight, char zone)\",false, () -> { constructorCheck(\"ParcelBooking\",\"Sender,int,char\"); });\n        add(\"S008\",\"structural\",\"ParcelBooking.getSender signature\",\"public Sender getSender()\",false, () -> { methodCheck(\"ParcelBooking\",\"getSender\",\"Sender\",\"\",1); });\n        add(\"S009\",\"structural\",\"ParcelBooking.getWeight signature\",\"public int getWeight()\",false, () -> { methodCheck(\"ParcelBooking\",\"getWeight\",\"int\",\"\",1); });\n        add(\"S010\",\"structural\",\"ParcelBooking.getZone signature\",\"public char getZone()\",false, () -> { methodCheck(\"ParcelBooking\",\"getZone\",\"char\",\"\",1); });\n        add(\"S011\",\"structural\",\"ParcelBooking.getCharge signature\",\"public float getCharge()\",false, () -> { methodCheck(\"ParcelBooking\",\"getCharge\",\"float\",\"\",1); });\n        add(\"S012\",\"structural\",\"ParcelBooking.setCharge signature\",\"public void setCharge(float charge)\",false, () -> { methodCheck(\"ParcelBooking\",\"setCharge\",\"void\",\"float\",1); });\n        add(\"S013\",\"structural\",\"ParcelBooking.calculateCharge signature\",\"public void calculateCharge()\",false, () -> { methodCheck(\"ParcelBooking\",\"calculateCharge\",\"void\",\"\",1); });\n        add(\"S014\",\"structural\",\"ParcelBooking exact members\",\"Only the declared fields, methods and constructor\",false, () -> { exactMembers(\"ParcelBooking\",4,6,1); });\n        add(\"S015\",\"structural\",\"Sender superclass\",\"Sender extends java.lang.Object\",true, () -> { eq(\"java.lang.Object\",type(\"Sender\").getSuperclass().getName()); });\n        add(\"S016\",\"structural\",\"Sender visibility\",\"public class\",false, () -> { eq(java.lang.reflect.Modifier.PUBLIC,type(\"Sender\").getModifiers()); });\n        add(\"S017\",\"structural\",\"Sender.senderId\",\"private String senderId\",false, () -> { fieldCheck(\"Sender\",\"senderId\",\"java.lang.String\",2); });\n        add(\"S018\",\"structural\",\"Sender.member\",\"private boolean member\",false, () -> { fieldCheck(\"Sender\",\"member\",\"boolean\",2); });\n        add(\"S019\",\"structural\",\"Sender constructor\",\"public Sender(String senderId, boolean member)\",false, () -> { constructorCheck(\"Sender\",\"java.lang.String,boolean\"); });\n        add(\"S020\",\"structural\",\"Sender.getSenderId signature\",\"public String getSenderId()\",false, () -> { methodCheck(\"Sender\",\"getSenderId\",\"java.lang.String\",\"\",1); });\n        add(\"S021\",\"structural\",\"Sender.calculateConcession signature\",\"public float calculateConcession(float amount)\",false, () -> { methodCheck(\"Sender\",\"calculateConcession\",\"float\",\"float\",1); });\n        add(\"S022\",\"structural\",\"Sender exact members\",\"Only the declared fields, methods and constructor\",false, () -> { exactMembers(\"Sender\",2,2,1); });\n        add(\"S023\",\"structural\",\"StandardBooking superclass\",\"StandardBooking extends ParcelBooking\",true, () -> { eq(\"ParcelBooking\",type(\"StandardBooking\").getSuperclass().getName()); });\n        add(\"S024\",\"structural\",\"StandardBooking visibility\",\"public class\",false, () -> { eq(java.lang.reflect.Modifier.PUBLIC,type(\"StandardBooking\").getModifiers()); });\n        add(\"S025\",\"structural\",\"StandardBooking.packaging\",\"private String packaging\",false, () -> { fieldCheck(\"StandardBooking\",\"packaging\",\"java.lang.String\",2); });\n        add(\"S026\",\"structural\",\"StandardBooking constructor\",\"public StandardBooking(Sender sender, int weight, char zone, String packaging)\",false, () -> { constructorCheck(\"StandardBooking\",\"Sender,int,char,java.lang.String\"); });\n        add(\"S027\",\"structural\",\"StandardBooking.identifyPackagingCharge signature\",\"public int identifyPackagingCharge()\",false, () -> { methodCheck(\"StandardBooking\",\"identifyPackagingCharge\",\"int\",\"\",1); });\n        add(\"S028\",\"structural\",\"StandardBooking.calculateCharge signature\",\"public void calculateCharge()\",false, () -> { methodCheck(\"StandardBooking\",\"calculateCharge\",\"void\",\"\",1); });\n        add(\"S029\",\"structural\",\"StandardBooking.calculateCharge superclass call\",\"invoke super.calculateCharge(...) in calculateCharge\",false, () -> { callsCheck(\"StandardBooking\",\"calculateCharge\",\"super.calculateCharge\"); });\n        add(\"S030\",\"structural\",\"StandardBooking exact members\",\"Only the declared fields, methods and constructor\",false, () -> { exactMembers(\"StandardBooking\",1,2,1); });\n        add(\"S031\",\"structural\",\"ExpressBooking superclass\",\"ExpressBooking extends ParcelBooking\",true, () -> { eq(\"ParcelBooking\",type(\"ExpressBooking\").getSuperclass().getName()); });\n        add(\"S032\",\"structural\",\"ExpressBooking visibility\",\"public class\",false, () -> { eq(java.lang.reflect.Modifier.PUBLIC,type(\"ExpressBooking\").getModifiers()); });\n        add(\"S033\",\"structural\",\"ExpressBooking.deliveryHours\",\"private int deliveryHours\",false, () -> { fieldCheck(\"ExpressBooking\",\"deliveryHours\",\"int\",2); });\n        add(\"S034\",\"structural\",\"ExpressBooking constructor\",\"public ExpressBooking(Sender sender, int weight, char zone, int deliveryHours)\",false, () -> { constructorCheck(\"ExpressBooking\",\"Sender,int,char,int\"); });\n        add(\"S035\",\"structural\",\"ExpressBooking.identifyExpressCharge signature\",\"public int identifyExpressCharge()\",false, () -> { methodCheck(\"ExpressBooking\",\"identifyExpressCharge\",\"int\",\"\",1); });\n        add(\"S036\",\"structural\",\"ExpressBooking.calculateCharge signature\",\"public void calculateCharge()\",false, () -> { methodCheck(\"ExpressBooking\",\"calculateCharge\",\"void\",\"\",1); });\n        add(\"S037\",\"structural\",\"ExpressBooking.calculateCharge superclass call\",\"invoke super.calculateCharge(...) in calculateCharge\",false, () -> { callsCheck(\"ExpressBooking\",\"calculateCharge\",\"super.calculateCharge\"); });\n        add(\"S038\",\"structural\",\"ExpressBooking exact members\",\"Only the declared fields, methods and constructor\",false, () -> { exactMembers(\"ExpressBooking\",1,2,1); });\n        add(\"F001\",\"functional\",\"Concession: member True, amount 0\",\"0.0\",false, () -> { eq(0.0f,c(o(\"Sender\",\"S1\",true),\"calculateConcession\",0.0f)); });\n        add(\"F002\",\"functional\",\"Concession: member True, amount 100\",\"10.0\",true, () -> { eq(10.0f,c(o(\"Sender\",\"S1\",true),\"calculateConcession\",100.0f)); });\n        add(\"F003\",\"functional\",\"Concession: member True, amount 250\",\"25.0\",false, () -> { eq(25.0f,c(o(\"Sender\",\"S1\",true),\"calculateConcession\",250.0f)); });\n        add(\"F004\",\"functional\",\"Concession: member False, amount 0\",\"0\",false, () -> { eq(0f,c(o(\"Sender\",\"S1\",false),\"calculateConcession\",0.0f)); });\n        add(\"F005\",\"functional\",\"Concession: member False, amount 100\",\"0\",false, () -> { eq(0f,c(o(\"Sender\",\"S1\",false),\"calculateConcession\",100.0f)); });\n        add(\"F006\",\"functional\",\"Concession: member False, amount 250\",\"0\",false, () -> { eq(0f,c(o(\"Sender\",\"S1\",false),\"calculateConcession\",250.0f)); });\n        add(\"F007\",\"functional\",\"Packaging: Box\",\"60\",false, () -> { eq(60,c(o(\"StandardBooking\",o(\"Sender\",\"S1\",false),1,'L',\"Box\"),\"identifyPackagingCharge\")); });\n        add(\"F008\",\"functional\",\"Packaging: bOX\",\"60\",false, () -> { eq(60,c(o(\"StandardBooking\",o(\"Sender\",\"S1\",false),1,'L',\"bOX\"),\"identifyPackagingCharge\")); });\n        add(\"F009\",\"functional\",\"Packaging: Envelope\",\"20\",false, () -> { eq(20,c(o(\"StandardBooking\",o(\"Sender\",\"S1\",false),1,'L',\"Envelope\"),\"identifyPackagingCharge\")); });\n        add(\"F010\",\"functional\",\"Packaging: Bag\",\"-1\",false, () -> { eq(-1,c(o(\"StandardBooking\",o(\"Sender\",\"S1\",false),1,'L',\"Bag\"),\"identifyPackagingCharge\")); });\n        add(\"F011\",\"functional\",\"Packaging: None\",\"-1\",false, () -> { eq(-1,c(o(\"StandardBooking\",o(\"Sender\",\"S1\",false),1,'L',null),\"identifyPackagingCharge\")); });\n        add(\"F012\",\"functional\",\"Express surcharge: 0 hours\",\"-1\",false, () -> { eq(-1,c(o(\"ExpressBooking\",o(\"Sender\",\"S1\",false),1,'L',0),\"identifyExpressCharge\")); });\n        add(\"F013\",\"functional\",\"Express surcharge: 11 hours\",\"-1\",false, () -> { eq(-1,c(o(\"ExpressBooking\",o(\"Sender\",\"S1\",false),1,'L',11),\"identifyExpressCharge\")); });\n        add(\"F014\",\"functional\",\"Express surcharge: 12 hours\",\"300\",false, () -> { eq(300,c(o(\"ExpressBooking\",o(\"Sender\",\"S1\",false),1,'L',12),\"identifyExpressCharge\")); });\n        add(\"F015\",\"functional\",\"Express surcharge: 24 hours\",\"150\",false, () -> { eq(150,c(o(\"ExpressBooking\",o(\"Sender\",\"S1\",false),1,'L',24),\"identifyExpressCharge\")); });\n        add(\"F016\",\"functional\",\"Express surcharge: 25 hours\",\"-1\",false, () -> { eq(-1,c(o(\"ExpressBooking\",o(\"Sender\",\"S1\",false),1,'L',25),\"identifyExpressCharge\")); });\n        add(\"F017\",\"functional\",\"Standard: 2 kg, L, Box, member True\",\"charge = 126.0\",true, () -> { Object x=o(\"StandardBooking\",o(\"Sender\",\"S1\",true),2,'L',\"Box\");c(x,\"calculateCharge\");eq(126.0f,c(x,\"getCharge\")); });\n        add(\"F018\",\"functional\",\"Standard: 1 kg, l, Envelope, member False\",\"charge = 60.0\",false, () -> { Object x=o(\"StandardBooking\",o(\"Sender\",\"S1\",false),1,'l',\"Envelope\");c(x,\"calculateCharge\");eq(60.0f,c(x,\"getCharge\")); });\n        add(\"F019\",\"functional\",\"Standard: 20 kg, N, Box, member True\",\"charge = 1314.0\",false, () -> { Object x=o(\"StandardBooking\",o(\"Sender\",\"S1\",true),20,'N',\"Box\");c(x,\"calculateCharge\");eq(1314.0f,c(x,\"getCharge\")); });\n        add(\"F020\",\"functional\",\"Standard: 0 kg, L, Box, member False\",\"charge = -1.0\",false, () -> { Object x=o(\"StandardBooking\",o(\"Sender\",\"S1\",false),0,'L',\"Box\");c(x,\"calculateCharge\");eq(-1.0f,c(x,\"getCharge\")); });\n        add(\"F021\",\"functional\",\"Standard: 21 kg, L, Box, member False\",\"charge = -1.0\",false, () -> { Object x=o(\"StandardBooking\",o(\"Sender\",\"S1\",false),21,'L',\"Box\");c(x,\"calculateCharge\");eq(-1.0f,c(x,\"getCharge\")); });\n        add(\"F022\",\"functional\",\"Standard: 2 kg, X, Box, member False\",\"charge = -1.0\",false, () -> { Object x=o(\"StandardBooking\",o(\"Sender\",\"S1\",false),2,'X',\"Box\");c(x,\"calculateCharge\");eq(-1.0f,c(x,\"getCharge\")); });\n        add(\"F023\",\"functional\",\"Standard: 2 kg, N, Bag, member False\",\"charge = -1.0\",false, () -> { Object x=o(\"StandardBooking\",o(\"Sender\",\"S1\",false),2,'N',\"Bag\");c(x,\"calculateCharge\");eq(-1.0f,c(x,\"getCharge\")); });\n        add(\"F024\",\"functional\",\"Express: 2 kg, N, 12 hours, member True\",\"charge = 426.0\",true, () -> { Object x=o(\"ExpressBooking\",o(\"Sender\",\"S1\",true),2,'N',12);c(x,\"calculateCharge\");eq(426.0f,c(x,\"getCharge\")); });\n        add(\"F025\",\"functional\",\"Express: 1 kg, L, 24 hours, member False\",\"charge = 190.0\",false, () -> { Object x=o(\"ExpressBooking\",o(\"Sender\",\"S1\",false),1,'L',24);c(x,\"calculateCharge\");eq(190.0f,c(x,\"getCharge\")); });\n        add(\"F026\",\"functional\",\"Express: 20 kg, n, 24 hours, member True\",\"charge = 1410.0\",false, () -> { Object x=o(\"ExpressBooking\",o(\"Sender\",\"S1\",true),20,'n',24);c(x,\"calculateCharge\");eq(1410.0f,c(x,\"getCharge\")); });\n        add(\"F027\",\"functional\",\"Express: 0 kg, L, 12 hours, member False\",\"charge = -1.0\",false, () -> { Object x=o(\"ExpressBooking\",o(\"Sender\",\"S1\",false),0,'L',12);c(x,\"calculateCharge\");eq(-1.0f,c(x,\"getCharge\")); });\n        add(\"F028\",\"functional\",\"Express: 21 kg, L, 12 hours, member False\",\"charge = -1.0\",false, () -> { Object x=o(\"ExpressBooking\",o(\"Sender\",\"S1\",false),21,'L',12);c(x,\"calculateCharge\");eq(-1.0f,c(x,\"getCharge\")); });\n        add(\"F029\",\"functional\",\"Express: 2 kg, X, 12 hours, member False\",\"charge = -1.0\",false, () -> { Object x=o(\"ExpressBooking\",o(\"Sender\",\"S1\",false),2,'X',12);c(x,\"calculateCharge\");eq(-1.0f,c(x,\"getCharge\")); });\n        add(\"F030\",\"functional\",\"Express: 2 kg, L, 13 hours, member False\",\"charge = -1.0\",false, () -> { Object x=o(\"ExpressBooking\",o(\"Sender\",\"S1\",false),2,'L',13);c(x,\"calculateCharge\");eq(-1.0f,c(x,\"getCharge\")); });\n        add(\"F031\",\"functional\",\"Null sender\",\"charge = -1.0\",false, () -> { Object x=o(\"ExpressBooking\",null,2,'L',12);c(x,\"calculateCharge\");eq(-1.0f,c(x,\"getCharge\")); });\n        add(\"F032\",\"functional\",\"Repeated calculation\",\"charge remains 126.0\",false, () -> { Object x=o(\"StandardBooking\",o(\"Sender\",\"S1\",true),2,'L',\"Box\");c(x,\"calculateCharge\");c(x,\"calculateCharge\");eq(126.0f,c(x,\"getCharge\")); });\n        add(\"F033\",\"functional\",\"Sender aggregation and superclass constructor\",\"same Sender; weight = 2; zone = N; senderId = S1\",false, () -> { Object a=o(\"Sender\",\"S1\",true);Object x=o(\"ExpressBooking\",a,2,'N',12);same(a,c(x,\"getSender\"));eq(2,c(x,\"getWeight\"));eq('N',c(x,\"getZone\"));eq(\"S1\",c(a,\"getSenderId\")); });\n    }\n    public static void main(String[] args)throws Exception {\n        java.io.PrintStream judgeOutput=System.out;\n        System.setOut(new java.io.PrintStream(java.io.OutputStream.nullOutputStream()));\n        System.setErr(new java.io.PrintStream(java.io.OutputStream.nullOutputStream()));\n        register();boolean samples=args.length>0&&args[0].equals(\"samples\");\n        Path report=args.length>1?Paths.get(args[1]):null;\n        if(report!=null)Files.write(report,new byte[0]);\n        URL classes=Tester.class.getProtectionDomain().getCodeSource().getLocation();\n        int passed=0,total=0;\n        for(Case t:tests){\n            if(samples&&!t.sample)continue;total++;\n            ExecutorService executor=Executors.newSingleThreadExecutor(r->{Thread th=new Thread(r);th.setDaemon(true);return th;});\n            Future<String> task=executor.submit(()->{\n                try(URLClassLoader loader=new URLClassLoader(new URL[]{classes},ClassLoader.getPlatformClassLoader())){\n                    loaders.set(loader);t.check.run();return \"passed\";\n                }catch(Missing e){return \"blocked\";}catch(Mismatch e){return \"failed\";}catch(Throwable e){return \"runtime_error\";}\n                finally{loaders.remove();}\n            });\n            String status;\n            try{status=task.get(1500,TimeUnit.MILLISECONDS);}catch(TimeoutException e){status=\"time_limit\";task.cancel(true);}catch(Exception e){status=\"runtime_error\";}\n            executor.shutdownNow();if(status.equals(\"passed\"))passed++;\n            String row=\"{\\\"id\\\":\"+quoted(t.id)+\",\\\"status\\\":\"+quoted(status)+\"}\";\n            if(report!=null)Files.writeString(report,row+\"\\n\",StandardCharsets.UTF_8,StandardOpenOption.APPEND);\n            else judgeOutput.println(t.category+\" | \"+t.name+\" | \"+status+(status.equals(\"passed\")?\"\":\" | Expected: \"+t.expected));\n            if(status.equals(\"time_limit\"))break;\n        }\n        if(report==null)judgeOutput.println(\"Passed \"+passed+\" / \"+total);\n    }\n}\n"
+    }
+  ],
+  "statement": "<section><h2>Problem description</h2><p>SwiftPost offers standard and express delivery. Both reuse a supplied weight-and-zone calculation, but they apply sender concessions to different amounts. Implement the exact charge order for each service.</p></section><section><h2>Class diagram</h2><p>One Java file per class. The supplied Tester.java is the entry point for the custom judge.</p><div class=\"diagram\"><img src=\"/api/diagram?id=05-courier\" alt=\"Courier Booking class diagram\"></div><p class=\"muted\">Open diagram to zoom. + public \u00b7 \u2212 private \u00b7 hollow triangle: inheritance \u00b7 hollow diamond: aggregation \u00b7 line: association.</p><button class=\"text-button\" data-diagram=\"05-courier\">Open full class diagram \u2197</button></section><section><h2>Notes and constraints</h2><ul><li>Use exactly the class names, fields, constructors, method signatures and access modifiers shown. Do not add instance/static fields or methods to the solution classes. Local variables are allowed.</li><li>Keep supplied initial array entries unchanged in source. Update mutable arrays only when the method rules require it.</li><li>Follow each method\u2019s specified comparison rules. Do not assume a single global case-sensitivity rule.</li><li>Implement only the TODO methods. Supplied methods and constructors are already complete. Each public class belongs in its own matching .java file.</li><li>Use primitive return types exactly as shown (for example boolean, not Boolean). Do not print answers; Tester invokes methods and inspects state.</li><li>Numeric results are compared with an absolute tolerance of 0.001. Do not add rounding unless explicitly required. Strings, arrays, IDs, counters and structural declarations are checked exactly.</li><li>Independent test cases reset all static data. Multi-step cases preserve it between operations. Inputs outside an explicitly stated assumption are not tested.</li><li>Sender IDs are non-null. Amounts passed directly to calculateConcession are non-negative. All weights are whole kilograms.</li></ul></section><section><h2>Implementation details</h2><table><thead><tr><th>File</th><th>Status</th></tr></thead><tbody><tr><td><code>ParcelBooking.java</code></td><td>Fully implemented \u00b7 read-only</td></tr><tr><td><code>Sender.java</code></td><td>Partially implemented</td></tr><tr><td><code>StandardBooking.java</code></td><td>Partially implemented</td></tr><tr><td><code>ExpressBooking.java</code></td><td>Partially implemented</td></tr><tr><td><code>Tester.java</code></td><td>Supplied custom judge \u00b7 read-only</td></tr></tbody></table></section><section><h2>ParcelBooking class</h2><h3>Attributes and initial values</h3><table><thead><tr><th>Declaration</th><th>Initial value</th></tr></thead><tbody><tr><td><code>private Sender sender</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr><tr><td><code>private int weight</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr><tr><td><code>private char zone</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr><tr><td><code>private float charge</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr></tbody></table><h3>Constructor: <code>ParcelBooking(Sender sender, int weight, char zone)</code></h3><p class=\"method-status\">Supplied</p><ul><li>Store each argument in its corresponding field.</li></ul><h3><code>Sender getSender()</code></h3><p class=\"method-status \">Supplied</p><ol><li>Return sender without changing any state.</li></ol><h3><code>int getWeight()</code></h3><p class=\"method-status \">Supplied</p><ol><li>Return weight without changing any state.</li></ol><h3><code>char getZone()</code></h3><p class=\"method-status \">Supplied</p><ol><li>Return zone without changing any state.</li></ol><h3><code>float getCharge()</code></h3><p class=\"method-status \">Supplied</p><ol><li>Return charge without changing any state.</li></ol><h3><code>void setCharge(float charge)</code></h3><p class=\"method-status \">Supplied</p><ol><li>Set charge to the supplied value.</li></ol><h3><code>void calculateCharge()</code></h3><p class=\"method-status \">Supplied</p><ol><li>For local zone L use 40 per kilogram; for national zone N use 70. Match zone ignoring case.</li><li>Weight must be an integer from 1 through 20 inclusive and sender must be non-null.</li><li>Set charge to weight \u00d7 zone rate, or -1.0f if any validation fails.</li></ol></section><section><h2>Sender class</h2><h3>Attributes and initial values</h3><table><thead><tr><th>Declaration</th><th>Initial value</th></tr></thead><tbody><tr><td><code>private String senderId</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr><tr><td><code>private boolean member</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr></tbody></table><h3>Constructor: <code>Sender(String senderId, boolean member)</code></h3><p class=\"method-status\">Supplied</p><ul><li>Store each argument in its corresponding field.</li></ul><h3><code>String getSenderId()</code></h3><p class=\"method-status \">Supplied</p><ol><li>Return senderId without changing any state.</li></ol><h3><code>float calculateConcession(float amount)</code></h3><p class=\"method-status todo\">You implement</p><ol><li>Return 10% of amount for a member; otherwise return 0.0f. Do not change sender data.</li></ol></section><section><h2>StandardBooking class</h2><h3>Attributes and initial values</h3><table><thead><tr><th>Declaration</th><th>Initial value</th></tr></thead><tbody><tr><td><code>private String packaging</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr></tbody></table><h3>Constructor: <code>StandardBooking(Sender sender, int weight, char zone, String packaging)</code></h3><p class=\"method-status\">Supplied</p><ul><li>Store each argument in its corresponding field.</li></ul><h3><code>int identifyPackagingCharge()</code></h3><p class=\"method-status todo\">You implement</p><ol><li>Match packaging ignoring case. Box costs 60 and Envelope costs 20.</li><li>Return -1 for an unknown packaging value, including null.</li></ol><h3><code>void calculateCharge()</code></h3><p class=\"method-status todo\">You implement</p><ol><li>Invoke super.calculateCharge() and identifyPackagingCharge().</li><li>If either is invalid, set charge to -1.0f. Otherwise add packaging to the base charge.</li><li>Apply the sender concession to this combined amount and store the remaining charge.</li><li>Each call recalculates from the weight and zone.</li></ol></section><section><h2>ExpressBooking class</h2><h3>Attributes and initial values</h3><table><thead><tr><th>Declaration</th><th>Initial value</th></tr></thead><tbody><tr><td><code>private int deliveryHours</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr></tbody></table><h3>Constructor: <code>ExpressBooking(Sender sender, int weight, char zone, int deliveryHours)</code></h3><p class=\"method-status\">Supplied</p><ul><li>Store each argument in its corresponding field.</li></ul><h3><code>int identifyExpressCharge()</code></h3><p class=\"method-status todo\">You implement</p><ol><li>Return 300 for deliveryHours 12, 150 for 24, and -1 for every other value.</li></ol><h3><code>void calculateCharge()</code></h3><p class=\"method-status todo\">You implement</p><ol><li>Invoke super.calculateCharge() and identifyExpressCharge().</li><li>If either is invalid, set charge to -1.0f.</li><li>Otherwise apply the sender concession only to the base charge, then add the express charge. The express charge is not discounted.</li><li>Recompute on every call without accumulating an earlier charge.</li></ol></section><section><h2>Worked examples</h2><div class=\"example\"><h3>Example 1</h3><p><strong>Setup:</strong> Standard: 2 kg, L, Box, member sender</p><p><strong>Expected:</strong> Base = 80; gross = 140; concession = 14; charge = 126.0.</p></div><div class=\"example\"><h3>Example 2</h3><p><strong>Setup:</strong> Express: 2 kg, N, 12 hours, member sender</p><p><strong>Expected:</strong> Base = 140; concession = 14; express charge = 300; final charge = 426.0.</p></div></section><section><h2>How your solution is tested</h2><p>Run Samples executes selected examples and boundaries. Submit executes all structural and functional cases. Failed cases show the expected return value or expected state only. Missing dependencies are marked Blocked; runtime failures and time limits are separate statuses.</p><p>Tester.java is supplied and visible for local study. It is restored from the problem pack on every judged run. To run an exported solution manually: <code>javac *.java</code>, then <code>java Tester all</code>.</p></section>",
+  "tests": [
+    {
+      "id": "S001",
+      "category": "structural",
+      "name": "ParcelBooking superclass",
+      "expected": "ParcelBooking extends java.lang.Object",
+      "sample": true
+    },
+    {
+      "id": "S002",
+      "category": "structural",
+      "name": "ParcelBooking visibility",
+      "expected": "public class",
+      "sample": false
+    },
+    {
+      "id": "S003",
+      "category": "structural",
+      "name": "ParcelBooking.sender",
+      "expected": "private Sender sender",
+      "sample": false
+    },
+    {
+      "id": "S004",
+      "category": "structural",
+      "name": "ParcelBooking.weight",
+      "expected": "private int weight",
+      "sample": false
+    },
+    {
+      "id": "S005",
+      "category": "structural",
+      "name": "ParcelBooking.zone",
+      "expected": "private char zone",
+      "sample": false
+    },
+    {
+      "id": "S006",
+      "category": "structural",
+      "name": "ParcelBooking.charge",
+      "expected": "private float charge",
+      "sample": false
+    },
+    {
+      "id": "S007",
+      "category": "structural",
+      "name": "ParcelBooking constructor",
+      "expected": "public ParcelBooking(Sender sender, int weight, char zone)",
+      "sample": false
+    },
+    {
+      "id": "S008",
+      "category": "structural",
+      "name": "ParcelBooking.getSender signature",
+      "expected": "public Sender getSender()",
+      "sample": false
+    },
+    {
+      "id": "S009",
+      "category": "structural",
+      "name": "ParcelBooking.getWeight signature",
+      "expected": "public int getWeight()",
+      "sample": false
+    },
+    {
+      "id": "S010",
+      "category": "structural",
+      "name": "ParcelBooking.getZone signature",
+      "expected": "public char getZone()",
+      "sample": false
+    },
+    {
+      "id": "S011",
+      "category": "structural",
+      "name": "ParcelBooking.getCharge signature",
+      "expected": "public float getCharge()",
+      "sample": false
+    },
+    {
+      "id": "S012",
+      "category": "structural",
+      "name": "ParcelBooking.setCharge signature",
+      "expected": "public void setCharge(float charge)",
+      "sample": false
+    },
+    {
+      "id": "S013",
+      "category": "structural",
+      "name": "ParcelBooking.calculateCharge signature",
+      "expected": "public void calculateCharge()",
+      "sample": false
+    },
+    {
+      "id": "S014",
+      "category": "structural",
+      "name": "ParcelBooking exact members",
+      "expected": "Only the declared fields, methods and constructor",
+      "sample": false
+    },
+    {
+      "id": "S015",
+      "category": "structural",
+      "name": "Sender superclass",
+      "expected": "Sender extends java.lang.Object",
+      "sample": true
+    },
+    {
+      "id": "S016",
+      "category": "structural",
+      "name": "Sender visibility",
+      "expected": "public class",
+      "sample": false
+    },
+    {
+      "id": "S017",
+      "category": "structural",
+      "name": "Sender.senderId",
+      "expected": "private String senderId",
+      "sample": false
+    },
+    {
+      "id": "S018",
+      "category": "structural",
+      "name": "Sender.member",
+      "expected": "private boolean member",
+      "sample": false
+    },
+    {
+      "id": "S019",
+      "category": "structural",
+      "name": "Sender constructor",
+      "expected": "public Sender(String senderId, boolean member)",
+      "sample": false
+    },
+    {
+      "id": "S020",
+      "category": "structural",
+      "name": "Sender.getSenderId signature",
+      "expected": "public String getSenderId()",
+      "sample": false
+    },
+    {
+      "id": "S021",
+      "category": "structural",
+      "name": "Sender.calculateConcession signature",
+      "expected": "public float calculateConcession(float amount)",
+      "sample": false
+    },
+    {
+      "id": "S022",
+      "category": "structural",
+      "name": "Sender exact members",
+      "expected": "Only the declared fields, methods and constructor",
+      "sample": false
+    },
+    {
+      "id": "S023",
+      "category": "structural",
+      "name": "StandardBooking superclass",
+      "expected": "StandardBooking extends ParcelBooking",
+      "sample": true
+    },
+    {
+      "id": "S024",
+      "category": "structural",
+      "name": "StandardBooking visibility",
+      "expected": "public class",
+      "sample": false
+    },
+    {
+      "id": "S025",
+      "category": "structural",
+      "name": "StandardBooking.packaging",
+      "expected": "private String packaging",
+      "sample": false
+    },
+    {
+      "id": "S026",
+      "category": "structural",
+      "name": "StandardBooking constructor",
+      "expected": "public StandardBooking(Sender sender, int weight, char zone, String packaging)",
+      "sample": false
+    },
+    {
+      "id": "S027",
+      "category": "structural",
+      "name": "StandardBooking.identifyPackagingCharge signature",
+      "expected": "public int identifyPackagingCharge()",
+      "sample": false
+    },
+    {
+      "id": "S028",
+      "category": "structural",
+      "name": "StandardBooking.calculateCharge signature",
+      "expected": "public void calculateCharge()",
+      "sample": false
+    },
+    {
+      "id": "S029",
+      "category": "structural",
+      "name": "StandardBooking.calculateCharge superclass call",
+      "expected": "invoke super.calculateCharge(...) in calculateCharge",
+      "sample": false
+    },
+    {
+      "id": "S030",
+      "category": "structural",
+      "name": "StandardBooking exact members",
+      "expected": "Only the declared fields, methods and constructor",
+      "sample": false
+    },
+    {
+      "id": "S031",
+      "category": "structural",
+      "name": "ExpressBooking superclass",
+      "expected": "ExpressBooking extends ParcelBooking",
+      "sample": true
+    },
+    {
+      "id": "S032",
+      "category": "structural",
+      "name": "ExpressBooking visibility",
+      "expected": "public class",
+      "sample": false
+    },
+    {
+      "id": "S033",
+      "category": "structural",
+      "name": "ExpressBooking.deliveryHours",
+      "expected": "private int deliveryHours",
+      "sample": false
+    },
+    {
+      "id": "S034",
+      "category": "structural",
+      "name": "ExpressBooking constructor",
+      "expected": "public ExpressBooking(Sender sender, int weight, char zone, int deliveryHours)",
+      "sample": false
+    },
+    {
+      "id": "S035",
+      "category": "structural",
+      "name": "ExpressBooking.identifyExpressCharge signature",
+      "expected": "public int identifyExpressCharge()",
+      "sample": false
+    },
+    {
+      "id": "S036",
+      "category": "structural",
+      "name": "ExpressBooking.calculateCharge signature",
+      "expected": "public void calculateCharge()",
+      "sample": false
+    },
+    {
+      "id": "S037",
+      "category": "structural",
+      "name": "ExpressBooking.calculateCharge superclass call",
+      "expected": "invoke super.calculateCharge(...) in calculateCharge",
+      "sample": false
+    },
+    {
+      "id": "S038",
+      "category": "structural",
+      "name": "ExpressBooking exact members",
+      "expected": "Only the declared fields, methods and constructor",
+      "sample": false
+    },
+    {
+      "id": "F001",
+      "category": "functional",
+      "name": "Concession: member True, amount 0",
+      "expected": "0.0",
+      "sample": false
+    },
+    {
+      "id": "F002",
+      "category": "functional",
+      "name": "Concession: member True, amount 100",
+      "expected": "10.0",
+      "sample": true
+    },
+    {
+      "id": "F003",
+      "category": "functional",
+      "name": "Concession: member True, amount 250",
+      "expected": "25.0",
+      "sample": false
+    },
+    {
+      "id": "F004",
+      "category": "functional",
+      "name": "Concession: member False, amount 0",
+      "expected": "0",
+      "sample": false
+    },
+    {
+      "id": "F005",
+      "category": "functional",
+      "name": "Concession: member False, amount 100",
+      "expected": "0",
+      "sample": false
+    },
+    {
+      "id": "F006",
+      "category": "functional",
+      "name": "Concession: member False, amount 250",
+      "expected": "0",
+      "sample": false
+    },
+    {
+      "id": "F007",
+      "category": "functional",
+      "name": "Packaging: Box",
+      "expected": "60",
+      "sample": false
+    },
+    {
+      "id": "F008",
+      "category": "functional",
+      "name": "Packaging: bOX",
+      "expected": "60",
+      "sample": false
+    },
+    {
+      "id": "F009",
+      "category": "functional",
+      "name": "Packaging: Envelope",
+      "expected": "20",
+      "sample": false
+    },
+    {
+      "id": "F010",
+      "category": "functional",
+      "name": "Packaging: Bag",
+      "expected": "-1",
+      "sample": false
+    },
+    {
+      "id": "F011",
+      "category": "functional",
+      "name": "Packaging: None",
+      "expected": "-1",
+      "sample": false
+    },
+    {
+      "id": "F012",
+      "category": "functional",
+      "name": "Express surcharge: 0 hours",
+      "expected": "-1",
+      "sample": false
+    },
+    {
+      "id": "F013",
+      "category": "functional",
+      "name": "Express surcharge: 11 hours",
+      "expected": "-1",
+      "sample": false
+    },
+    {
+      "id": "F014",
+      "category": "functional",
+      "name": "Express surcharge: 12 hours",
+      "expected": "300",
+      "sample": false
+    },
+    {
+      "id": "F015",
+      "category": "functional",
+      "name": "Express surcharge: 24 hours",
+      "expected": "150",
+      "sample": false
+    },
+    {
+      "id": "F016",
+      "category": "functional",
+      "name": "Express surcharge: 25 hours",
+      "expected": "-1",
+      "sample": false
+    },
+    {
+      "id": "F017",
+      "category": "functional",
+      "name": "Standard: 2 kg, L, Box, member True",
+      "expected": "charge = 126.0",
+      "sample": true
+    },
+    {
+      "id": "F018",
+      "category": "functional",
+      "name": "Standard: 1 kg, l, Envelope, member False",
+      "expected": "charge = 60.0",
+      "sample": false
+    },
+    {
+      "id": "F019",
+      "category": "functional",
+      "name": "Standard: 20 kg, N, Box, member True",
+      "expected": "charge = 1314.0",
+      "sample": false
+    },
+    {
+      "id": "F020",
+      "category": "functional",
+      "name": "Standard: 0 kg, L, Box, member False",
+      "expected": "charge = -1.0",
+      "sample": false
+    },
+    {
+      "id": "F021",
+      "category": "functional",
+      "name": "Standard: 21 kg, L, Box, member False",
+      "expected": "charge = -1.0",
+      "sample": false
+    },
+    {
+      "id": "F022",
+      "category": "functional",
+      "name": "Standard: 2 kg, X, Box, member False",
+      "expected": "charge = -1.0",
+      "sample": false
+    },
+    {
+      "id": "F023",
+      "category": "functional",
+      "name": "Standard: 2 kg, N, Bag, member False",
+      "expected": "charge = -1.0",
+      "sample": false
+    },
+    {
+      "id": "F024",
+      "category": "functional",
+      "name": "Express: 2 kg, N, 12 hours, member True",
+      "expected": "charge = 426.0",
+      "sample": true
+    },
+    {
+      "id": "F025",
+      "category": "functional",
+      "name": "Express: 1 kg, L, 24 hours, member False",
+      "expected": "charge = 190.0",
+      "sample": false
+    },
+    {
+      "id": "F026",
+      "category": "functional",
+      "name": "Express: 20 kg, n, 24 hours, member True",
+      "expected": "charge = 1410.0",
+      "sample": false
+    },
+    {
+      "id": "F027",
+      "category": "functional",
+      "name": "Express: 0 kg, L, 12 hours, member False",
+      "expected": "charge = -1.0",
+      "sample": false
+    },
+    {
+      "id": "F028",
+      "category": "functional",
+      "name": "Express: 21 kg, L, 12 hours, member False",
+      "expected": "charge = -1.0",
+      "sample": false
+    },
+    {
+      "id": "F029",
+      "category": "functional",
+      "name": "Express: 2 kg, X, 12 hours, member False",
+      "expected": "charge = -1.0",
+      "sample": false
+    },
+    {
+      "id": "F030",
+      "category": "functional",
+      "name": "Express: 2 kg, L, 13 hours, member False",
+      "expected": "charge = -1.0",
+      "sample": false
+    },
+    {
+      "id": "F031",
+      "category": "functional",
+      "name": "Null sender",
+      "expected": "charge = -1.0",
+      "sample": false
+    },
+    {
+      "id": "F032",
+      "category": "functional",
+      "name": "Repeated calculation",
+      "expected": "charge remains 126.0",
+      "sample": false
+    },
+    {
+      "id": "F033",
+      "category": "functional",
+      "name": "Sender aggregation and superclass constructor",
+      "expected": "same Sender; weight = 2; zone = N; senderId = S1",
+      "sample": false
+    }
+  ],
+  "methodCount": 5
+}

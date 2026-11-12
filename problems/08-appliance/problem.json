@@ -1,0 +1,518 @@
+{
+  "id": "08-appliance",
+  "title": "Appliance Service Booking",
+  "subtitle": "Warranty rules and spare-part consumption",
+  "tags": [
+    "Inheritance",
+    "Aggregation",
+    "Association"
+  ],
+  "number": 8,
+  "files": [
+    {
+      "name": "ServiceBooking.java",
+      "editable": false,
+      "content": "/** ServiceBooking \u2014 complete the TODO methods. */\npublic class ServiceBooking {\n    private Appliance appliance;\n    private char serviceType;\n\n    public ServiceBooking(Appliance appliance, char serviceType) {\n        this.appliance=appliance;this.serviceType=serviceType;\n    }\n\n    public Appliance getAppliance() {\n        return appliance;\n    }\n\n    public int identifyLabourCharge() {\n        return Character.toUpperCase(serviceType)=='R'?400:Character.toUpperCase(serviceType)=='E'?700:-1;\n    }\n\n    public double calculateServiceAmount() {\n        return -1.0;\n    }\n}\n"
+    },
+    {
+      "name": "Appliance.java",
+      "editable": true,
+      "content": "/** Appliance \u2014 complete the TODO methods. */\npublic class Appliance {\n    private String serialNumber;\n    private int ageMonths;\n\n    public Appliance(String serialNumber, int ageMonths) {\n        this.serialNumber=serialNumber;this.ageMonths=ageMonths;\n    }\n\n    public String getSerialNumber() {\n        return serialNumber;\n    }\n\n    public boolean isUnderWarranty() {\n        // TODO: implement the rules in the problem statement.\n        throw new UnsupportedOperationException(\"TODO: isUnderWarranty\");\n    }\n}\n"
+    },
+    {
+      "name": "RepairBooking.java",
+      "editable": true,
+      "content": "/** RepairBooking \u2014 complete the TODO methods. */\npublic class RepairBooking extends ServiceBooking {\n    private String partName;\n    private int quantity;\n    private String serviceId = \"NA\";\n    private static int counter = 900;\n\n    public RepairBooking(Appliance appliance, char serviceType, String partName, int quantity) {\n        super(appliance,serviceType);this.partName=partName;this.quantity=quantity;\n    }\n\n    public String getServiceId() {\n        return serviceId;\n    }\n\n    public int checkPartAvailability() {\n        // TODO: implement the rules in the problem statement.\n        throw new UnsupportedOperationException(\"TODO: checkPartAvailability\");\n    }\n\n    public String generateServiceId() {\n        // TODO: implement the rules in the problem statement.\n        throw new UnsupportedOperationException(\"TODO: generateServiceId\");\n    }\n\n    @Override\n    public double calculateServiceAmount() {\n        // TODO: implement the rules in the problem statement.\n        throw new UnsupportedOperationException(\"TODO: calculateServiceAmount\");\n    }\n}\n"
+    },
+    {
+      "name": "PartsCatalog.java",
+      "editable": true,
+      "content": "/** PartsCatalog \u2014 complete the TODO methods. */\npublic class PartsCatalog {\n    public static String[] names = {\"Filter\", \"Motor\", \"Sensor\"};\n    public static float[] prices = {500.0f, 2000.0f, 800.0f};\n    public static int[] stock = {5, 2, 4};\n\n    public PartsCatalog() {\n        \n    }\n\n    public static int findPartIndex(String partName) {\n        // TODO: implement the rules in the problem statement.\n        throw new UnsupportedOperationException(\"TODO: findPartIndex\");\n    }\n}\n"
+    },
+    {
+      "name": "Tester.java",
+      "editable": false,
+      "content": "import java.lang.reflect.*;\nimport java.net.*;\nimport java.nio.charset.StandardCharsets;\nimport java.nio.file.*;\nimport java.util.*;\nimport java.util.concurrent.*;\nimport javax.tools.*;\nimport com.sun.source.tree.*;\nimport com.sun.source.util.*;\n\n/** Supplied judge. Run: javac *.java && java Tester [samples|all] [report-file] */\npublic class Tester {\n    interface Check { void run() throws Exception; }\n    static class Mismatch extends Exception {}\n    static class Missing extends Exception {}\n    static class Case {\n        String id, category, name, expected; boolean sample; Check check;\n        Case(String i,String c,String n,String e,boolean s,Check k){id=i;category=c;name=n;expected=e;sample=s;check=k;}\n    }\n    static List<Case> tests = new ArrayList<>();\n    static ThreadLocal<URLClassLoader> loaders = new ThreadLocal<>();\n    static void add(String id,String cat,String name,String expected,boolean sample,Check check){tests.add(new Case(id,cat,name,expected,sample,check));}\n    static Class<?> type(String name) throws Exception {\n        try { return Class.forName(name,false,loaders.get()); } catch(ClassNotFoundException e){throw new Missing();}\n    }\n    static boolean compatible(Class<?> t,Object v){\n        if(v==null)return !t.isPrimitive();\n        if(!t.isPrimitive())return t.isInstance(v);\n        return (t==int.class&&v instanceof Integer)||(t==float.class&&v instanceof Float)||(t==double.class&&v instanceof Double)||(t==boolean.class&&v instanceof Boolean)||(t==char.class&&v instanceof Character)||(t==long.class&&v instanceof Long);\n    }\n    static boolean argsMatch(Class<?>[] types,Object[] args){\n        if(types.length!=args.length)return false;\n        for(int i=0;i<types.length;i++)if(!compatible(types[i],args[i]))return false;\n        return true;\n    }\n    static Object o(String name,Object... args)throws Exception {\n        for(Constructor<?> k:type(name).getDeclaredConstructors())if(argsMatch(k.getParameterTypes(),args)){k.setAccessible(true);return k.newInstance(args);}\n        throw new Missing();\n    }\n    static Object c(Object obj,String method,Object... args)throws Exception {\n        for(Class<?> k=obj.getClass();k!=null;k=k.getSuperclass())for(Method m:k.getDeclaredMethods())if(m.getName().equals(method)&&argsMatch(m.getParameterTypes(),args)){m.setAccessible(true);return m.invoke(obj,args);}\n        throw new Missing();\n    }\n    static Object s(String name,String method,Object... args)throws Exception {\n        for(Method m:type(name).getDeclaredMethods())if(m.getName().equals(method)&&argsMatch(m.getParameterTypes(),args)){m.setAccessible(true);return m.invoke(null,args);}\n        throw new Missing();\n    }\n    static Field fld(Class<?> cls,String name)throws Exception {\n        for(Class<?> k=cls;k!=null;k=k.getSuperclass())try {Field f=k.getDeclaredField(name);f.setAccessible(true);return f;}catch(NoSuchFieldException ignored){}\n        throw new Missing();\n    }\n    static Object f(Object obj,String name)throws Exception{return fld(obj.getClass(),name).get(obj);}\n    static Object sf(String cls,String name)throws Exception{return fld(type(cls),name).get(null);}\n    static void set(Object obj,String name,Object value)throws Exception{fld(obj.getClass(),name).set(obj,value);}\n    static void eq(Object expected,Object actual)throws Exception {\n        if(expected instanceof Number && actual instanceof Number){\n            double a=((Number)actual).doubleValue(),e=((Number)expected).doubleValue();\n            if(!Double.isFinite(a)||Math.abs(a-e)>0.001)throw new Mismatch();\n        }else if(!Objects.deepEquals(expected,actual))throw new Mismatch();\n    }\n    static void same(Object a,Object b)throws Exception{if(a!=b)throw new Mismatch();}\n    static String signature(Class<?>[] ts){StringJoiner j=new StringJoiner(\",\");for(Class<?> t:ts)j.add(t.getTypeName());return j.toString();}\n    static void fieldCheck(String cls,String name,String typ,int modifiers)throws Exception{\n        Field x;try{x=type(cls).getDeclaredField(name);}catch(NoSuchFieldException e){throw new Mismatch();}\n        eq(typ,x.getType().getTypeName());eq(modifiers,x.getModifiers());\n    }\n    static void methodCheck(String cls,String name,String ret,String params,int modifiers)throws Exception{\n        for(Method m:type(cls).getDeclaredMethods())if(m.getName().equals(name)&&signature(m.getParameterTypes()).equals(params)){eq(ret,m.getReturnType().getTypeName());eq(modifiers,m.getModifiers());return;}\n        throw new Mismatch();\n    }\n    static void constructorCheck(String cls,String params)throws Exception{\n        for(Constructor<?> k:type(cls).getDeclaredConstructors())if(signature(k.getParameterTypes()).equals(params)){eq(Modifier.PUBLIC,k.getModifiers());return;}\n        throw new Mismatch();\n    }\n    static void exactMembers(String cls,int fields,int methods,int constructors)throws Exception{\n        Class<?> t=type(cls);eq(fields,(int)Arrays.stream(t.getDeclaredFields()).filter(x->!x.isSynthetic()).count());\n        eq(methods,(int)Arrays.stream(t.getDeclaredMethods()).filter(x->!x.isSynthetic()).count());eq(constructors,t.getDeclaredConstructors().length);\n    }\n    static void callsCheck(String cls,String method,String required)throws Exception {\n        JavaCompiler compiler=ToolProvider.getSystemJavaCompiler();\n        try(StandardJavaFileManager fm=compiler.getStandardFileManager(null,null,null)){\n            JavacTask task=(JavacTask)compiler.getTask(null,fm,d->{},List.of(\"-proc:none\"),null,fm.getJavaFileObjects(cls+\".java\"));\n            boolean[] found={false};\n            for(CompilationUnitTree unit:task.parse())new TreeScanner<Void,Void>(){\n                public Void visitMethod(MethodTree node,Void p){\n                    if(node.getName().contentEquals(method))new TreeScanner<Void,Void>(){\n                        public Void visitMethodInvocation(MethodInvocationTree n,Void v){if(n.getMethodSelect().toString().equals(required))found[0]=true;return super.visitMethodInvocation(n,v);}\n                    }.scan(node.getBody(),null);return null;\n                }\n            }.scan(unit,null);\n            eq(true,found[0]);\n        }\n    }\n    static String quoted(String s){return \"\\\"\"+s.replace(\"\\\\\",\"\\\\\\\\\").replace(\"\\\"\",\"\\\\\\\"\").replace(\"\\n\",\"\\\\n\").replace(\"\\r\",\"\\\\r\").replace(\"\\t\",\"\\\\t\")+\"\\\"\";}\n    static void register(){\n        add(\"S001\",\"structural\",\"ServiceBooking superclass\",\"ServiceBooking extends java.lang.Object\",true, () -> { eq(\"java.lang.Object\",type(\"ServiceBooking\").getSuperclass().getName()); });\n        add(\"S002\",\"structural\",\"ServiceBooking visibility\",\"public class\",false, () -> { eq(java.lang.reflect.Modifier.PUBLIC,type(\"ServiceBooking\").getModifiers()); });\n        add(\"S003\",\"structural\",\"ServiceBooking.appliance\",\"private Appliance appliance\",false, () -> { fieldCheck(\"ServiceBooking\",\"appliance\",\"Appliance\",2); });\n        add(\"S004\",\"structural\",\"ServiceBooking.serviceType\",\"private char serviceType\",false, () -> { fieldCheck(\"ServiceBooking\",\"serviceType\",\"char\",2); });\n        add(\"S005\",\"structural\",\"ServiceBooking constructor\",\"public ServiceBooking(Appliance appliance, char serviceType)\",false, () -> { constructorCheck(\"ServiceBooking\",\"Appliance,char\"); });\n        add(\"S006\",\"structural\",\"ServiceBooking.getAppliance signature\",\"public Appliance getAppliance()\",false, () -> { methodCheck(\"ServiceBooking\",\"getAppliance\",\"Appliance\",\"\",1); });\n        add(\"S007\",\"structural\",\"ServiceBooking.identifyLabourCharge signature\",\"public int identifyLabourCharge()\",false, () -> { methodCheck(\"ServiceBooking\",\"identifyLabourCharge\",\"int\",\"\",1); });\n        add(\"S008\",\"structural\",\"ServiceBooking.calculateServiceAmount signature\",\"public double calculateServiceAmount()\",false, () -> { methodCheck(\"ServiceBooking\",\"calculateServiceAmount\",\"double\",\"\",1); });\n        add(\"S009\",\"structural\",\"ServiceBooking exact members\",\"Only the declared fields, methods and constructor\",false, () -> { exactMembers(\"ServiceBooking\",2,3,1); });\n        add(\"S010\",\"structural\",\"Appliance superclass\",\"Appliance extends java.lang.Object\",true, () -> { eq(\"java.lang.Object\",type(\"Appliance\").getSuperclass().getName()); });\n        add(\"S011\",\"structural\",\"Appliance visibility\",\"public class\",false, () -> { eq(java.lang.reflect.Modifier.PUBLIC,type(\"Appliance\").getModifiers()); });\n        add(\"S012\",\"structural\",\"Appliance.serialNumber\",\"private String serialNumber\",false, () -> { fieldCheck(\"Appliance\",\"serialNumber\",\"java.lang.String\",2); });\n        add(\"S013\",\"structural\",\"Appliance.ageMonths\",\"private int ageMonths\",false, () -> { fieldCheck(\"Appliance\",\"ageMonths\",\"int\",2); });\n        add(\"S014\",\"structural\",\"Appliance constructor\",\"public Appliance(String serialNumber, int ageMonths)\",false, () -> { constructorCheck(\"Appliance\",\"java.lang.String,int\"); });\n        add(\"S015\",\"structural\",\"Appliance.getSerialNumber signature\",\"public String getSerialNumber()\",false, () -> { methodCheck(\"Appliance\",\"getSerialNumber\",\"java.lang.String\",\"\",1); });\n        add(\"S016\",\"structural\",\"Appliance.isUnderWarranty signature\",\"public boolean isUnderWarranty()\",false, () -> { methodCheck(\"Appliance\",\"isUnderWarranty\",\"boolean\",\"\",1); });\n        add(\"S017\",\"structural\",\"Appliance exact members\",\"Only the declared fields, methods and constructor\",false, () -> { exactMembers(\"Appliance\",2,2,1); });\n        add(\"S018\",\"structural\",\"RepairBooking superclass\",\"RepairBooking extends ServiceBooking\",true, () -> { eq(\"ServiceBooking\",type(\"RepairBooking\").getSuperclass().getName()); });\n        add(\"S019\",\"structural\",\"RepairBooking visibility\",\"public class\",false, () -> { eq(java.lang.reflect.Modifier.PUBLIC,type(\"RepairBooking\").getModifiers()); });\n        add(\"S020\",\"structural\",\"RepairBooking.partName\",\"private String partName\",false, () -> { fieldCheck(\"RepairBooking\",\"partName\",\"java.lang.String\",2); });\n        add(\"S021\",\"structural\",\"RepairBooking.quantity\",\"private int quantity\",false, () -> { fieldCheck(\"RepairBooking\",\"quantity\",\"int\",2); });\n        add(\"S022\",\"structural\",\"RepairBooking.serviceId\",\"private String serviceId\",false, () -> { fieldCheck(\"RepairBooking\",\"serviceId\",\"java.lang.String\",2); });\n        add(\"S023\",\"structural\",\"RepairBooking.counter\",\"private static int counter\",false, () -> { fieldCheck(\"RepairBooking\",\"counter\",\"int\",10); });\n        add(\"S024\",\"structural\",\"RepairBooking constructor\",\"public RepairBooking(Appliance appliance, char serviceType, String partName, int quantity)\",false, () -> { constructorCheck(\"RepairBooking\",\"Appliance,char,java.lang.String,int\"); });\n        add(\"S025\",\"structural\",\"RepairBooking.getServiceId signature\",\"public String getServiceId()\",false, () -> { methodCheck(\"RepairBooking\",\"getServiceId\",\"java.lang.String\",\"\",1); });\n        add(\"S026\",\"structural\",\"RepairBooking.checkPartAvailability signature\",\"public int checkPartAvailability()\",false, () -> { methodCheck(\"RepairBooking\",\"checkPartAvailability\",\"int\",\"\",1); });\n        add(\"S027\",\"structural\",\"RepairBooking.generateServiceId signature\",\"public String generateServiceId()\",false, () -> { methodCheck(\"RepairBooking\",\"generateServiceId\",\"java.lang.String\",\"\",1); });\n        add(\"S028\",\"structural\",\"RepairBooking.calculateServiceAmount signature\",\"public double calculateServiceAmount()\",false, () -> { methodCheck(\"RepairBooking\",\"calculateServiceAmount\",\"double\",\"\",1); });\n        add(\"S029\",\"structural\",\"RepairBooking exact members\",\"Only the declared fields, methods and constructor\",false, () -> { exactMembers(\"RepairBooking\",4,4,1); });\n        add(\"S030\",\"structural\",\"PartsCatalog superclass\",\"PartsCatalog extends java.lang.Object\",true, () -> { eq(\"java.lang.Object\",type(\"PartsCatalog\").getSuperclass().getName()); });\n        add(\"S031\",\"structural\",\"PartsCatalog visibility\",\"public class\",false, () -> { eq(java.lang.reflect.Modifier.PUBLIC,type(\"PartsCatalog\").getModifiers()); });\n        add(\"S032\",\"structural\",\"PartsCatalog.names\",\"public static String[] names\",false, () -> { fieldCheck(\"PartsCatalog\",\"names\",\"java.lang.String[]\",9); });\n        add(\"S033\",\"structural\",\"PartsCatalog.prices\",\"public static float[] prices\",false, () -> { fieldCheck(\"PartsCatalog\",\"prices\",\"float[]\",9); });\n        add(\"S034\",\"structural\",\"PartsCatalog.stock\",\"public static int[] stock\",false, () -> { fieldCheck(\"PartsCatalog\",\"stock\",\"int[]\",9); });\n        add(\"S035\",\"structural\",\"PartsCatalog constructor\",\"public PartsCatalog()\",false, () -> { constructorCheck(\"PartsCatalog\",\"\"); });\n        add(\"S036\",\"structural\",\"PartsCatalog.findPartIndex signature\",\"public static int findPartIndex(String partName)\",false, () -> { methodCheck(\"PartsCatalog\",\"findPartIndex\",\"int\",\"java.lang.String\",9); });\n        add(\"S037\",\"structural\",\"PartsCatalog exact members\",\"Only the declared fields, methods and constructor\",false, () -> { exactMembers(\"PartsCatalog\",3,1,1); });\n        add(\"F001\",\"functional\",\"isUnderWarranty: -1 months\",\"false\",false, () -> { eq(false,c(o(\"Appliance\",\"A1\",-1),\"isUnderWarranty\")); });\n        add(\"F002\",\"functional\",\"isUnderWarranty: 0 months\",\"true\",false, () -> { eq(true,c(o(\"Appliance\",\"A1\",0),\"isUnderWarranty\")); });\n        add(\"F003\",\"functional\",\"isUnderWarranty: 1 months\",\"true\",false, () -> { eq(true,c(o(\"Appliance\",\"A1\",1),\"isUnderWarranty\")); });\n        add(\"F004\",\"functional\",\"isUnderWarranty: 12 months\",\"true\",true, () -> { eq(true,c(o(\"Appliance\",\"A1\",12),\"isUnderWarranty\")); });\n        add(\"F005\",\"functional\",\"isUnderWarranty: 13 months\",\"false\",false, () -> { eq(false,c(o(\"Appliance\",\"A1\",13),\"isUnderWarranty\")); });\n        add(\"F006\",\"functional\",\"isUnderWarranty: 50 months\",\"false\",false, () -> { eq(false,c(o(\"Appliance\",\"A1\",50),\"isUnderWarranty\")); });\n        add(\"F007\",\"functional\",\"findPartIndex: Filter\",\"0\",false, () -> { eq(0,s(\"PartsCatalog\",\"findPartIndex\",(Object)\"Filter\")); });\n        add(\"F008\",\"functional\",\"findPartIndex: filter\",\"0\",false, () -> { eq(0,s(\"PartsCatalog\",\"findPartIndex\",(Object)\"filter\")); });\n        add(\"F009\",\"functional\",\"findPartIndex: MOTOR\",\"1\",false, () -> { eq(1,s(\"PartsCatalog\",\"findPartIndex\",(Object)\"MOTOR\")); });\n        add(\"F010\",\"functional\",\"findPartIndex: Sensor\",\"2\",false, () -> { eq(2,s(\"PartsCatalog\",\"findPartIndex\",(Object)\"Sensor\")); });\n        add(\"F011\",\"functional\",\"findPartIndex: Cable\",\"-1\",false, () -> { eq(-1,s(\"PartsCatalog\",\"findPartIndex\",(Object)\"Cable\")); });\n        add(\"F012\",\"functional\",\"findPartIndex: None\",\"-1\",false, () -> { eq(-1,s(\"PartsCatalog\",\"findPartIndex\",(Object)null)); });\n        add(\"F013\",\"functional\",\"checkPartAvailability: Filter, 1\",\"0; stock unchanged\",false, () -> { eq(0,c(o(\"RepairBooking\",o(\"Appliance\",\"A1\",1),'R',\"Filter\",1),\"checkPartAvailability\"));eq(new int[]{5,2,4},sf(\"PartsCatalog\",\"stock\")); });\n        add(\"F014\",\"functional\",\"checkPartAvailability: Filter, 3\",\"0; stock unchanged\",false, () -> { eq(0,c(o(\"RepairBooking\",o(\"Appliance\",\"A1\",1),'R',\"Filter\",3),\"checkPartAvailability\"));eq(new int[]{5,2,4},sf(\"PartsCatalog\",\"stock\")); });\n        add(\"F015\",\"functional\",\"checkPartAvailability: Motor, 2\",\"1; stock unchanged\",true, () -> { eq(1,c(o(\"RepairBooking\",o(\"Appliance\",\"A1\",1),'R',\"Motor\",2),\"checkPartAvailability\"));eq(new int[]{5,2,4},sf(\"PartsCatalog\",\"stock\")); });\n        add(\"F016\",\"functional\",\"checkPartAvailability: Motor, 3\",\"-1; stock unchanged\",false, () -> { eq(-1,c(o(\"RepairBooking\",o(\"Appliance\",\"A1\",1),'R',\"Motor\",3),\"checkPartAvailability\"));eq(new int[]{5,2,4},sf(\"PartsCatalog\",\"stock\")); });\n        add(\"F017\",\"functional\",\"checkPartAvailability: Sensor, 0\",\"-1; stock unchanged\",false, () -> { eq(-1,c(o(\"RepairBooking\",o(\"Appliance\",\"A1\",1),'R',\"Sensor\",0),\"checkPartAvailability\"));eq(new int[]{5,2,4},sf(\"PartsCatalog\",\"stock\")); });\n        add(\"F018\",\"functional\",\"checkPartAvailability: Sensor, 4\",\"-1; stock unchanged\",false, () -> { eq(-1,c(o(\"RepairBooking\",o(\"Appliance\",\"A1\",1),'R',\"Sensor\",4),\"checkPartAvailability\"));eq(new int[]{5,2,4},sf(\"PartsCatalog\",\"stock\")); });\n        add(\"F019\",\"functional\",\"checkPartAvailability: Cable, 1\",\"-1; stock unchanged\",false, () -> { eq(-1,c(o(\"RepairBooking\",o(\"Appliance\",\"A1\",1),'R',\"Cable\",1),\"checkPartAvailability\"));eq(new int[]{5,2,4},sf(\"PartsCatalog\",\"stock\")); });\n        add(\"F020\",\"functional\",\"Service: age 12, type R, Filter, 2\",\"amount = 500.0; ID = SV900; stock = [3, 2, 4]\",true, () -> { Object x=o(\"RepairBooking\",o(\"Appliance\",\"A1\",12),'R',\"Filter\",2);eq(500.0,c(x,\"calculateServiceAmount\"));eq(\"SV900\",c(x,\"getServiceId\"));eq(new int[]{3,2,4},sf(\"PartsCatalog\",\"stock\")); });\n        add(\"F021\",\"functional\",\"Service: age 13, type E, Motor, 1\",\"amount = 2700.0; ID = SV900; stock = [5, 1, 4]\",false, () -> { Object x=o(\"RepairBooking\",o(\"Appliance\",\"A1\",13),'E',\"Motor\",1);eq(2700.0,c(x,\"calculateServiceAmount\"));eq(\"SV900\",c(x,\"getServiceId\"));eq(new int[]{5,1,4},sf(\"PartsCatalog\",\"stock\")); });\n        add(\"F022\",\"functional\",\"Service: age 0, type e, Sensor, 3\",\"amount = 1200.0; ID = SV900; stock = [5, 2, 1]\",false, () -> { Object x=o(\"RepairBooking\",o(\"Appliance\",\"A1\",0),'e',\"Sensor\",3);eq(1200.0,c(x,\"calculateServiceAmount\"));eq(\"SV900\",c(x,\"getServiceId\"));eq(new int[]{5,2,1},sf(\"PartsCatalog\",\"stock\")); });\n        add(\"F023\",\"functional\",\"Service: age -1, type R, Filter, 1\",\"amount = 900.0; ID = SV900; stock = [4, 2, 4]\",false, () -> { Object x=o(\"RepairBooking\",o(\"Appliance\",\"A1\",-1),'R',\"Filter\",1);eq(900.0,c(x,\"calculateServiceAmount\"));eq(\"SV900\",c(x,\"getServiceId\"));eq(new int[]{4,2,4},sf(\"PartsCatalog\",\"stock\")); });\n        add(\"F024\",\"functional\",\"Service: age 12, type X, Filter, 1\",\"amount = -1.0; ID = NA; stock = [5, 2, 4]\",false, () -> { Object x=o(\"RepairBooking\",o(\"Appliance\",\"A1\",12),'X',\"Filter\",1);eq(-1.0,c(x,\"calculateServiceAmount\"));eq(\"NA\",c(x,\"getServiceId\"));eq(new int[]{5,2,4},sf(\"PartsCatalog\",\"stock\")); });\n        add(\"F025\",\"functional\",\"Service: age 12, type R, Motor, 3\",\"amount = -1.0; ID = NA; stock = [5, 2, 4]\",false, () -> { Object x=o(\"RepairBooking\",o(\"Appliance\",\"A1\",12),'R',\"Motor\",3);eq(-1.0,c(x,\"calculateServiceAmount\"));eq(\"NA\",c(x,\"getServiceId\"));eq(new int[]{5,2,4},sf(\"PartsCatalog\",\"stock\")); });\n        add(\"F026\",\"functional\",\"Service: age 12, type R, Cable, 1\",\"amount = -1.0; ID = NA; stock = [5, 2, 4]\",false, () -> { Object x=o(\"RepairBooking\",o(\"Appliance\",\"A1\",12),'R',\"Cable\",1);eq(-1.0,c(x,\"calculateServiceAmount\"));eq(\"NA\",c(x,\"getServiceId\"));eq(new int[]{5,2,4},sf(\"PartsCatalog\",\"stock\")); });\n        add(\"F027\",\"functional\",\"Service: age 12, type R, Filter, 0\",\"amount = -1.0; ID = NA; stock = [5, 2, 4]\",false, () -> { Object x=o(\"RepairBooking\",o(\"Appliance\",\"A1\",12),'R',\"Filter\",0);eq(-1.0,c(x,\"calculateServiceAmount\"));eq(\"NA\",c(x,\"getServiceId\"));eq(new int[]{5,2,4},sf(\"PartsCatalog\",\"stock\")); });\n        add(\"F028\",\"functional\",\"Null appliance\",\"amount = -1.0; ID = NA; stock unchanged\",false, () -> { Object x=o(\"RepairBooking\",null,'R',\"Filter\",1);eq(-1.0,c(x,\"calculateServiceAmount\"));eq(\"NA\",c(x,\"getServiceId\"));eq(new int[]{5,2,4},sf(\"PartsCatalog\",\"stock\")); });\n        add(\"F029\",\"functional\",\"Direct ID sequence\",\"SV900 then SV901\",false, () -> { Object x=o(\"RepairBooking\",null,'R',\"Filter\",1);eq(\"SV900\",c(x,\"generateServiceId\"));eq(\"SV901\",c(x,\"generateServiceId\")); });\n        add(\"F030\",\"functional\",\"Repeated services exhaust parts\",\"2000.0 then -1.0; final ID NA; counter 901\",false, () -> { Object x=o(\"RepairBooking\",o(\"Appliance\",\"A1\",12),'R',\"Motor\",2);eq(2000.0,c(x,\"calculateServiceAmount\"));eq(-1.0,c(x,\"calculateServiceAmount\"));eq(\"NA\",c(x,\"getServiceId\"));eq(901,sf(\"RepairBooking\",\"counter\")); });\n        add(\"F031\",\"functional\",\"Appliance aggregation and constructors\",\"same Appliance reference; serial A1\",false, () -> { Object a=o(\"Appliance\",\"A1\",12);same(a,c(o(\"RepairBooking\",a,'R',\"Filter\",1),\"getAppliance\"));eq(\"A1\",c(a,\"getSerialNumber\")); });\n    }\n    public static void main(String[] args)throws Exception {\n        java.io.PrintStream judgeOutput=System.out;\n        System.setOut(new java.io.PrintStream(java.io.OutputStream.nullOutputStream()));\n        System.setErr(new java.io.PrintStream(java.io.OutputStream.nullOutputStream()));\n        register();boolean samples=args.length>0&&args[0].equals(\"samples\");\n        Path report=args.length>1?Paths.get(args[1]):null;\n        if(report!=null)Files.write(report,new byte[0]);\n        URL classes=Tester.class.getProtectionDomain().getCodeSource().getLocation();\n        int passed=0,total=0;\n        for(Case t:tests){\n            if(samples&&!t.sample)continue;total++;\n            ExecutorService executor=Executors.newSingleThreadExecutor(r->{Thread th=new Thread(r);th.setDaemon(true);return th;});\n            Future<String> task=executor.submit(()->{\n                try(URLClassLoader loader=new URLClassLoader(new URL[]{classes},ClassLoader.getPlatformClassLoader())){\n                    loaders.set(loader);t.check.run();return \"passed\";\n                }catch(Missing e){return \"blocked\";}catch(Mismatch e){return \"failed\";}catch(Throwable e){return \"runtime_error\";}\n                finally{loaders.remove();}\n            });\n            String status;\n            try{status=task.get(1500,TimeUnit.MILLISECONDS);}catch(TimeoutException e){status=\"time_limit\";task.cancel(true);}catch(Exception e){status=\"runtime_error\";}\n            executor.shutdownNow();if(status.equals(\"passed\"))passed++;\n            String row=\"{\\\"id\\\":\"+quoted(t.id)+\",\\\"status\\\":\"+quoted(status)+\"}\";\n            if(report!=null)Files.writeString(report,row+\"\\n\",StandardCharsets.UTF_8,StandardOpenOption.APPEND);\n            else judgeOutput.println(t.category+\" | \"+t.name+\" | \"+status+(status.equals(\"passed\")?\"\":\" | Expected: \"+t.expected));\n            if(status.equals(\"time_limit\"))break;\n        }\n        if(report==null)judgeOutput.println(\"Passed \"+passed+\" / \"+total);\n    }\n}\n"
+    }
+  ],
+  "statement": "<section><h2>Problem description</h2><p>FixPoint performs appliance repairs using a shared spare-parts catalogue. Each repair aggregates an existing appliance and inherits labour-rate logic. Complete warranty checks, part lookup and service processing, including IDs and inventory changes.</p></section><section><h2>Class diagram</h2><p>One Java file per class. The supplied Tester.java is the entry point for the custom judge.</p><div class=\"diagram\"><img src=\"/api/diagram?id=08-appliance\" alt=\"Appliance Service Booking class diagram\"></div><p class=\"muted\">Open diagram to zoom. + public \u00b7 \u2212 private \u00b7 hollow triangle: inheritance \u00b7 hollow diamond: aggregation \u00b7 line: association.</p><button class=\"text-button\" data-diagram=\"08-appliance\">Open full class diagram \u2197</button></section><section><h2>Notes and constraints</h2><ul><li>Use exactly the class names, fields, constructors, method signatures and access modifiers shown. Do not add instance/static fields or methods to the solution classes. Local variables are allowed.</li><li>Keep supplied initial array entries unchanged in source. Update mutable arrays only when the method rules require it.</li><li>Follow each method\u2019s specified comparison rules. Do not assume a single global case-sensitivity rule.</li><li>Implement only the TODO methods. Supplied methods and constructors are already complete. Each public class belongs in its own matching .java file.</li><li>Use primitive return types exactly as shown (for example boolean, not Boolean). Do not print answers; Tester invokes methods and inspects state.</li><li>Numeric results are compared with an absolute tolerance of 0.001. Do not add rounding unless explicitly required. Strings, arrays, IDs, counters and structural declarations are checked exactly.</li><li>Independent test cases reset all static data. Multi-step cases preserve it between operations. Inputs outside an explicitly stated assumption are not tested.</li><li>Appliance serial numbers are non-null. A negative age is treated as outside warranty; it does not by itself invalidate a service.</li><li>Every service requires a part. There is no labour-only option, tax, or extra express charge beyond the supplied labour rate.</li></ul></section><section><h2>Implementation details</h2><table><thead><tr><th>File</th><th>Status</th></tr></thead><tbody><tr><td><code>ServiceBooking.java</code></td><td>Fully implemented \u00b7 read-only</td></tr><tr><td><code>Appliance.java</code></td><td>Partially implemented</td></tr><tr><td><code>RepairBooking.java</code></td><td>Partially implemented</td></tr><tr><td><code>PartsCatalog.java</code></td><td>Partially implemented</td></tr><tr><td><code>Tester.java</code></td><td>Supplied custom judge \u00b7 read-only</td></tr></tbody></table></section><section><h2>ServiceBooking class</h2><h3>Attributes and initial values</h3><table><thead><tr><th>Declaration</th><th>Initial value</th></tr></thead><tbody><tr><td><code>private Appliance appliance</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr><tr><td><code>private char serviceType</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr></tbody></table><h3>Constructor: <code>ServiceBooking(Appliance appliance, char serviceType)</code></h3><p class=\"method-status\">Supplied</p><ul><li>Store each argument in its corresponding field.</li></ul><h3><code>Appliance getAppliance()</code></h3><p class=\"method-status \">Supplied</p><ol><li>Return appliance without changing any state.</li></ol><h3><code>int identifyLabourCharge()</code></h3><p class=\"method-status \">Supplied</p><ol><li>Return 400 for regular R or 700 for express E, ignoring case. Return -1 for any other type.</li></ol><h3><code>double calculateServiceAmount()</code></h3><p class=\"method-status \">Supplied</p><ol><li>Base implementation returns -1.0.</li></ol></section><section><h2>Appliance class</h2><h3>Attributes and initial values</h3><table><thead><tr><th>Declaration</th><th>Initial value</th></tr></thead><tbody><tr><td><code>private String serialNumber</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr><tr><td><code>private int ageMonths</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr></tbody></table><h3>Constructor: <code>Appliance(String serialNumber, int ageMonths)</code></h3><p class=\"method-status\">Supplied</p><ul><li>Store each argument in its corresponding field.</li></ul><h3><code>String getSerialNumber()</code></h3><p class=\"method-status \">Supplied</p><ol><li>Return serialNumber without changing any state.</li></ol><h3><code>boolean isUnderWarranty()</code></h3><p class=\"method-status todo\">You implement</p><ol><li>Return true for ageMonths from 0 through 12 inclusive. Return false for all other values.</li></ol></section><section><h2>RepairBooking class</h2><h3>Attributes and initial values</h3><table><thead><tr><th>Declaration</th><th>Initial value</th></tr></thead><tbody><tr><td><code>private String partName</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr><tr><td><code>private int quantity</code></td><td><code>Set by constructor, otherwise Java default</code></td></tr><tr><td><code>private String serviceId</code></td><td><code>&quot;NA&quot;</code></td></tr><tr><td><code>private static int counter</code></td><td><code>900</code></td></tr></tbody></table><h3>Constructor: <code>RepairBooking(Appliance appliance, char serviceType, String partName, int quantity)</code></h3><p class=\"method-status\">Supplied</p><ul><li>Store each argument in its corresponding field.</li></ul><h3><code>String getServiceId()</code></h3><p class=\"method-status \">Supplied</p><ol><li>Return serviceId without changing any state.</li></ol><h3><code>int checkPartAvailability()</code></h3><p class=\"method-status todo\">You implement</p><ol><li>Use PartsCatalog.findPartIndex(partName). Quantity must be from 1 through 3 inclusive.</li><li>Return -1 for unknown part, invalid quantity, or insufficient stock. Otherwise return the part index.</li><li>Do not change stock in this method.</li></ol><h3><code>String generateServiceId()</code></h3><p class=\"method-status todo\">You implement</p><ol><li>Set and return SV followed by the shared counter, then increment it. The first ID is SV900.</li></ol><h3><code>double calculateServiceAmount()</code></h3><p class=\"method-status todo\">You implement</p><ol><li>Invoke checkPartAvailability() and the inherited identifyLabourCharge().</li><li>If either returns -1 or appliance is null, set serviceId to NA and return -1.0 without changing stock or counter.</li><li>Compute partAmount = quantity \u00d7 part price. If the appliance is under warranty, waive labour and charge 50% of partAmount.</li><li>Otherwise charge partAmount plus the full labour charge.</li><li>Deduct quantity from the matching stock entry, generate a service ID, and return the amount.</li><li>Each successful call performs a fresh service and consumes parts. Failure after a previous success resets this object\u2019s serviceId to NA.</li></ol></section><section><h2>PartsCatalog class</h2><h3>Attributes and initial values</h3><table><thead><tr><th>Declaration</th><th>Initial value</th></tr></thead><tbody><tr><td><code>public static String[] names</code></td><td><code>{&quot;Filter&quot;, &quot;Motor&quot;, &quot;Sensor&quot;}</code></td></tr><tr><td><code>public static float[] prices</code></td><td><code>{500.0f, 2000.0f, 800.0f}</code></td></tr><tr><td><code>public static int[] stock</code></td><td><code>{5, 2, 4}</code></td></tr></tbody></table><p>The supplied arrays correspond one-to-one by index. For example, index 0 in each array describes the same catalogue entry.</p><h3>Constructor: <code>PartsCatalog()</code></h3><p class=\"method-status\">Supplied</p><ul><li>Store each argument in its corresponding field.</li></ul><h3><code>int findPartIndex(String partName)</code></h3><p class=\"method-status todo\">You implement</p><ol><li>Return the matching part index ignoring case, or -1 for unknown or null.</li></ol></section><section><h2>Worked examples</h2><div class=\"example\"><h3>Example 1</h3><p><strong>Setup:</strong> Age 12 months, regular service, 2 Filters</p><p><strong>Expected:</strong> Warranty applies: parts = 1000, payable = 500.0, labour waived; stock becomes {3,2,4}; first ID = SV900.</p></div><div class=\"example\"><h3>Example 2</h3><p><strong>Setup:</strong> Age 13 months, express service, 1 Motor</p><p><strong>Expected:</strong> No warranty: parts = 2000, labour = 700, payable = 2700.0; Motor stock becomes 1.</p></div></section><section><h2>How your solution is tested</h2><p>Run Samples executes selected examples and boundaries. Submit executes all structural and functional cases. Failed cases show the expected return value or expected state only. Missing dependencies are marked Blocked; runtime failures and time limits are separate statuses.</p><p>Tester.java is supplied and visible for local study. It is restored from the problem pack on every judged run. To run an exported solution manually: <code>javac *.java</code>, then <code>java Tester all</code>.</p></section>",
+  "tests": [
+    {
+      "id": "S001",
+      "category": "structural",
+      "name": "ServiceBooking superclass",
+      "expected": "ServiceBooking extends java.lang.Object",
+      "sample": true
+    },
+    {
+      "id": "S002",
+      "category": "structural",
+      "name": "ServiceBooking visibility",
+      "expected": "public class",
+      "sample": false
+    },
+    {
+      "id": "S003",
+      "category": "structural",
+      "name": "ServiceBooking.appliance",
+      "expected": "private Appliance appliance",
+      "sample": false
+    },
+    {
+      "id": "S004",
+      "category": "structural",
+      "name": "ServiceBooking.serviceType",
+      "expected": "private char serviceType",
+      "sample": false
+    },
+    {
+      "id": "S005",
+      "category": "structural",
+      "name": "ServiceBooking constructor",
+      "expected": "public ServiceBooking(Appliance appliance, char serviceType)",
+      "sample": false
+    },
+    {
+      "id": "S006",
+      "category": "structural",
+      "name": "ServiceBooking.getAppliance signature",
+      "expected": "public Appliance getAppliance()",
+      "sample": false
+    },
+    {
+      "id": "S007",
+      "category": "structural",
+      "name": "ServiceBooking.identifyLabourCharge signature",
+      "expected": "public int identifyLabourCharge()",
+      "sample": false
+    },
+    {
+      "id": "S008",
+      "category": "structural",
+      "name": "ServiceBooking.calculateServiceAmount signature",
+      "expected": "public double calculateServiceAmount()",
+      "sample": false
+    },
+    {
+      "id": "S009",
+      "category": "structural",
+      "name": "ServiceBooking exact members",
+      "expected": "Only the declared fields, methods and constructor",
+      "sample": false
+    },
+    {
+      "id": "S010",
+      "category": "structural",
+      "name": "Appliance superclass",
+      "expected": "Appliance extends java.lang.Object",
+      "sample": true
+    },
+    {
+      "id": "S011",
+      "category": "structural",
+      "name": "Appliance visibility",
+      "expected": "public class",
+      "sample": false
+    },
+    {
+      "id": "S012",
+      "category": "structural",
+      "name": "Appliance.serialNumber",
+      "expected": "private String serialNumber",
+      "sample": false
+    },
+    {
+      "id": "S013",
+      "category": "structural",
+      "name": "Appliance.ageMonths",
+      "expected": "private int ageMonths",
+      "sample": false
+    },
+    {
+      "id": "S014",
+      "category": "structural",
+      "name": "Appliance constructor",
+      "expected": "public Appliance(String serialNumber, int ageMonths)",
+      "sample": false
+    },
+    {
+      "id": "S015",
+      "category": "structural",
+      "name": "Appliance.getSerialNumber signature",
+      "expected": "public String getSerialNumber()",
+      "sample": false
+    },
+    {
+      "id": "S016",
+      "category": "structural",
+      "name": "Appliance.isUnderWarranty signature",
+      "expected": "public boolean isUnderWarranty()",
+      "sample": false
+    },
+    {
+      "id": "S017",
+      "category": "structural",
+      "name": "Appliance exact members",
+      "expected": "Only the declared fields, methods and constructor",
+      "sample": false
+    },
+    {
+      "id": "S018",
+      "category": "structural",
+      "name": "RepairBooking superclass",
+      "expected": "RepairBooking extends ServiceBooking",
+      "sample": true
+    },
+    {
+      "id": "S019",
+      "category": "structural",
+      "name": "RepairBooking visibility",
+      "expected": "public class",
+      "sample": false
+    },
+    {
+      "id": "S020",
+      "category": "structural",
+      "name": "RepairBooking.partName",
+      "expected": "private String partName",
+      "sample": false
+    },
+    {
+      "id": "S021",
+      "category": "structural",
+      "name": "RepairBooking.quantity",
+      "expected": "private int quantity",
+      "sample": false
+    },
+    {
+      "id": "S022",
+      "category": "structural",
+      "name": "RepairBooking.serviceId",
+      "expected": "private String serviceId",
+      "sample": false
+    },
+    {
+      "id": "S023",
+      "category": "structural",
+      "name": "RepairBooking.counter",
+      "expected": "private static int counter",
+      "sample": false
+    },
+    {
+      "id": "S024",
+      "category": "structural",
+      "name": "RepairBooking constructor",
+      "expected": "public RepairBooking(Appliance appliance, char serviceType, String partName, int quantity)",
+      "sample": false
+    },
+    {
+      "id": "S025",
+      "category": "structural",
+      "name": "RepairBooking.getServiceId signature",
+      "expected": "public String getServiceId()",
+      "sample": false
+    },
+    {
+      "id": "S026",
+      "category": "structural",
+      "name": "RepairBooking.checkPartAvailability signature",
+      "expected": "public int checkPartAvailability()",
+      "sample": false
+    },
+    {
+      "id": "S027",
+      "category": "structural",
+      "name": "RepairBooking.generateServiceId signature",
+      "expected": "public String generateServiceId()",
+      "sample": false
+    },
+    {
+      "id": "S028",
+      "category": "structural",
+      "name": "RepairBooking.calculateServiceAmount signature",
+      "expected": "public double calculateServiceAmount()",
+      "sample": false
+    },
+    {
+      "id": "S029",
+      "category": "structural",
+      "name": "RepairBooking exact members",
+      "expected": "Only the declared fields, methods and constructor",
+      "sample": false
+    },
+    {
+      "id": "S030",
+      "category": "structural",
+      "name": "PartsCatalog superclass",
+      "expected": "PartsCatalog extends java.lang.Object",
+      "sample": true
+    },
+    {
+      "id": "S031",
+      "category": "structural",
+      "name": "PartsCatalog visibility",
+      "expected": "public class",
+      "sample": false
+    },
+    {
+      "id": "S032",
+      "category": "structural",
+      "name": "PartsCatalog.names",
+      "expected": "public static String[] names",
+      "sample": false
+    },
+    {
+      "id": "S033",
+      "category": "structural",
+      "name": "PartsCatalog.prices",
+      "expected": "public static float[] prices",
+      "sample": false
+    },
+    {
+      "id": "S034",
+      "category": "structural",
+      "name": "PartsCatalog.stock",
+      "expected": "public static int[] stock",
+      "sample": false
+    },
+    {
+      "id": "S035",
+      "category": "structural",
+      "name": "PartsCatalog constructor",
+      "expected": "public PartsCatalog()",
+      "sample": false
+    },
+    {
+      "id": "S036",
+      "category": "structural",
+      "name": "PartsCatalog.findPartIndex signature",
+      "expected": "public static int findPartIndex(String partName)",
+      "sample": false
+    },
+    {
+      "id": "S037",
+      "category": "structural",
+      "name": "PartsCatalog exact members",
+      "expected": "Only the declared fields, methods and constructor",
+      "sample": false
+    },
+    {
+      "id": "F001",
+      "category": "functional",
+      "name": "isUnderWarranty: -1 months",
+      "expected": "false",
+      "sample": false
+    },
+    {
+      "id": "F002",
+      "category": "functional",
+      "name": "isUnderWarranty: 0 months",
+      "expected": "true",
+      "sample": false
+    },
+    {
+      "id": "F003",
+      "category": "functional",
+      "name": "isUnderWarranty: 1 months",
+      "expected": "true",
+      "sample": false
+    },
+    {
+      "id": "F004",
+      "category": "functional",
+      "name": "isUnderWarranty: 12 months",
+      "expected": "true",
+      "sample": true
+    },
+    {
+      "id": "F005",
+      "category": "functional",
+      "name": "isUnderWarranty: 13 months",
+      "expected": "false",
+      "sample": false
+    },
+    {
+      "id": "F006",
+      "category": "functional",
+      "name": "isUnderWarranty: 50 months",
+      "expected": "false",
+      "sample": false
+    },
+    {
+      "id": "F007",
+      "category": "functional",
+      "name": "findPartIndex: Filter",
+      "expected": "0",
+      "sample": false
+    },
+    {
+      "id": "F008",
+      "category": "functional",
+      "name": "findPartIndex: filter",
+      "expected": "0",
+      "sample": false
+    },
+    {
+      "id": "F009",
+      "category": "functional",
+      "name": "findPartIndex: MOTOR",
+      "expected": "1",
+      "sample": false
+    },
+    {
+      "id": "F010",
+      "category": "functional",
+      "name": "findPartIndex: Sensor",
+      "expected": "2",
+      "sample": false
+    },
+    {
+      "id": "F011",
+      "category": "functional",
+      "name": "findPartIndex: Cable",
+      "expected": "-1",
+      "sample": false
+    },
+    {
+      "id": "F012",
+      "category": "functional",
+      "name": "findPartIndex: None",
+      "expected": "-1",
+      "sample": false
+    },
+    {
+      "id": "F013",
+      "category": "functional",
+      "name": "checkPartAvailability: Filter, 1",
+      "expected": "0; stock unchanged",
+      "sample": false
+    },
+    {
+      "id": "F014",
+      "category": "functional",
+      "name": "checkPartAvailability: Filter, 3",
+      "expected": "0; stock unchanged",
+      "sample": false
+    },
+    {
+      "id": "F015",
+      "category": "functional",
+      "name": "checkPartAvailability: Motor, 2",
+      "expected": "1; stock unchanged",
+      "sample": true
+    },
+    {
+      "id": "F016",
+      "category": "functional",
+      "name": "checkPartAvailability: Motor, 3",
+      "expected": "-1; stock unchanged",
+      "sample": false
+    },
+    {
+      "id": "F017",
+      "category": "functional",
+      "name": "checkPartAvailability: Sensor, 0",
+      "expected": "-1; stock unchanged",
+      "sample": false
+    },
+    {
+      "id": "F018",
+      "category": "functional",
+      "name": "checkPartAvailability: Sensor, 4",
+      "expected": "-1; stock unchanged",
+      "sample": false
+    },
+    {
+      "id": "F019",
+      "category": "functional",
+      "name": "checkPartAvailability: Cable, 1",
+      "expected": "-1; stock unchanged",
+      "sample": false
+    },
+    {
+      "id": "F020",
+      "category": "functional",
+      "name": "Service: age 12, type R, Filter, 2",
+      "expected": "amount = 500.0; ID = SV900; stock = [3, 2, 4]",
+      "sample": true
+    },
+    {
+      "id": "F021",
+      "category": "functional",
+      "name": "Service: age 13, type E, Motor, 1",
+      "expected": "amount = 2700.0; ID = SV900; stock = [5, 1, 4]",
+      "sample": false
+    },
+    {
+      "id": "F022",
+      "category": "functional",
+      "name": "Service: age 0, type e, Sensor, 3",
+      "expected": "amount = 1200.0; ID = SV900; stock = [5, 2, 1]",
+      "sample": false
+    },
+    {
+      "id": "F023",
+      "category": "functional",
+      "name": "Service: age -1, type R, Filter, 1",
+      "expected": "amount = 900.0; ID = SV900; stock = [4, 2, 4]",
+      "sample": false
+    },
+    {
+      "id": "F024",
+      "category": "functional",
+      "name": "Service: age 12, type X, Filter, 1",
+      "expected": "amount = -1.0; ID = NA; stock = [5, 2, 4]",
+      "sample": false
+    },
+    {
+      "id": "F025",
+      "category": "functional",
+      "name": "Service: age 12, type R, Motor, 3",
+      "expected": "amount = -1.0; ID = NA; stock = [5, 2, 4]",
+      "sample": false
+    },
+    {
+      "id": "F026",
+      "category": "functional",
+      "name": "Service: age 12, type R, Cable, 1",
+      "expected": "amount = -1.0; ID = NA; stock = [5, 2, 4]",
+      "sample": false
+    },
+    {
+      "id": "F027",
+      "category": "functional",
+      "name": "Service: age 12, type R, Filter, 0",
+      "expected": "amount = -1.0; ID = NA; stock = [5, 2, 4]",
+      "sample": false
+    },
+    {
+      "id": "F028",
+      "category": "functional",
+      "name": "Null appliance",
+      "expected": "amount = -1.0; ID = NA; stock unchanged",
+      "sample": false
+    },
+    {
+      "id": "F029",
+      "category": "functional",
+      "name": "Direct ID sequence",
+      "expected": "SV900 then SV901",
+      "sample": false
+    },
+    {
+      "id": "F030",
+      "category": "functional",
+      "name": "Repeated services exhaust parts",
+      "expected": "2000.0 then -1.0; final ID NA; counter 901",
+      "sample": false
+    },
+    {
+      "id": "F031",
+      "category": "functional",
+      "name": "Appliance aggregation and constructors",
+      "expected": "same Appliance reference; serial A1",
+      "sample": false
+    }
+  ],
+  "methodCount": 5
+}
