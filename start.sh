@@ -6,5 +6,5 @@ if ! command -v javac >/dev/null 2>&1; then
   exit 1
 fi
 mkdir -p build
-javac -encoding UTF-8 -d build src/PracticeServer.java
+javac -encoding UTF-8 -sourcepath src -d build src/PracticeServer.java
 java -cp build PracticeServer "$@"

@@ -1,5 +1,7 @@
 # Start practicing Java and SQL
 
+If your group already has a hosted Practice Lab link, open it and choose **Continue with GitHub**. Both tracks are available after sign-in. The steps below are for running your own copy. To create a shared site, follow the [hosting guide](deploy/README.md).
+
 You need a browser, a copy of this project, and the Java Development Kit (JDK) 17 or newer. The download includes the SQL engine, questions, and tests. Each friend can use the same steps on their own computer. You can skip accounts, passwords, and `.env` files.
 
 ### 1. Download the practice lab
@@ -456,7 +458,7 @@ This rebuilds `dist/OOP-Practice-Lab.zip`, including `README.md`, `setup.md`, la
 The launchers already perform these steps. For debugging, create `build/` if needed and run from the project root:
 
 ```text
-javac -encoding UTF-8 -d build src/PracticeServer.java
+javac -encoding UTF-8 -sourcepath src -d build src/PracticeServer.java
 java -cp build PracticeServer
 ```
 
@@ -508,7 +510,7 @@ python -m http.server 8000 --bind 127.0.0.1 --directory web/sql
 
 For a future SQL-only deployment on Render, push the updated files to GitHub and create a **Static Site** connected to that branch. Leave the root directory at the repository root, use `test -f web/sql/sets.json` as the build command and `web/sql` as the publish directory. The bundled assets are ready to serve. Each visitor keeps their own attempts in their browser. Render offers free static hosting subject to its published usage allowances. [Render static site documentation](https://render.com/docs/static-sites)
 
-The Java judge executes submitted programs in local JVM processes. A public deployment of the Java track needs an isolated execution service. The static deployment above serves the SQL track.
+The static deployment serves SQL. To host Java and SQL together with GitHub accounts, use the [single-VM deployment](deploy/README.md).
 
 ### Verify the SQL content during development
 

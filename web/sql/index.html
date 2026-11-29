@@ -15,7 +15,8 @@
     <div class="sidebar-bottom"><span class="live-dot"></span> SQLite · Browser judge</div>
   </aside>
   <main>
-    <header class="topbar"><div class="breadcrumb" id="breadcrumb">Workspace <span>/</span> SQL library</div><a class="button secondary" href="/" id="java-link">Java OOP practice</a></header>
+    <header class="topbar"><div class="breadcrumb" id="breadcrumb">Workspace <span>/</span> SQL library</div><a class="button secondary" href="/" id="java-link">Java OOP practice</a><form id="account-form" action="/auth/logout" method="post" hidden><span id="sql-account"></span> <button class="button secondary">Sign out</button></form></header>
+    <p id="sync-error" role="alert" hidden></p>
     <div id="content" class="loading">Loading SQL sets…</div>
   </main>
 </body>

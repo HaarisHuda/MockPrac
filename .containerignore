@@ -1,0 +1,7 @@
+**
+!src
+!src/*.java
+!problems
+!problems/**
+!deploy
+!deploy/Judge.Containerfile

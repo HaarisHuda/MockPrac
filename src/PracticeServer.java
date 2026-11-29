@@ -16,6 +16,7 @@ public class PracticeServer {
     static final Semaphore JUDGE=new Semaphore(1);
     static final String TOKEN=UUID.randomUUID().toString();
     static final Map<String,Map<String,Object>> PROBLEMS=new LinkedHashMap<>();
+    static GitHubLogin login;
     static int port=8765;
     @SuppressWarnings("unchecked") static Map<String,Object> obj(Object x){return (Map<String,Object>)x;}
     @SuppressWarnings("unchecked") static List<Object> arr(Object x){return (List<Object>)x;}
@@ -29,7 +30,14 @@ public class PracticeServer {
         try{Files.writeString(temp,Json.stringify(value));try{Files.move(temp,p,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);}catch(AtomicMoveNotSupportedException ex){Files.move(temp,p,StandardCopyOption.REPLACE_EXISTING);}}finally{Files.deleteIfExists(temp);}
     }
     static List<Object> profiles()throws IOException{return arr(readJson(DATA.resolve("profiles.json")));}
-    static void checkProfile(String id)throws IOException{require(profiles().stream().anyMatch(p->str(obj(p).get("id")).equals(id)),404,"Profile not found.");}
+    static void checkProfile(String id)throws IOException{
+        if(login!=null){require(id!=null&&id.matches("gh-[1-9][0-9]{0,18}"),403,"Invalid account.");return;}
+        require(profiles().stream().anyMatch(p->str(obj(p).get("id")).equals(id)),404,"Profile not found.");
+    }
+    static String owner(GitHubLogin.Session session,String requested){
+        if(session==null)return requested;
+        require(session.id().equals(requested),403,"This profile belongs to another account.");return session.id();
+    }
     static Map<String,Object> problem(String id){Map<String,Object> p=PROBLEMS.get(id);require(p!=null,404,"Problem not found.");return p;}
     static Map<String,Object> editableDefaults(Map<String,Object> p){Map<String,Object> files=new LinkedHashMap<>();for(Object f:arr(p.get("files")))if(Boolean.TRUE.equals(obj(f).get("editable")))files.put(str(obj(f).get("name")),obj(f).get("content"));return files;}
     static Map<String,Object> validateFiles(Map<String,Object> p,Object input){
@@ -56,18 +64,30 @@ public class PracticeServer {
     static void json(HttpExchange ex,int code,Object data)throws IOException{send(ex,code,"application/json; charset=utf-8",Json.stringify(data).getBytes(StandardCharsets.UTF_8));}
     static void route(HttpExchange ex)throws IOException{
         try{
-            String host=ex.getRequestHeaders().getFirst("Host");require(("localhost:"+port).equals(host)||("127.0.0.1:"+port).equals(host),403,"Use the local app address.");
+            String host=ex.getRequestHeaders().getFirst("Host");
+            require(login==null?(("localhost:"+port).equals(host)||("127.0.0.1:"+port).equals(host)):login.authority.equalsIgnoreCase(host),403,"Use the configured app address.");
             String method=ex.getRequestMethod(),path=ex.getRequestURI().getPath();Map<String,String> q=query(ex);
+            GitHubLogin.Session session=null;
+            if(login!=null){
+                if(login.handle(ex,path,method,q))return;
+                session=login.session(ex);
+                if(session==null){
+                    if(path.startsWith("/api/")||!method.equals("GET"))throw new Bad(401,"Sign in with GitHub.");
+                    GitHubLogin.redirect(ex,"/login");return;
+                }
+            }
             if(!method.equals("GET")){
                 String origin=ex.getRequestHeaders().getFirst("Origin");
-                require(origin==null||origin.equals("http://localhost:"+port)||origin.equals("http://127.0.0.1:"+port),403,"Cross-origin requests are not allowed.");
-                require(TOKEN.equals(ex.getRequestHeaders().getFirst("X-Practice-Token")),403,"Reload the app before saving or running.");
+                require(login==null?(origin==null||origin.equals("http://localhost:"+port)||origin.equals("http://127.0.0.1:"+port)):login.origin.equals(origin),403,"Cross-origin requests are not allowed.");
+                require((session==null?TOKEN:session.csrf()).equals(ex.getRequestHeaders().getFirst("X-Practice-Token")),403,"Reload the app before saving or running.");
             }
-            if(path.equals("/api/session")&&method.equals("GET")){json(ex,200,map("token",TOKEN,"java",System.getProperty("java.version")));return;}
+            if(path.equals("/api/session")&&method.equals("GET")){json(ex,200,map("token",session==null?TOKEN:session.csrf(),"java",System.getProperty("java.version"),"account",session==null?null:session.profile()));return;}
+            if(path.equals("/api/sql")&&session!=null){login.sql(ex,session,method,q);return;}
             if(path.equals("/api/problems")&&method.equals("GET")){json(ex,200,readJson(ROOT.resolve("problems/index.json")));return;}
             if(path.equals("/api/problem")&&method.equals("GET")){json(ex,200,problem(q.get("id")));return;}
             if(path.equals("/api/diagram")&&method.equals("GET")){String id=str(problem(q.get("id")).get("id"));send(ex,200,"image/svg+xml",Files.readAllBytes(ROOT.resolve("problems").resolve(id).resolve("diagram.svg")));return;}
             if(path.equals("/api/profiles")){
+                if(session!=null){require(method.equals("GET"),405,"Your profile comes from GitHub.");json(ex,200,List.of(session.profile()));return;}
                 synchronized(STORE_LOCK){
                     if(method.equals("GET")){json(ex,200,profiles());return;}
                     if(method.equals("POST")){String name=str(body(ex).get("name")).trim();require(!name.isEmpty()&&name.length()<=40,400,"Profile names need 1–40 characters.");List<Object> ps=profiles();require(ps.size()<50,400,"At most 50 local profiles are supported.");Map<String,Object> p=map("id",UUID.randomUUID().toString(),"name",name);ps.add(p);save(DATA.resolve("profiles.json"),ps);json(ex,200,p);return;}
@@ -75,19 +95,19 @@ public class PracticeServer {
             }
             if(path.equals("/api/state")){
                 synchronized(STORE_LOCK){
-                    if(method.equals("GET")){json(ex,200,state(q.get("profile"),q.get("id")));return;}
-                    if(method.equals("PUT")){Map<String,Object> b=body(ex);String profile=str(b.get("profile")),id=str(b.get("problem"));Map<String,Object> st=state(profile,id);st.put("files",validateFiles(problem(id),b.get("files")));save(statePath(profile,id),st);json(ex,200,map("saved",true));return;}
+                    if(method.equals("GET")){json(ex,200,state(owner(session,q.get("profile")),q.get("id")));return;}
+                    if(method.equals("PUT")){Map<String,Object> b=body(ex);String profile=owner(session,str(b.get("profile"))),id=str(b.get("problem"));Map<String,Object> st=state(profile,id);st.put("files",validateFiles(problem(id),b.get("files")));save(statePath(profile,id),st);json(ex,200,map("saved",true));return;}
                 }
             }
             if(path.equals("/api/progress")&&method.equals("GET")){
-                synchronized(STORE_LOCK){String profile=q.get("profile");checkProfile(profile);Map<String,Object> progress=new LinkedHashMap<>();for(String id:PROBLEMS.keySet()){Path p=statePath(profile,id);if(Files.exists(p)){Map<String,Object> st=obj(readJson(p));progress.put(id,map("solved",st.get("solved"),"attempts",arr(st.get("history")).size(),"draft",!obj(st.get("files")).equals(editableDefaults(problem(id)))));}}json(ex,200,progress);return;}
+                synchronized(STORE_LOCK){String profile=owner(session,q.get("profile"));checkProfile(profile);Map<String,Object> progress=new LinkedHashMap<>();for(String id:PROBLEMS.keySet()){Path p=statePath(profile,id);if(Files.exists(p)){Map<String,Object> st=obj(readJson(p));progress.put(id,map("solved",st.get("solved"),"attempts",arr(st.get("history")).size(),"draft",!obj(st.get("files")).equals(editableDefaults(problem(id)))));}}json(ex,200,progress);return;}
             }
             if(path.equals("/api/run")&&method.equals("POST")){
-                Map<String,Object> b=body(ex);String profile=str(b.get("profile")),id=str(b.get("problem")),mode=str(b.get("mode"));
+                Map<String,Object> b=body(ex);String profile=owner(session,str(b.get("profile"))),id=str(b.get("problem")),mode=str(b.get("mode"));
                 synchronized(STORE_LOCK){checkProfile(profile);}Map<String,Object> p=problem(id),files=validateFiles(p,b.get("files"));require(mode.equals("all")||mode.equals("samples"),400,"Choose samples or all tests.");
                 require(JUDGE.tryAcquire(),409,"Another submission is running. Try again when it finishes.");
                 try{
-                    Map<String,Object> result=judge(p,files,mode);
+                    Map<String,Object> result=login==null?judge(p,files,mode):HostedJudge.run(p,files,mode);
                     synchronized(STORE_LOCK){Map<String,Object> st=state(profile,id);List<Object> history=arr(st.get("history"));Map<String,Object> attempt=new LinkedHashMap<>(result);attempt.put("files",files);history.add(0,attempt);while(history.size()>30)history.remove(history.size()-1);st.put("history",history);if(mode.equals("all")&&result.get("status").equals("passed"))st.put("solved",true);save(statePath(profile,id),st);}
                     json(ex,200,result);return;
                 }finally{JUDGE.release();}
@@ -108,13 +128,19 @@ public class PracticeServer {
                 case "js" -> "text/javascript"; case "css" -> "text/css"; case "json" -> "application/json";
                 case "txt" -> "text/plain"; default -> "text/html";
             };
-            send(ex,200,type+"; charset=utf-8",Files.readAllBytes(ROOT.resolve("web").resolve(file)));
+            byte[] bytes=Files.readAllBytes(ROOT.resolve("web").resolve(file));
+            if(session!=null&&file.equals("sql/index.html"))
+                bytes=new String(bytes,StandardCharsets.UTF_8).replace("<body>","<body data-hosted=\"true\">").getBytes(StandardCharsets.UTF_8);
+            send(ex,200,type+"; charset=utf-8",bytes);
         }catch(Bad e){json(ex,e.status,map("error",e.getMessage()));}
         catch(Exception e){System.err.println("Request failed: "+e.getClass().getSimpleName());json(ex,500,map("error","The local server could not complete this request. Your saved work is retained."));}
     }
     static String executable(String name){String suffix=System.getProperty("os.name").toLowerCase().contains("win")?".exe":"";return Paths.get(System.getProperty("java.home"),"bin",name+suffix).toString();}
     static int process(List<String> command,Path work,Path log,int seconds)throws Exception{
-        Process p=new ProcessBuilder(command).directory(work.toFile()).redirectErrorStream(true).redirectOutput(log.toFile()).start();
+        return process(new ProcessBuilder(command).directory(work.toFile()).redirectErrorStream(true),log,seconds);
+    }
+    static int process(ProcessBuilder builder,Path log,int seconds)throws Exception{
+        Process p=builder.redirectOutput(log.toFile()).start();
         long end=System.nanoTime()+TimeUnit.SECONDS.toNanos(seconds);
         try{
             while(!p.waitFor(80,TimeUnit.MILLISECONDS)){
@@ -153,12 +179,16 @@ public class PracticeServer {
             if(work.normalize().startsWith(jobs.normalize()))try(var paths=Files.walk(work)){for(Path p:paths.sorted(Comparator.reverseOrder()).toList())try{Files.deleteIfExists(p);}catch(IOException ignored){}}
         }
     }
+    static void loadProblems()throws IOException{
+        for(Object p:arr(readJson(ROOT.resolve("problems/index.json")))){String id=str(obj(p).get("id"));PROBLEMS.put(id,obj(readJson(ROOT.resolve("problems").resolve(id).resolve("problem.json"))));}
+    }
     public static void main(String[] args)throws Exception{
         if(args.length>0)port=Integer.parseInt(args[0]);Files.createDirectories(DATA);
-        if(!Files.exists(DATA.resolve("profiles.json")))save(DATA.resolve("profiles.json"),new ArrayList<>(List.of(map("id","default","name","My practice"))));
-        for(Object p:arr(readJson(ROOT.resolve("problems/index.json")))){String id=str(obj(p).get("id"));PROBLEMS.put(id,obj(readJson(ROOT.resolve("problems").resolve(id).resolve("problem.json"))));}
+        if("hosted".equals(System.getProperty("practice.mode")))login=GitHubLogin.fromEnvironment();
+        if(login==null&&!Files.exists(DATA.resolve("profiles.json")))save(DATA.resolve("profiles.json"),new ArrayList<>(List.of(map("id","default","name","My practice"))));
+        loadProblems();
         HttpServer server=HttpServer.create(new InetSocketAddress("127.0.0.1",port),0);server.createContext("/",PracticeServer::route);server.setExecutor(Executors.newFixedThreadPool(8));server.start();
-        System.out.println("\nOOP Practice Lab is ready: http://localhost:"+port+"\nJava "+System.getProperty("java.version")+" | 8 problems | Ctrl+C to stop\n");
+        System.out.println("\nOOP Practice Lab is ready: "+(login==null?"http://localhost:"+port:login.origin)+"\nJava "+System.getProperty("java.version")+" | 8 problems | Ctrl+C to stop\n");
     }
     /** Small strict JSON codec for local data. No serialization of exceptions or student output. */
     static class Json {

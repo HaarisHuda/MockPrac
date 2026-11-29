@@ -3,3 +3,5 @@ data/
 tmp/
 dist/
 __pycache__/
+.env
+mockprac.env

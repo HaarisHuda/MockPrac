@@ -6,6 +6,8 @@ Choose **SQL practice** in the app to open Training Academy, Marina Reservations
 
 New here? [Start practicing in three steps](setup.md).
 
+For a shared website, [host both tracks on one Oracle Cloud VM](deploy/README.md). Learners sign in with GitHub. Their Java drafts, submissions and SQL attempts are saved under their account.
+
 ## Start on Windows
 
 1. Install a **JDK 17 or newer**. A JRE alone is insufficient. Both `java -version` and `javac -version` should work in a terminal.
@@ -78,7 +80,7 @@ The tester is visible for learning and is included in exports. These are practic
 - Excessive captured process output stops execution; regular student stdout/stderr is suppressed by Tester as well.
 - Requests and source files have size limits.
 
-These controls handle ordinary practice mistakes. **This is trusted local execution, not a security sandbox.** Student Java has the operating-system privileges of the user running the app. Do not expose this server publicly or use it to execute untrusted code. Public hosting is outside this project's scope.
+The desktop launchers run Java with your operating-system permissions and bind the app to localhost. Hosted mode requires GitHub sign-in and runs each Java submission in a rootless Podman container.
 
 ## Running an exported problem without the UI
 

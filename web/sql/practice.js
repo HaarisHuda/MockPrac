@@ -2,15 +2,44 @@
 const $ = id => document.getElementById(id);
 const content = $('content');
 $('java-link').hidden = !/^\/sql\/(index\.html)?$/.test(location.pathname);
-const profile = localStorage.getItem('practice-profile') || 'default';
+const hosted = document.body.dataset.hosted === 'true';
+let profile = hosted ? null : localStorage.getItem('practice-profile') || 'default';
+let csrf, accountData={}, writing=false, syncTimer, syncError='';
+const pending=new Map();
 const esc = v => String(v).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const duration = 2 * 60 * 60 * 1000;
 let papers, paper, index, mode, attempt, storageKey, worker, timeout;
 let tab = 'statement';
 
-function key(p,m) { return 'sql-practice-v1/'+profile+'/'+p.id+'/'+m; }
-function read(k) { return JSON.parse(localStorage.getItem(k)||'null'); }
-function save() { localStorage.setItem(storageKey,JSON.stringify(attempt)); }
+function key(p,m) { return hosted?p.id+'-'+m:'sql-practice-v1/'+profile+'/'+p.id+'/'+m; }
+function read(k) { return hosted?accountData[k]?.attempt:JSON.parse(localStorage.getItem(k)||'null'); }
+function save() {
+  if(!hosted){localStorage.setItem(storageKey,JSON.stringify(attempt));return;}
+  const record=accountData[storageKey]??={version:0};
+  record.attempt=attempt;pending.set(storageKey,JSON.stringify(attempt));
+  clearTimeout(syncTimer);syncTimer=setTimeout(flush,250);saveStatus();
+}
+function saveStatus(){
+  const el=$('sql-save');
+  if(el)el.textContent=syncError || (writing||pending.size?'Saving…':'Saved to your account');
+  if(hosted){$('sync-error').textContent=syncError;$('sync-error').hidden=!syncError;}
+}
+async function flush(){
+  if(writing||syncError)return;
+  writing=true;
+  try{
+    while(pending.size){
+      const [slot,snapshot]=pending.entries().next().value;
+      const r=await fetch('/api/sql?slot='+encodeURIComponent(slot),{method:'PUT',
+        headers:{'Content-Type':'application/json','X-Practice-Token':csrf},
+        body:JSON.stringify({version:accountData[slot].version,attempt:JSON.parse(snapshot)})});
+      if(!r.ok)throw Error(r.status===409?'Another tab saved this attempt. Copy your query and reload.':'Save failed. Copy your query and reload to reconnect.');
+      accountData[slot].version=(await r.json()).version;
+      if(pending.get(slot)===snapshot)pending.delete(slot);
+    }
+  }catch(e){syncError=e.message;}finally{writing=false;saveStatus();}
+}
+window.addEventListener('beforeunload',e=>{if(hosted&&(writing||pending.size)){e.preventDefault();e.returnValue='';}});
 function fresh() { return {answers:{},results:{},deadline:mode==='set'?Date.now()+duration:null,ended:false}; }
 function stopWorker() { clearTimeout(timeout); if(worker) worker.terminate(); worker=null; }
 function table(columns,rows) {
@@ -58,9 +87,10 @@ function library() {
     <div class="progress-card"><strong>${done}<span> / 24</span></strong><span>questions solved</span></div></div><div class="problem-cards">${cards}</div>`;
 }
 function open(p,m,i) {
-  stopWorker(); paper=p;mode=m;index=i;tab='statement';storageKey=key(p,m);attempt=read(storageKey)||fresh();
-  if(mode==='set' && Date.now()>=attempt.deadline) attempt.ended=true;
-  save(); render();
+  stopWorker(); paper=p;mode=m;index=i;tab='statement';storageKey=key(p,m);const saved=read(storageKey);attempt=saved||fresh();
+  if(mode==='set' && !attempt.ended && Date.now()>=attempt.deadline){attempt.ended=true;save();}
+  else if(!saved)save();
+  render();
 }
 function schema() {
   return paper.tables.map((name,i)=>`<section><h2>${esc(name)}</h2>${table(['Column','Type and constraints','Description'],paper.structure[i])}<p><code>${esc(paper.keys[i].join(' · '))}</code></p></section>`).join('');
@@ -95,13 +125,13 @@ function render() {
   content.innerHTML=`<div class="workspace-heading"><div>${button('library','← All SQL sets','text-button')}<h1>${esc(paper.title)}</h1><p id="attempt-summary" class="sql-meta">${barText()}</p></div><div class="workspace-actions">${mode==='set'?(locked?button('again','Start a new attempt'):'<span class="sql-timer" id="timer"></span>'+button('finish','Finish set')):''}</div></div>
     <nav aria-label="Questions" class="sql-question-nav">${paper.questions.map((_,i)=>`<a class="chip" href="#${mode}/${paper.id}/${i}" ${i===index?'aria-current="page"':''}>Q${i+1}${solved(attempt,i)?' ✓':''}</a>`).join('')}</nav>
     <div class="work-grid"><section class="statement-panel"><div class="panel-tabs">${button('statement','Problem statement','panel-tab')}${button('schema','Table schema','panel-tab')}<span>${q.marks} marks</span></div><article id="statement" class="statement"></article></section>
-    <div class="splitter" id="splitter" role="separator" aria-label="Resize statement and editor" aria-orientation="vertical" tabindex="0"></div><section class="coding-panel"><div class="editor-heading"><div><span class="java-badge">SQL</span> SQLite</div></div><div class="file-tabs"><span class="file-tab active">query.sql</span></div><div class="file-info"><span>${locked?'Read-only review':'Query editor'}</span><span>Draft saved locally</span></div>
+    <div class="splitter" id="splitter" role="separator" aria-label="Resize statement and editor" aria-orientation="vertical" tabindex="0"></div><section class="coding-panel"><div class="editor-heading"><div><span class="java-badge">SQL</span> SQLite</div></div><div class="file-tabs"><span class="file-tab active">query.sql</span></div><div class="file-info"><span>${locked?'Read-only review':'Query editor'}</span><span id="sql-save">Draft saved locally</span></div>
     <div class="code-editor"><div id="line-numbers" class="line-numbers" aria-hidden="true"></div><div class="code-surface"><pre id="highlight" class="code-highlight" aria-hidden="true"></pre><textarea id="query" aria-label="SQL query" wrap="off" spellcheck="false" autocapitalize="off" ${locked?'readonly':''}></textarea></div></div>
     <div class="editor-footer"><span id="cursor"></span><span>UTF-8 · 4 spaces</span></div>
     ${locked?'':`<div class="run-bar"><span>Full submissions earn marks</span>${button('samples','▷ Run Samples')}${button('submit','Submit solution →','button primary')}</div>`}</section></div>
     <section class="results-panel"><div class="results-heading"><h2>Test results</h2><span class="muted">${paper.fixtures.length} samples · ${q.hiddenCount} hidden tests</span></div><div id="feedback" role="status">${feedback(q,latest())}</div></section>`;
   $('query').value=attempt.answers[index]||'';
-  showTab();paintEditor();tick();
+  showTab();paintEditor();tick();if(hosted)saveStatus();
 }
 function paintEditor() {
   const editor=$('query'), lines=editor.value.split('\n');
@@ -213,5 +243,17 @@ window.addEventListener('storage',e=>{
   if(e.key===storageKey){stopWorker();attempt=read(storageKey)||fresh();render();}
 });
 setInterval(tick,250);
-fetch('sets.json').then(r=>{if(!r.ok)throw Error();return r.json();}).then(data=>{papers=data;route();})
-  .catch(()=>{content.textContent='Could not load the SQL sets. Reload the page to try again.';});
+async function load(){
+  if(hosted){
+    const session=await fetch('/api/session');
+    if(session.status===401){location.replace('/login');return;}
+    if(!session.ok)throw Error();
+    const info=await session.json();csrf=info.token;profile=info.account.id;
+    $('sql-account').textContent=info.account.name;$('account-form').hidden=false;
+    const saved=await fetch('/api/sql');if(!saved.ok)throw Error();accountData=await saved.json();
+    // Ignore responses from another sign-in if the cookie changed during loading.
+    const check=await fetch('/api/session');if(!check.ok||(await check.json()).token!==csrf){location.reload();return;}
+  }
+  const response=await fetch('sets.json');if(!response.ok)throw Error();papers=await response.json();route();
+}
+load().catch(()=>{content.textContent='Could not load the SQL sets. Reload the page to try again.';});
