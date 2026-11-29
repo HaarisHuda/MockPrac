@@ -1,6 +1,35 @@
-# OOP Practice Lab: setup and usage guide
+# Start practicing Java and SQL
 
-This guide takes you from a fresh computer to your first Java submission. It also covers independent copies for friends, saved progress, terminal-only practice, and troubleshooting.
+You need a browser, a copy of this project, and the Java Development Kit (JDK) 17 or newer. The download includes the SQL engine, questions, and tests. Each friend can use the same steps on their own computer. You can skip accounts, passwords, and `.env` files.
+
+### 1. Download the practice lab
+
+On the [MockPrac GitHub page](https://github.com/HaarisHuda/MockPrac), click **Code → Download ZIP**. Extract the ZIP, then open the folder containing `start.bat` and `start.sh`. If you already cloned the project, use that folder.
+
+### 2. Start the app
+
+If you already have JDK 17 or newer, go straight to the launcher. Otherwise, install [Temurin JDK 17](https://adoptium.net/temurin/releases/?version=17) for your operating system. On Windows, enable **Add to PATH** if the installer offers it.
+
+- **Windows** — Double-click **`start.bat`** in the extracted folder.
+- **macOS or Linux** — Open a terminal in the extracted folder and run `sh start.sh`.
+
+When the window says **OOP Practice Lab is ready**, open [the practice lab](http://localhost:8765) in your browser. Keep the launcher window open while you practice.
+
+### 3. Try one question
+
+- **Java** — Open **Workspace Rental**, choose a Java file with a TODO, and edit it. **Run Samples** gives quick feedback. **Submit solution** runs the full structural and functional tests through `Tester.java`.
+- **SQL** — Choose **SQL practice → Training academy → Practice individual questions**, then open **Matching registrations**. Expand a sample to see its input tables and expected output. Type a query and select **Run Samples**. When you're ready, **Submit solution** runs the hidden tests too. Choose **Start two-hour set** when you want to attempt a whole paper.
+
+Drafts save automatically. To resume, start the app again and use the same browser, address, and profile. Press **Ctrl+C** in the launcher window when you're finished.
+
+**If the app won't open**
+
+- **“JDK required” or “javac not found”** — Install the JDK from step 2, close the launcher window, and start it again.
+- **“Address already in use”** — The lab might already be running. Try [opening it](http://localhost:8765) first.
+- **A blank page after opening an HTML file** — Start the launcher and use the address it prints.
+
+<details>
+<summary>More help with installation, backups, using an IDE, and development</summary>
 
 ## Contents
 
@@ -18,6 +47,7 @@ This guide takes you from a fresh computer to your first Java submission. It als
 12. [Troubleshooting](#12-troubleshooting)
 13. [Developer setup](#13-developer-setup)
 14. [Local execution and limits](#14-local-execution-and-limits)
+15. [SQL practice and static hosting](#15-sql-practice-and-static-hosting)
 
 ## 1. Requirements
 
@@ -165,7 +195,7 @@ If another application is using port 8765:
 
 Open [http://localhost:8766](http://localhost:8766) instead. Choose an unused port between 1024 and 65535. Always use the address printed by the ready message.
 
-Changing the port does not change saved progress when you run from the same project folder. The browser's selected profile may reset because a different port is a different browser origin; select your existing profile again if needed.
+Java progress stays in the project folder when you change ports. SQL progress is saved per browser address. Use the original port to see earlier SQL drafts and scores.
 
 ### Stop and restart
 
@@ -453,3 +483,35 @@ Submitted Java runs in child processes with the permissions of the user running 
 | Local profiles | Up to 50 |
 
 No hosted compiler or external API is used. After initial installation, all normal problem loading, editing, saving, compilation, testing, and export happen on your computer.
+
+## 15. SQL practice and static hosting
+
+Start the app as usual and select **SQL practice** in the top bar, or open [the SQL library](http://localhost:8765/sql/). All three papers and the SQLite engine ship with the project. Friends can use their own copy without sharing a database, credentials or a `.env` file.
+
+1. Pick **Start two-hour set** for a 120-minute attempt worth 20 marks. The timer starts immediately and continues while the page is closed. Pick a question title instead for untimed practice with separate drafts.
+2. Open **Table schema** for the column types and keys. In **Problem statement**, expand each sample to inspect its input tables and expected output.
+3. Enter one SQLite `SELECT` or `WITH` query. SQLite stores the supplied dates as ISO text. Use `julianday(end_date) - julianday(start_date)` for elapsed days and `strftime('%Y', date_column)` for a four-digit year.
+4. Select **Run Samples** (Ctrl/⌘ + Enter in the editor) for the two visible cases. **Submit solution** runs both samples and the question's 15–20 hidden cases. The results panel shows the current case count. The judge compares columns, values and duplicate counts, plus row order when specified. Each failure shows its expected table. A full submission earns the question's marks when every check passes. Sample runs leave the submitted score intact.
+5. Use the question buttons to move through a paper. SQL drafts save as you type. Editing an answer clears its previous score. Submit it again to earn marks. **Finish set** or timer expiry locks the score and leaves the queries available for review. **Start a new attempt** replaces that paper's timed attempt after confirmation.
+
+Hidden inputs stay out of the statement and sample runs. The browser downloads them for full submissions, so a learner with access to the static files can inspect them. Earlier submissions retain the score earned on their original tests. A new submission uses the current suite.
+
+SQL progress lives in browser storage for the current site address and selected practice profile. Use the same browser, address and port to resume. Clearing site data removes SQL progress. Backups of the Java `data/` folder cover Java progress only.
+
+### Preview or host SQL independently
+
+To preview the same files a static host would serve, run the following from the project root if Python is installed, then open [the standalone SQL library](http://localhost:8000/).
+
+```text
+python -m http.server 8000 --bind 127.0.0.1 --directory web/sql
+```
+
+For a future SQL-only deployment on Render, push the updated files to GitHub and create a **Static Site** connected to that branch. Leave the root directory at the repository root, use `test -f web/sql/sets.json` as the build command and `web/sql` as the publish directory. The bundled assets are ready to serve. Each visitor keeps their own attempts in their browser. Render offers free static hosting subject to its published usage allowances. [Render static site documentation](https://render.com/docs/static-sites)
+
+The Java judge executes submitted programs in local JVM processes. A public deployment of the Java track needs an isolated execution service. The static deployment above serves the SQL track.
+
+### Verify the SQL content during development
+
+The question-specific datasets live in `scripts/sql_edge_cases.py`. Run `python scripts/build_sql.py` after editing the questions or datasets, then `node scripts/verify_sql.cjs`. Verification submits the reference queries and deliberately incorrect alternatives for every question through the bundled judge. It also checks sample isolation and expected-only feedback. Development verification uses Python and Node.js.
+
+</details>

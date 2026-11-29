@@ -1,0 +1,21 @@
+.sql-questions {padding:12px 0 0;border-top:1px solid var(--line);margin-top:16px;font-size:12px}
+.sql-questions summary {color:var(--green);cursor:pointer}
+.sql-questions ol {padding-left:22px;margin:10px 0 0}
+.sql-questions li {padding:4px 0}
+.sql-questions a:hover {text-decoration:underline}
+.sql-question-nav {display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+.sql-question-nav [aria-current=page] {background:#e4eddf;border-color:#a4b99a;color:#365d41}
+.sql-question-nav .chip {padding:6px 10px}
+.sql-meta {font-size:12px;color:var(--muted);margin:8px 0 0}
+.sql-timer {font:600 16px var(--mono);color:var(--green);align-self:center}
+.sql-table {overflow:auto}
+.sql-table table {border-collapse:collapse;white-space:nowrap}
+.sql-table td,.sql-table th {padding:6px 9px;border:1px solid var(--line);text-align:left}
+.sql-sample {margin:12px 0}
+.sql-sample summary {cursor:pointer;font-weight:600}
+.expected.sql-table {white-space:normal}
+#query {position:absolute;inset:0;width:100%;height:100%;margin:0;resize:none;border:0;padding:15px 16px;tab-size:4;font:12px/21px var(--mono);color:transparent;caret-color:var(--ink);background:transparent}
+#query::selection {background:#b8d7c080}
+#query:focus-visible {outline-offset:-3px}
+[hidden] {display:none!important}
+@media(min-width:1600px) {#query {font-size:13px;line-height:23px}}

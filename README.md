@@ -1,8 +1,10 @@
 # OOP Practice Lab
 
-A local Java coding platform for FA1-style OOP practice. Includes eight original, fully specified problems modeled on the supplied practice samples, UML class diagrams, separate Java files, and a custom `Tester.java` per problem.
+A local FA1 practice platform with eight Java OOP challenges and three SQL papers. The Java problems include UML class diagrams, separate Java files and a custom `Tester.java` per problem.
 
-For installation, first-run checks, troubleshooting, backups, and sharing with friends, see the comprehensive [setup guide](setup.md).
+Choose **SQL practice** in the app to open Training Academy, Marina Reservations or Festival Stalls. Each paper has four related tables and eight questions worth 20 marks. Start a two-hour paper or select an individual question for untimed practice. **Run Samples** checks two visible datasets. **Submit solution** adds 15–20 hidden tests tailored to the question and awards its marks when every check passes. Failed checks show only the expected table.
+
+New here? [Start practicing in three steps](setup.md).
 
 ## Start on Windows
 

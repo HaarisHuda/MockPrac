@@ -101,8 +101,14 @@ public class PracticeServer {
                 ex.getResponseHeaders().set("Content-Disposition","attachment; filename=\""+p.get("id")+".zip\"");send(ex,200,"application/zip",bytes.toByteArray());return;
             }
             require(method.equals("GET"),405,"Method not allowed.");
-            String file=path.equals("/")?"index.html":path.substring(1);require(Set.of("index.html","app.js","style.css").contains(file),404,"Not found.");
-            send(ex,200,file.endsWith(".js")?"text/javascript; charset=utf-8":file.endsWith(".css")?"text/css; charset=utf-8":"text/html; charset=utf-8",Files.readAllBytes(ROOT.resolve("web").resolve(file)));
+            String file=switch(path){case "/" -> "index.html";case "/sql/" -> "sql/index.html";default -> path.substring(1);};
+            require(Set.of("index.html","app.js","style.css","sql/index.html","sql/practice.js","sql/sql.css",
+                    "sql/lab.css","sql/judge.js","sql/sql-asm.js","sql/sets.json","sql/hidden.json","sql/LICENSE-sql.js.txt").contains(file),404,"Not found.");
+            String type=switch(file.substring(file.lastIndexOf('.')+1)){
+                case "js" -> "text/javascript"; case "css" -> "text/css"; case "json" -> "application/json";
+                case "txt" -> "text/plain"; default -> "text/html";
+            };
+            send(ex,200,type+"; charset=utf-8",Files.readAllBytes(ROOT.resolve("web").resolve(file)));
         }catch(Bad e){json(ex,e.status,map("error",e.getMessage()));}
         catch(Exception e){System.err.println("Request failed: "+e.getClass().getSimpleName());json(ex,500,map("error","The local server could not complete this request. Your saved work is retained."));}
     }

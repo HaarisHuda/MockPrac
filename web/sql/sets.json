@@ -1,0 +1,2157 @@
+[
+  {
+    "id": "academy",
+    "title": "Training academy",
+    "story": "An academy enrols learners in courses at regional centres. Each course booking bills a number of teaching hours at an hourly rate. Learners can pay in instalments.",
+    "tables": [
+      "Learner",
+      "Centre",
+      "Booking",
+      "Receipt"
+    ],
+    "structure": [
+      [
+        [
+          "LearnerId",
+          "TEXT PRIMARY KEY NOT NULL",
+          "Unique registered participant"
+        ],
+        [
+          "LearnerName",
+          "TEXT NOT NULL",
+          "Display name, possibly shared"
+        ],
+        [
+          "JoinYear",
+          "INTEGER NOT NULL",
+          "Year of registration"
+        ],
+        [
+          "Proof",
+          "TEXT NOT NULL",
+          "Identity document type"
+        ],
+        [
+          "Phone",
+          "TEXT NOT NULL",
+          "Contact number stored as text"
+        ]
+      ],
+      [
+        [
+          "CentreId",
+          "TEXT PRIMARY KEY NOT NULL",
+          "Unique venue"
+        ],
+        [
+          "CentreName",
+          "TEXT NOT NULL",
+          "Venue name"
+        ],
+        [
+          "City",
+          "TEXT NOT NULL",
+          "Venue city"
+        ],
+        [
+          "Capacity",
+          "INTEGER NOT NULL",
+          "Published capacity"
+        ],
+        [
+          "Opened",
+          "TEXT NOT NULL",
+          "Opening date, YYYY-MM-DD"
+        ]
+      ],
+      [
+        [
+          "CentreId",
+          "TEXT NOT NULL",
+          "Parent venue"
+        ],
+        [
+          "BookingId",
+          "TEXT NOT NULL",
+          "Local identifier within the venue"
+        ],
+        [
+          "CourseCode",
+          "TEXT NOT NULL",
+          "Category code"
+        ],
+        [
+          "Hours",
+          "INTEGER NOT NULL",
+          "Billable quantity"
+        ],
+        [
+          "HourlyRate",
+          "REAL NOT NULL",
+          "Price per billable unit in INR"
+        ],
+        [
+          "LearnerId",
+          "TEXT NOT NULL",
+          "Registered participant"
+        ]
+      ],
+      [
+        [
+          "ReceiptId",
+          "TEXT PRIMARY KEY NOT NULL",
+          "Unique payment reference"
+        ],
+        [
+          "CentreId",
+          "TEXT NOT NULL",
+          "Venue of the allocation"
+        ],
+        [
+          "BookingId",
+          "TEXT NOT NULL",
+          "Local allocation identifier"
+        ],
+        [
+          "Amount",
+          "REAL NOT NULL",
+          "Amount received in INR"
+        ],
+        [
+          "PaidOn",
+          "TEXT NOT NULL",
+          "Date received, YYYY-MM-DD"
+        ]
+      ]
+    ],
+    "keys": [
+      [],
+      [],
+      [
+        "PRIMARY KEY (CentreId,BookingId)",
+        "FOREIGN KEY (CentreId) REFERENCES Centre(CentreId)",
+        "FOREIGN KEY (LearnerId) REFERENCES Learner(LearnerId)"
+      ],
+      [
+        "FOREIGN KEY (CentreId,BookingId) REFERENCES Booking(CentreId,BookingId)"
+      ]
+    ],
+    "ddl": [
+      "CREATE TABLE Learner (LearnerId TEXT PRIMARY KEY NOT NULL, LearnerName TEXT NOT NULL, JoinYear INTEGER NOT NULL, Proof TEXT NOT NULL, Phone TEXT NOT NULL);",
+      "CREATE TABLE Centre (CentreId TEXT PRIMARY KEY NOT NULL, CentreName TEXT NOT NULL, City TEXT NOT NULL, Capacity INTEGER NOT NULL, Opened TEXT NOT NULL);",
+      "CREATE TABLE Booking (CentreId TEXT NOT NULL, BookingId TEXT NOT NULL, CourseCode TEXT NOT NULL, Hours INTEGER NOT NULL, HourlyRate REAL NOT NULL, LearnerId TEXT NOT NULL, PRIMARY KEY (CentreId,BookingId), FOREIGN KEY (CentreId) REFERENCES Centre(CentreId), FOREIGN KEY (LearnerId) REFERENCES Learner(LearnerId));",
+      "CREATE TABLE Receipt (ReceiptId TEXT PRIMARY KEY NOT NULL, CentreId TEXT NOT NULL, BookingId TEXT NOT NULL, Amount REAL NOT NULL, PaidOn TEXT NOT NULL, FOREIGN KEY (CentreId,BookingId) REFERENCES Booking(CentreId,BookingId));"
+    ],
+    "fixtures": [
+      [
+        [
+          [
+            "A1",
+            "Mira Sen",
+            2022,
+            "Passport",
+            "91230001"
+          ],
+          [
+            "A2",
+            "Avi Roy",
+            2024,
+            "PAN",
+            "91230002"
+          ],
+          [
+            "A3",
+            "Mira Sen",
+            2024,
+            "Passport",
+            "91230003"
+          ],
+          [
+            "A4",
+            "Mira Sen",
+            2024,
+            "PAN",
+            "81230004"
+          ],
+          [
+            "A5",
+            "Tara Das",
+            2021,
+            "PAN",
+            "91230005"
+          ]
+        ],
+        [
+          [
+            "V1",
+            "East Academy",
+            "Pune",
+            300,
+            "2023-04-01"
+          ],
+          [
+            "V2",
+            "West Academy",
+            "Kochi",
+            150,
+            "2023-06-01"
+          ],
+          [
+            "V3",
+            "City Academy",
+            "Pune",
+            149,
+            "2024-01-01"
+          ],
+          [
+            "V4",
+            "Hill Academy",
+            "Pune",
+            320,
+            "2024-02-29"
+          ],
+          [
+            "V5",
+            "Lake Academy",
+            "Surat",
+            151,
+            "2025-03-01"
+          ]
+        ],
+        [
+          [
+            "V1",
+            "U1",
+            "1-Java",
+            5,
+            399.6,
+            "A2"
+          ],
+          [
+            "V1",
+            "U2",
+            "2-Data",
+            4,
+            400,
+            "A2"
+          ],
+          [
+            "V2",
+            "U1",
+            "3-Web",
+            3,
+            440,
+            "A3"
+          ],
+          [
+            "V3",
+            "U1",
+            "Trial",
+            2,
+            460,
+            "A1"
+          ],
+          [
+            "V3",
+            "U2",
+            "1-Java",
+            6,
+            399,
+            "A3"
+          ]
+        ],
+        [
+          [
+            "R3",
+            "V1",
+            "U1",
+            150,
+            "2024-02-29"
+          ],
+          [
+            "R1",
+            "V2",
+            "U1",
+            1320,
+            "2023-06-01"
+          ],
+          [
+            "R2",
+            "V1",
+            "U1",
+            100,
+            "2023-04-03"
+          ],
+          [
+            "R4",
+            "V3",
+            "U1",
+            930,
+            "2024-02-01"
+          ]
+        ]
+      ],
+      [
+        [
+          [
+            "B8",
+            "Dev Iyer",
+            2025,
+            "PAN",
+            "91000001"
+          ],
+          [
+            "B9",
+            "Dev Iyer",
+            2025,
+            "Passport",
+            "81000002"
+          ]
+        ],
+        [
+          [
+            "S2",
+            "West Academy",
+            "Pune",
+            150,
+            "2024-02-28"
+          ],
+          [
+            "S1",
+            "East Academy",
+            "Kochi",
+            299,
+            "2023-05-01"
+          ]
+        ],
+        [
+          [
+            "S2",
+            "L8",
+            "1-Java",
+            3,
+            400.5,
+            "B8"
+          ],
+          [
+            "S2",
+            "L9",
+            "Trial",
+            6,
+            399,
+            "B9"
+          ]
+        ],
+        [
+          [
+            "P8",
+            "S2",
+            "L8",
+            100,
+            "2024-03-01"
+          ]
+        ]
+      ]
+    ],
+    "questions": [
+      {
+        "title": "Matching registrations",
+        "prompt": "Find distinct Learner records where another ID has both the same name and the same Proof. Display LearnerId, LearnerName and Proof once per qualifying ID. A shared name alone is insufficient.",
+        "ordered": false,
+        "marks": 2,
+        "expected": [
+          [
+            [
+              "A1",
+              "Mira Sen",
+              "Passport"
+            ],
+            [
+              "A3",
+              "Mira Sen",
+              "Passport"
+            ]
+          ],
+          []
+        ],
+        "columns": [
+          "LearnerId",
+          "LearnerName",
+          "Proof"
+        ],
+        "hiddenCount": 16
+      },
+      {
+        "title": "Capacity bands",
+        "prompt": "Display every Centre's CentreId, CentreName, Capacity and classification as BAND. Label capacity of 300 or more 'Large', 150 through 299 'Medium', and anything smaller 'Small'.",
+        "ordered": false,
+        "marks": 2,
+        "expected": [
+          [
+            [
+              "V1",
+              "East Academy",
+              300,
+              "Large"
+            ],
+            [
+              "V2",
+              "West Academy",
+              150,
+              "Medium"
+            ],
+            [
+              "V3",
+              "City Academy",
+              149,
+              "Small"
+            ],
+            [
+              "V4",
+              "Hill Academy",
+              320,
+              "Large"
+            ],
+            [
+              "V5",
+              "Lake Academy",
+              151,
+              "Medium"
+            ]
+          ],
+          [
+            [
+              "S2",
+              "West Academy",
+              150,
+              "Medium"
+            ],
+            [
+              "S1",
+              "East Academy",
+              299,
+              "Medium"
+            ]
+          ]
+        ],
+        "columns": [
+          "CentreId",
+          "CentreName",
+          "Capacity",
+          "BAND"
+        ],
+        "hiddenCount": 15
+      },
+      {
+        "title": "Rate threshold",
+        "prompt": "Exclude category 'Trial'. Select allocations whose HourlyRate, rounded upward to the next integer (an integer stays unchanged), is at least 400. Display CentreId, BookingId, the first character of CourseCode as GRADE, the constant 'Tuition' as FEEGROUP, and the original HourlyRate.",
+        "ordered": false,
+        "marks": 2,
+        "expected": [
+          [
+            [
+              "V1",
+              "U1",
+              "1",
+              "Tuition",
+              399.6
+            ],
+            [
+              "V1",
+              "U2",
+              "2",
+              "Tuition",
+              400.0
+            ],
+            [
+              "V2",
+              "U1",
+              "3",
+              "Tuition",
+              440.0
+            ]
+          ],
+          [
+            [
+              "S2",
+              "L8",
+              "1",
+              "Tuition",
+              400.5
+            ]
+          ]
+        ],
+        "columns": [
+          "CentreId",
+          "BookingId",
+          "GRADE",
+          "FEEGROUP",
+          "HourlyRate"
+        ],
+        "hiddenCount": 17
+      },
+      {
+        "title": "Days to payment",
+        "prompt": "For each Receipt, display ReceiptId, CentreId, BookingId and the whole calendar days from its venue's Opened date to PaidOn as ELAPSED_DAYS. A payment on opening day has elapsed time zero. Sort by ReceiptId ascending.",
+        "ordered": true,
+        "marks": 2,
+        "expected": [
+          [
+            [
+              "R1",
+              "V2",
+              "U1",
+              0
+            ],
+            [
+              "R2",
+              "V1",
+              "U1",
+              2
+            ],
+            [
+              "R3",
+              "V1",
+              "U1",
+              334
+            ],
+            [
+              "R4",
+              "V3",
+              "U1",
+              31
+            ]
+          ],
+          [
+            [
+              "P8",
+              "S2",
+              "L8",
+              2
+            ]
+          ]
+        ],
+        "columns": [
+          "ReceiptId",
+          "CentreId",
+          "BookingId",
+          "ELAPSED_DAYS"
+        ],
+        "hiddenCount": 16
+      },
+      {
+        "title": "Busiest opening year",
+        "prompt": "Consider only venues with Capacity at least 150. Find the calendar year or years in which the largest number of those venues opened. Display the four-digit year as OPENYEAR and the count as VENUES. Include all ties.",
+        "ordered": false,
+        "marks": 3,
+        "expected": [
+          [
+            [
+              "2023",
+              2
+            ]
+          ],
+          [
+            [
+              "2023",
+              1
+            ],
+            [
+              "2024",
+              1
+            ]
+          ]
+        ],
+        "columns": [
+          "OPENYEAR",
+          "VENUES"
+        ],
+        "hiddenCount": 16
+      },
+      {
+        "title": "Newest participants",
+        "prompt": "Determine the most recent JoinYear across the entire Learner table. Among participants from that year, keep those whose Phone begins with '9'. Display LearnerId, LearnerName, JoinYear and CentreId for every venue where they hold an allocation. Display each participant–venue combination once. Sort by LearnerId, then CentreId, ascending.",
+        "ordered": true,
+        "marks": 3,
+        "expected": [
+          [
+            [
+              "A2",
+              "Avi Roy",
+              2024,
+              "V1"
+            ],
+            [
+              "A3",
+              "Mira Sen",
+              2024,
+              "V2"
+            ],
+            [
+              "A3",
+              "Mira Sen",
+              2024,
+              "V3"
+            ]
+          ],
+          [
+            [
+              "B8",
+              "Dev Iyer",
+              2025,
+              "S2"
+            ]
+          ]
+        ],
+        "columns": [
+          "LearnerId",
+          "LearnerName",
+          "JoinYear",
+          "CentreId"
+        ],
+        "hiddenCount": 16
+      },
+      {
+        "title": "Outstanding balances",
+        "prompt": "For each allocation, compute its charge as Hours × HourlyRate. Subtract all payments for that allocation, counting an unpaid allocation as zero received. Keep balances that are positive before rounding. Display LearnerId, CentreId, BookingId and the balance rounded to two decimal places as DUE. Sort ascending by the first three columns. Local allocation IDs may repeat across venues.",
+        "ordered": true,
+        "marks": 3,
+        "expected": [
+          [
+            [
+              "A2",
+              "V1",
+              "U1",
+              1748.0
+            ],
+            [
+              "A2",
+              "V1",
+              "U2",
+              1600.0
+            ],
+            [
+              "A3",
+              "V3",
+              "U2",
+              2394.0
+            ]
+          ],
+          [
+            [
+              "B8",
+              "S2",
+              "L8",
+              1101.5
+            ],
+            [
+              "B9",
+              "S2",
+              "L9",
+              2394.0
+            ]
+          ]
+        ],
+        "columns": [
+          "LearnerId",
+          "CentreId",
+          "BookingId",
+          "DUE"
+        ],
+        "hiddenCount": 20
+      },
+      {
+        "title": "Venue collection register",
+        "prompt": "List every venue in Pune, including those without allocations. Display CentreId, allocation ID as ALLOCATION, payment ID as REFERENCE and PaidOn as RECEIVED. Preserve every payment. For unpaid allocations keep the allocation ID and display 'NA' in both payment fields. For a venue without allocations display 'NA' in all three missing fields. Sort by CentreId, ALLOCATION and REFERENCE ascending.",
+        "ordered": true,
+        "marks": 3,
+        "expected": [
+          [
+            [
+              "V1",
+              "U1",
+              "R2",
+              "2023-04-03"
+            ],
+            [
+              "V1",
+              "U1",
+              "R3",
+              "2024-02-29"
+            ],
+            [
+              "V1",
+              "U2",
+              "NA",
+              "NA"
+            ],
+            [
+              "V3",
+              "U1",
+              "R4",
+              "2024-02-01"
+            ],
+            [
+              "V3",
+              "U2",
+              "NA",
+              "NA"
+            ],
+            [
+              "V4",
+              "NA",
+              "NA",
+              "NA"
+            ]
+          ],
+          [
+            [
+              "S2",
+              "L8",
+              "P8",
+              "2024-03-01"
+            ],
+            [
+              "S2",
+              "L9",
+              "NA",
+              "NA"
+            ]
+          ]
+        ],
+        "columns": [
+          "CentreId",
+          "ALLOCATION",
+          "REFERENCE",
+          "RECEIVED"
+        ],
+        "hiddenCount": 17
+      }
+    ]
+  },
+  {
+    "id": "marina",
+    "title": "Marina reservations",
+    "story": "A harbour authority leases berths to boat owners across its marinas. Each lease covers a number of days at a daily rate. The authority records deposits against individual leases.",
+    "tables": [
+      "Owner",
+      "Marina",
+      "Lease",
+      "Deposit"
+    ],
+    "structure": [
+      [
+        [
+          "OwnerId",
+          "TEXT PRIMARY KEY NOT NULL",
+          "Unique registered participant"
+        ],
+        [
+          "OwnerName",
+          "TEXT NOT NULL",
+          "Display name, possibly shared"
+        ],
+        [
+          "JoinYear",
+          "INTEGER NOT NULL",
+          "Year of registration"
+        ],
+        [
+          "Proof",
+          "TEXT NOT NULL",
+          "Identity document type"
+        ],
+        [
+          "Phone",
+          "TEXT NOT NULL",
+          "Contact number stored as text"
+        ]
+      ],
+      [
+        [
+          "MarinaId",
+          "TEXT PRIMARY KEY NOT NULL",
+          "Unique venue"
+        ],
+        [
+          "MarinaName",
+          "TEXT NOT NULL",
+          "Venue name"
+        ],
+        [
+          "City",
+          "TEXT NOT NULL",
+          "Venue city"
+        ],
+        [
+          "Capacity",
+          "INTEGER NOT NULL",
+          "Published capacity"
+        ],
+        [
+          "Opened",
+          "TEXT NOT NULL",
+          "Opening date, YYYY-MM-DD"
+        ]
+      ],
+      [
+        [
+          "MarinaId",
+          "TEXT NOT NULL",
+          "Parent venue"
+        ],
+        [
+          "LeaseId",
+          "TEXT NOT NULL",
+          "Local identifier within the venue"
+        ],
+        [
+          "BerthClass",
+          "TEXT NOT NULL",
+          "Category code"
+        ],
+        [
+          "Days",
+          "INTEGER NOT NULL",
+          "Billable quantity"
+        ],
+        [
+          "DailyRate",
+          "REAL NOT NULL",
+          "Price per billable unit in INR"
+        ],
+        [
+          "OwnerId",
+          "TEXT NOT NULL",
+          "Registered participant"
+        ]
+      ],
+      [
+        [
+          "DepositId",
+          "TEXT PRIMARY KEY NOT NULL",
+          "Unique payment reference"
+        ],
+        [
+          "MarinaId",
+          "TEXT NOT NULL",
+          "Venue of the allocation"
+        ],
+        [
+          "LeaseId",
+          "TEXT NOT NULL",
+          "Local allocation identifier"
+        ],
+        [
+          "Amount",
+          "REAL NOT NULL",
+          "Amount received in INR"
+        ],
+        [
+          "PaidOn",
+          "TEXT NOT NULL",
+          "Date received, YYYY-MM-DD"
+        ]
+      ]
+    ],
+    "keys": [
+      [],
+      [],
+      [
+        "PRIMARY KEY (MarinaId,LeaseId)",
+        "FOREIGN KEY (MarinaId) REFERENCES Marina(MarinaId)",
+        "FOREIGN KEY (OwnerId) REFERENCES Owner(OwnerId)"
+      ],
+      [
+        "FOREIGN KEY (MarinaId,LeaseId) REFERENCES Lease(MarinaId,LeaseId)"
+      ]
+    ],
+    "ddl": [
+      "CREATE TABLE Owner (OwnerId TEXT PRIMARY KEY NOT NULL, OwnerName TEXT NOT NULL, JoinYear INTEGER NOT NULL, Proof TEXT NOT NULL, Phone TEXT NOT NULL);",
+      "CREATE TABLE Marina (MarinaId TEXT PRIMARY KEY NOT NULL, MarinaName TEXT NOT NULL, City TEXT NOT NULL, Capacity INTEGER NOT NULL, Opened TEXT NOT NULL);",
+      "CREATE TABLE Lease (MarinaId TEXT NOT NULL, LeaseId TEXT NOT NULL, BerthClass TEXT NOT NULL, Days INTEGER NOT NULL, DailyRate REAL NOT NULL, OwnerId TEXT NOT NULL, PRIMARY KEY (MarinaId,LeaseId), FOREIGN KEY (MarinaId) REFERENCES Marina(MarinaId), FOREIGN KEY (OwnerId) REFERENCES Owner(OwnerId));",
+      "CREATE TABLE Deposit (DepositId TEXT PRIMARY KEY NOT NULL, MarinaId TEXT NOT NULL, LeaseId TEXT NOT NULL, Amount REAL NOT NULL, PaidOn TEXT NOT NULL, FOREIGN KEY (MarinaId,LeaseId) REFERENCES Lease(MarinaId,LeaseId));"
+    ],
+    "fixtures": [
+      [
+        [
+          [
+            "A1",
+            "Mira Sen",
+            2022,
+            "Passport",
+            "91230001"
+          ],
+          [
+            "A2",
+            "Avi Roy",
+            2024,
+            "PAN",
+            "91230002"
+          ],
+          [
+            "A3",
+            "Mira Sen",
+            2024,
+            "Passport",
+            "91230003"
+          ],
+          [
+            "A4",
+            "Mira Sen",
+            2024,
+            "PAN",
+            "81230004"
+          ],
+          [
+            "A5",
+            "Tara Das",
+            2021,
+            "PAN",
+            "91230005"
+          ]
+        ],
+        [
+          [
+            "V1",
+            "Coral Quay",
+            "Pune",
+            180,
+            "2023-04-01"
+          ],
+          [
+            "V2",
+            "Beacon Pier",
+            "Kochi",
+            90,
+            "2023-06-01"
+          ],
+          [
+            "V3",
+            "Lagoon Dock",
+            "Pune",
+            89,
+            "2024-01-01"
+          ],
+          [
+            "V4",
+            "Reef Basin",
+            "Pune",
+            200,
+            "2024-02-29"
+          ],
+          [
+            "V5",
+            "Shelter Cove",
+            "Surat",
+            91,
+            "2025-03-01"
+          ]
+        ],
+        [
+          [
+            "V1",
+            "U1",
+            "1-Inshore",
+            5,
+            649.6,
+            "A2"
+          ],
+          [
+            "V1",
+            "U2",
+            "2-Coastal",
+            4,
+            650,
+            "A2"
+          ],
+          [
+            "V2",
+            "U1",
+            "3-Offshore",
+            3,
+            690,
+            "A3"
+          ],
+          [
+            "V3",
+            "U1",
+            "Visitor",
+            2,
+            710,
+            "A1"
+          ],
+          [
+            "V3",
+            "U2",
+            "1-Inshore",
+            6,
+            649,
+            "A3"
+          ]
+        ],
+        [
+          [
+            "R3",
+            "V1",
+            "U1",
+            150,
+            "2024-02-29"
+          ],
+          [
+            "R1",
+            "V2",
+            "U1",
+            2070,
+            "2023-06-01"
+          ],
+          [
+            "R2",
+            "V1",
+            "U1",
+            100,
+            "2023-04-03"
+          ],
+          [
+            "R4",
+            "V3",
+            "U1",
+            1430,
+            "2024-02-01"
+          ]
+        ]
+      ],
+      [
+        [
+          [
+            "B8",
+            "Dev Iyer",
+            2025,
+            "PAN",
+            "91000001"
+          ],
+          [
+            "B9",
+            "Dev Iyer",
+            2025,
+            "Passport",
+            "81000002"
+          ]
+        ],
+        [
+          [
+            "S2",
+            "Beacon Pier",
+            "Pune",
+            90,
+            "2024-02-28"
+          ],
+          [
+            "S1",
+            "Coral Quay",
+            "Kochi",
+            179,
+            "2023-05-01"
+          ]
+        ],
+        [
+          [
+            "S2",
+            "L8",
+            "1-Inshore",
+            3,
+            650.5,
+            "B8"
+          ],
+          [
+            "S2",
+            "L9",
+            "Visitor",
+            6,
+            649,
+            "B9"
+          ]
+        ],
+        [
+          [
+            "P8",
+            "S2",
+            "L8",
+            100,
+            "2024-03-01"
+          ]
+        ]
+      ]
+    ],
+    "questions": [
+      {
+        "title": "Conflicting identity proofs",
+        "prompt": "Flag owners who share their name with another owner but supplied different proof types. Display OwnerId, OwnerName and Proof once for each affected owner, even if several other records match.",
+        "ordered": false,
+        "marks": 2,
+        "expected": [
+          [
+            [
+              "A1",
+              "Mira Sen",
+              "Passport"
+            ],
+            [
+              "A3",
+              "Mira Sen",
+              "Passport"
+            ],
+            [
+              "A4",
+              "Mira Sen",
+              "PAN"
+            ]
+          ],
+          [
+            [
+              "B8",
+              "Dev Iyer",
+              "PAN"
+            ],
+            [
+              "B9",
+              "Dev Iyer",
+              "Passport"
+            ]
+          ]
+        ],
+        "columns": [
+          "OwnerId",
+          "OwnerName",
+          "Proof"
+        ],
+        "hiddenCount": 16
+      },
+      {
+        "title": "Capacity bands",
+        "prompt": "Display every Marina's MarinaId, MarinaName, Capacity and classification as BAND. Label capacity of 180 or more 'Large', 90 through 179 'Medium', and anything smaller 'Small'.",
+        "ordered": false,
+        "marks": 2,
+        "expected": [
+          [
+            [
+              "V1",
+              "Coral Quay",
+              180,
+              "Large"
+            ],
+            [
+              "V2",
+              "Beacon Pier",
+              90,
+              "Medium"
+            ],
+            [
+              "V3",
+              "Lagoon Dock",
+              89,
+              "Small"
+            ],
+            [
+              "V4",
+              "Reef Basin",
+              200,
+              "Large"
+            ],
+            [
+              "V5",
+              "Shelter Cove",
+              91,
+              "Medium"
+            ]
+          ],
+          [
+            [
+              "S2",
+              "Beacon Pier",
+              90,
+              "Medium"
+            ],
+            [
+              "S1",
+              "Coral Quay",
+              179,
+              "Medium"
+            ]
+          ]
+        ],
+        "columns": [
+          "MarinaId",
+          "MarinaName",
+          "Capacity",
+          "BAND"
+        ],
+        "hiddenCount": 15
+      },
+      {
+        "title": "Daily berth tariff",
+        "prompt": "For non-Visitor leases whose Days are at least 3, display MarinaId, LeaseId, the text after the hyphen in BerthClass as ZONE and the charge for the whole lease rounded to the nearest rupee as TARIFF. Sort by TARIFF descending, then MarinaId and LeaseId ascending.",
+        "ordered": true,
+        "marks": 2,
+        "expected": [
+          [
+            [
+              "V3",
+              "U2",
+              "Inshore",
+              3894.0
+            ],
+            [
+              "V1",
+              "U1",
+              "Inshore",
+              3248.0
+            ],
+            [
+              "V1",
+              "U2",
+              "Coastal",
+              2600.0
+            ],
+            [
+              "V2",
+              "U1",
+              "Offshore",
+              2070.0
+            ]
+          ],
+          [
+            [
+              "S2",
+              "L8",
+              "Inshore",
+              1952.0
+            ]
+          ]
+        ],
+        "columns": [
+          "MarinaId",
+          "LeaseId",
+          "ZONE",
+          "TARIFF"
+        ],
+        "hiddenCount": 17
+      },
+      {
+        "title": "Days to payment",
+        "prompt": "For each Deposit, display DepositId, MarinaId, LeaseId and the whole calendar days from its venue's Opened date to PaidOn as ELAPSED_DAYS. A payment on opening day has elapsed time zero. Sort by DepositId ascending.",
+        "ordered": true,
+        "marks": 2,
+        "expected": [
+          [
+            [
+              "R1",
+              "V2",
+              "U1",
+              0
+            ],
+            [
+              "R2",
+              "V1",
+              "U1",
+              2
+            ],
+            [
+              "R3",
+              "V1",
+              "U1",
+              334
+            ],
+            [
+              "R4",
+              "V3",
+              "U1",
+              31
+            ]
+          ],
+          [
+            [
+              "P8",
+              "S2",
+              "L8",
+              2
+            ]
+          ]
+        ],
+        "columns": [
+          "DepositId",
+          "MarinaId",
+          "LeaseId",
+          "ELAPSED_DAYS"
+        ],
+        "hiddenCount": 16
+      },
+      {
+        "title": "Marinas with the most owners",
+        "prompt": "Among marinas with at least one lease, find all marinas serving the largest number of distinct owners. Multiple leases held by one owner at the same marina count once. Display MarinaId and the owner count as OWNERS. Include all ties.",
+        "ordered": false,
+        "marks": 3,
+        "expected": [
+          [
+            [
+              "V3",
+              2
+            ]
+          ],
+          [
+            [
+              "S2",
+              2
+            ]
+          ]
+        ],
+        "columns": [
+          "MarinaId",
+          "OWNERS"
+        ],
+        "hiddenCount": 16
+      },
+      {
+        "title": "Newest participants",
+        "prompt": "Determine the most recent JoinYear across the entire Owner table. Among participants from that year, keep those whose Phone begins with '9'. Display OwnerId, OwnerName, JoinYear and MarinaId for every venue where they hold an allocation. Display each participant–venue combination once. Sort by OwnerId, then MarinaId, ascending.",
+        "ordered": true,
+        "marks": 3,
+        "expected": [
+          [
+            [
+              "A2",
+              "Avi Roy",
+              2024,
+              "V1"
+            ],
+            [
+              "A3",
+              "Mira Sen",
+              2024,
+              "V2"
+            ],
+            [
+              "A3",
+              "Mira Sen",
+              2024,
+              "V3"
+            ]
+          ],
+          [
+            [
+              "B8",
+              "Dev Iyer",
+              2025,
+              "S2"
+            ]
+          ]
+        ],
+        "columns": [
+          "OwnerId",
+          "OwnerName",
+          "JoinYear",
+          "MarinaId"
+        ],
+        "hiddenCount": 16
+      },
+      {
+        "title": "Owner account arrears",
+        "prompt": "Compute each lease's invoice as Days times DailyRate. Add all deposits for that lease using both MarinaId and LeaseId. An unpaid lease has zero deposits. Sum only positive lease balances per owner. Owners cannot offset one lease with excess credit on another. Display OwnerId and the total rounded to two decimal places as ARREARS, highest first, breaking ties by OwnerId ascending.",
+        "ordered": true,
+        "marks": 3,
+        "expected": [
+          [
+            [
+              "A2",
+              5598.0
+            ],
+            [
+              "A3",
+              3894.0
+            ]
+          ],
+          [
+            [
+              "B9",
+              3894.0
+            ],
+            [
+              "B8",
+              1851.5
+            ]
+          ]
+        ],
+        "columns": [
+          "OwnerId",
+          "ARREARS"
+        ],
+        "hiddenCount": 20
+      },
+      {
+        "title": "Venue collection register",
+        "prompt": "List every venue in Pune, including those without allocations. Display MarinaId, allocation ID as ALLOCATION, payment ID as REFERENCE and PaidOn as RECEIVED. Preserve every payment. For unpaid allocations keep the allocation ID and display 'NA' in both payment fields. For a venue without allocations display 'NA' in all three missing fields. Sort by MarinaId, ALLOCATION and REFERENCE ascending.",
+        "ordered": true,
+        "marks": 3,
+        "expected": [
+          [
+            [
+              "V1",
+              "U1",
+              "R2",
+              "2023-04-03"
+            ],
+            [
+              "V1",
+              "U1",
+              "R3",
+              "2024-02-29"
+            ],
+            [
+              "V1",
+              "U2",
+              "NA",
+              "NA"
+            ],
+            [
+              "V3",
+              "U1",
+              "R4",
+              "2024-02-01"
+            ],
+            [
+              "V3",
+              "U2",
+              "NA",
+              "NA"
+            ],
+            [
+              "V4",
+              "NA",
+              "NA",
+              "NA"
+            ]
+          ],
+          [
+            [
+              "S2",
+              "L8",
+              "P8",
+              "2024-03-01"
+            ],
+            [
+              "S2",
+              "L9",
+              "NA",
+              "NA"
+            ]
+          ]
+        ],
+        "columns": [
+          "MarinaId",
+          "ALLOCATION",
+          "REFERENCE",
+          "RECEIVED"
+        ],
+        "hiddenCount": 17
+      }
+    ]
+  },
+  {
+    "id": "festival",
+    "title": "Festival stalls",
+    "story": "A festival board allocates stalls to traders at multiple fairs. Stall fees depend on floor area and the price per square metre. Collections may arrive in several payments.",
+    "tables": [
+      "Trader",
+      "Fair",
+      "Stall",
+      "Collection"
+    ],
+    "structure": [
+      [
+        [
+          "TraderId",
+          "TEXT PRIMARY KEY NOT NULL",
+          "Unique registered participant"
+        ],
+        [
+          "TraderName",
+          "TEXT NOT NULL",
+          "Display name, possibly shared"
+        ],
+        [
+          "JoinYear",
+          "INTEGER NOT NULL",
+          "Year of registration"
+        ],
+        [
+          "Proof",
+          "TEXT NOT NULL",
+          "Identity document type"
+        ],
+        [
+          "Phone",
+          "TEXT NOT NULL",
+          "Contact number stored as text"
+        ]
+      ],
+      [
+        [
+          "FairId",
+          "TEXT PRIMARY KEY NOT NULL",
+          "Unique venue"
+        ],
+        [
+          "FairName",
+          "TEXT NOT NULL",
+          "Venue name"
+        ],
+        [
+          "City",
+          "TEXT NOT NULL",
+          "Venue city"
+        ],
+        [
+          "Capacity",
+          "INTEGER NOT NULL",
+          "Published capacity"
+        ],
+        [
+          "Opened",
+          "TEXT NOT NULL",
+          "Opening date, YYYY-MM-DD"
+        ]
+      ],
+      [
+        [
+          "FairId",
+          "TEXT NOT NULL",
+          "Parent venue"
+        ],
+        [
+          "StallId",
+          "TEXT NOT NULL",
+          "Local identifier within the venue"
+        ],
+        [
+          "StallClass",
+          "TEXT NOT NULL",
+          "Category code"
+        ],
+        [
+          "AreaSqM",
+          "INTEGER NOT NULL",
+          "Billable quantity"
+        ],
+        [
+          "RatePerSqM",
+          "REAL NOT NULL",
+          "Price per billable unit in INR"
+        ],
+        [
+          "TraderId",
+          "TEXT NOT NULL",
+          "Registered participant"
+        ]
+      ],
+      [
+        [
+          "CollectionId",
+          "TEXT PRIMARY KEY NOT NULL",
+          "Unique payment reference"
+        ],
+        [
+          "FairId",
+          "TEXT NOT NULL",
+          "Venue of the allocation"
+        ],
+        [
+          "StallId",
+          "TEXT NOT NULL",
+          "Local allocation identifier"
+        ],
+        [
+          "Amount",
+          "REAL NOT NULL",
+          "Amount received in INR"
+        ],
+        [
+          "PaidOn",
+          "TEXT NOT NULL",
+          "Date received, YYYY-MM-DD"
+        ]
+      ]
+    ],
+    "keys": [
+      [],
+      [],
+      [
+        "PRIMARY KEY (FairId,StallId)",
+        "FOREIGN KEY (FairId) REFERENCES Fair(FairId)",
+        "FOREIGN KEY (TraderId) REFERENCES Trader(TraderId)"
+      ],
+      [
+        "FOREIGN KEY (FairId,StallId) REFERENCES Stall(FairId,StallId)"
+      ]
+    ],
+    "ddl": [
+      "CREATE TABLE Trader (TraderId TEXT PRIMARY KEY NOT NULL, TraderName TEXT NOT NULL, JoinYear INTEGER NOT NULL, Proof TEXT NOT NULL, Phone TEXT NOT NULL);",
+      "CREATE TABLE Fair (FairId TEXT PRIMARY KEY NOT NULL, FairName TEXT NOT NULL, City TEXT NOT NULL, Capacity INTEGER NOT NULL, Opened TEXT NOT NULL);",
+      "CREATE TABLE Stall (FairId TEXT NOT NULL, StallId TEXT NOT NULL, StallClass TEXT NOT NULL, AreaSqM INTEGER NOT NULL, RatePerSqM REAL NOT NULL, TraderId TEXT NOT NULL, PRIMARY KEY (FairId,StallId), FOREIGN KEY (FairId) REFERENCES Fair(FairId), FOREIGN KEY (TraderId) REFERENCES Trader(TraderId));",
+      "CREATE TABLE Collection (CollectionId TEXT PRIMARY KEY NOT NULL, FairId TEXT NOT NULL, StallId TEXT NOT NULL, Amount REAL NOT NULL, PaidOn TEXT NOT NULL, FOREIGN KEY (FairId,StallId) REFERENCES Stall(FairId,StallId));"
+    ],
+    "fixtures": [
+      [
+        [
+          [
+            "A1",
+            "Mira Sen",
+            2022,
+            "Passport",
+            "91230001"
+          ],
+          [
+            "A2",
+            "Avi Roy",
+            2024,
+            "PAN",
+            "91230002"
+          ],
+          [
+            "A3",
+            "Mira Sen",
+            2024,
+            "Passport",
+            "91230003"
+          ],
+          [
+            "A4",
+            "Mira Sen",
+            2024,
+            "PAN",
+            "81230004"
+          ],
+          [
+            "A5",
+            "Tara Das",
+            2021,
+            "PAN",
+            "91230005"
+          ]
+        ],
+        [
+          [
+            "V1",
+            "Craft Week",
+            "Pune",
+            120,
+            "2023-04-01"
+          ],
+          [
+            "V2",
+            "Winter Bazaar",
+            "Kochi",
+            60,
+            "2023-06-01"
+          ],
+          [
+            "V3",
+            "Food Fair",
+            "Pune",
+            59,
+            "2024-01-01"
+          ],
+          [
+            "V4",
+            "River Market",
+            "Pune",
+            140,
+            "2024-02-29"
+          ],
+          [
+            "V5",
+            "Spring Show",
+            "Surat",
+            61,
+            "2025-03-01"
+          ]
+        ],
+        [
+          [
+            "V1",
+            "U1",
+            "1-Food",
+            5,
+            249.6,
+            "A2"
+          ],
+          [
+            "V1",
+            "U2",
+            "2-Craft",
+            4,
+            250,
+            "A2"
+          ],
+          [
+            "V2",
+            "U1",
+            "3-Retail",
+            3,
+            290,
+            "A3"
+          ],
+          [
+            "V3",
+            "U1",
+            "Pop-up",
+            2,
+            310,
+            "A1"
+          ],
+          [
+            "V3",
+            "U2",
+            "1-Food",
+            6,
+            249,
+            "A3"
+          ]
+        ],
+        [
+          [
+            "R3",
+            "V1",
+            "U1",
+            150,
+            "2024-02-29"
+          ],
+          [
+            "R1",
+            "V2",
+            "U1",
+            870,
+            "2023-06-01"
+          ],
+          [
+            "R2",
+            "V1",
+            "U1",
+            100,
+            "2023-04-03"
+          ],
+          [
+            "R4",
+            "V3",
+            "U1",
+            630,
+            "2024-02-01"
+          ]
+        ]
+      ],
+      [
+        [
+          [
+            "B8",
+            "Dev Iyer",
+            2025,
+            "PAN",
+            "91000001"
+          ],
+          [
+            "B9",
+            "Dev Iyer",
+            2025,
+            "Passport",
+            "81000002"
+          ]
+        ],
+        [
+          [
+            "S2",
+            "Winter Bazaar",
+            "Pune",
+            60,
+            "2024-02-28"
+          ],
+          [
+            "S1",
+            "Craft Week",
+            "Kochi",
+            119,
+            "2023-05-01"
+          ]
+        ],
+        [
+          [
+            "S2",
+            "L8",
+            "1-Food",
+            3,
+            250.5,
+            "B8"
+          ],
+          [
+            "S2",
+            "L9",
+            "Pop-up",
+            6,
+            249,
+            "B9"
+          ]
+        ],
+        [
+          [
+            "P8",
+            "S2",
+            "L8",
+            100,
+            "2024-03-01"
+          ]
+        ]
+      ]
+    ],
+    "questions": [
+      {
+        "title": "Shared trader names",
+        "prompt": "List each trader name registered under more than one TraderId, regardless of proof type or registration year. Return TraderName and the number of registrations as REGISTRATIONS. List each shared name once.",
+        "ordered": false,
+        "marks": 2,
+        "expected": [
+          [
+            [
+              "Mira Sen",
+              3
+            ]
+          ],
+          [
+            [
+              "Dev Iyer",
+              2
+            ]
+          ]
+        ],
+        "columns": [
+          "TraderName",
+          "REGISTRATIONS"
+        ],
+        "hiddenCount": 16
+      },
+      {
+        "title": "Stall size bands",
+        "prompt": "For every stall, display FairId, StallId, AreaSqM and a size label as BAND. Up to and including 3 square metres is 'Kiosk', 4 or 5 is 'Standard', and 6 or more is 'Pavilion'.",
+        "ordered": false,
+        "marks": 2,
+        "expected": [
+          [
+            [
+              "V1",
+              "U1",
+              5,
+              "Standard"
+            ],
+            [
+              "V1",
+              "U2",
+              4,
+              "Standard"
+            ],
+            [
+              "V2",
+              "U1",
+              3,
+              "Kiosk"
+            ],
+            [
+              "V3",
+              "U1",
+              2,
+              "Kiosk"
+            ],
+            [
+              "V3",
+              "U2",
+              6,
+              "Pavilion"
+            ]
+          ],
+          [
+            [
+              "S2",
+              "L8",
+              3,
+              "Kiosk"
+            ],
+            [
+              "S2",
+              "L9",
+              6,
+              "Pavilion"
+            ]
+          ]
+        ],
+        "columns": [
+          "FairId",
+          "StallId",
+          "AreaSqM",
+          "BAND"
+        ],
+        "hiddenCount": 15
+      },
+      {
+        "title": "Rate threshold",
+        "prompt": "Exclude category 'Pop-up'. Select allocations whose RatePerSqM, rounded upward to the next integer (an integer stays unchanged), is at least 250. Display FairId, StallId, the first character of StallClass as GRADE, the constant 'Exhibitor' as FEEGROUP, and the original RatePerSqM.",
+        "ordered": false,
+        "marks": 2,
+        "expected": [
+          [
+            [
+              "V1",
+              "U1",
+              "1",
+              "Exhibitor",
+              249.6
+            ],
+            [
+              "V1",
+              "U2",
+              "2",
+              "Exhibitor",
+              250.0
+            ],
+            [
+              "V2",
+              "U1",
+              "3",
+              "Exhibitor",
+              290.0
+            ]
+          ],
+          [
+            [
+              "S2",
+              "L8",
+              "1",
+              "Exhibitor",
+              250.5
+            ]
+          ]
+        ],
+        "columns": [
+          "FairId",
+          "StallId",
+          "GRADE",
+          "FEEGROUP",
+          "RatePerSqM"
+        ],
+        "hiddenCount": 17
+      },
+      {
+        "title": "First collection delay",
+        "prompt": "For every stall with at least one collection, find the earliest PaidOn date for that stall. Display FairId, StallId, that date as FIRST_PAID, and whole calendar days since the fair's Opened date as WAIT_DAYS. Sort by FairId and StallId ascending. StallId is unique only within a fair.",
+        "ordered": true,
+        "marks": 2,
+        "expected": [
+          [
+            [
+              "V1",
+              "U1",
+              "2023-04-03",
+              2
+            ],
+            [
+              "V2",
+              "U1",
+              "2023-06-01",
+              0
+            ],
+            [
+              "V3",
+              "U1",
+              "2024-02-01",
+              31
+            ]
+          ],
+          [
+            [
+              "S2",
+              "L8",
+              "2024-03-01",
+              2
+            ]
+          ]
+        ],
+        "columns": [
+          "FairId",
+          "StallId",
+          "FIRST_PAID",
+          "WAIT_DAYS"
+        ],
+        "hiddenCount": 16
+      },
+      {
+        "title": "Busiest opening year",
+        "prompt": "Consider only venues with Capacity at least 60. Find the calendar year or years in which the largest number of those venues opened. Display the four-digit year as OPENYEAR and the count as VENUES. Include all ties.",
+        "ordered": false,
+        "marks": 3,
+        "expected": [
+          [
+            [
+              "2023",
+              2
+            ]
+          ],
+          [
+            [
+              "2023",
+              1
+            ],
+            [
+              "2024",
+              1
+            ]
+          ]
+        ],
+        "columns": [
+          "OPENYEAR",
+          "VENUES"
+        ],
+        "hiddenCount": 16
+      },
+      {
+        "title": "Newest participants",
+        "prompt": "Determine the most recent JoinYear across the entire Trader table. Among participants from that year, keep those whose Phone begins with '9'. Display TraderId, TraderName, JoinYear and FairId for every venue where they hold an allocation. Display each participant–venue combination once. Sort by TraderId, then FairId, ascending.",
+        "ordered": true,
+        "marks": 3,
+        "expected": [
+          [
+            [
+              "A2",
+              "Avi Roy",
+              2024,
+              "V1"
+            ],
+            [
+              "A3",
+              "Mira Sen",
+              2024,
+              "V2"
+            ],
+            [
+              "A3",
+              "Mira Sen",
+              2024,
+              "V3"
+            ]
+          ],
+          [
+            [
+              "B8",
+              "Dev Iyer",
+              2025,
+              "S2"
+            ]
+          ]
+        ],
+        "columns": [
+          "TraderId",
+          "TraderName",
+          "JoinYear",
+          "FairId"
+        ],
+        "hiddenCount": 16
+      },
+      {
+        "title": "Outstanding balances",
+        "prompt": "For each allocation, compute its charge as AreaSqM × RatePerSqM. Subtract all payments for that allocation, counting an unpaid allocation as zero received. Keep balances that are positive before rounding. Display TraderId, FairId, StallId and the balance rounded to two decimal places as DUE. Sort ascending by the first three columns. Local allocation IDs may repeat across venues.",
+        "ordered": true,
+        "marks": 3,
+        "expected": [
+          [
+            [
+              "A2",
+              "V1",
+              "U1",
+              998.0
+            ],
+            [
+              "A2",
+              "V1",
+              "U2",
+              1000.0
+            ],
+            [
+              "A3",
+              "V3",
+              "U2",
+              1494.0
+            ]
+          ],
+          [
+            [
+              "B8",
+              "S2",
+              "L8",
+              651.5
+            ],
+            [
+              "B9",
+              "S2",
+              "L9",
+              1494.0
+            ]
+          ]
+        ],
+        "columns": [
+          "TraderId",
+          "FairId",
+          "StallId",
+          "DUE"
+        ],
+        "hiddenCount": 20
+      },
+      {
+        "title": "Fair receipts summary",
+        "prompt": "For every fair in Pune, display FairId, the number of stalls as STALLS, the number of collection receipts as RECEIPTS and the total amount received, rounded to two decimal places, as COLLECTED. Include fairs without stalls and stalls without receipts. Missing counts and totals must be zero. Count each stall once even if it has several receipts. Sort by FairId ascending.",
+        "ordered": true,
+        "marks": 3,
+        "expected": [
+          [
+            [
+              "V1",
+              2,
+              2,
+              250.0
+            ],
+            [
+              "V3",
+              2,
+              1,
+              630.0
+            ],
+            [
+              "V4",
+              0,
+              0,
+              0.0
+            ]
+          ],
+          [
+            [
+              "S2",
+              2,
+              1,
+              100.0
+            ]
+          ]
+        ],
+        "columns": [
+          "FairId",
+          "STALLS",
+          "RECEIPTS",
+          "COLLECTED"
+        ],
+        "hiddenCount": 17
+      }
+    ]
+  }
+]
