@@ -49,7 +49,7 @@ Drafts save automatically. To resume, start the app again and use the same brows
 12. [Troubleshooting](#12-troubleshooting)
 13. [Developer setup](#13-developer-setup)
 14. [Local execution and limits](#14-local-execution-and-limits)
-15. [SQL practice and static hosting](#15-sql-practice-and-static-hosting)
+15. [SQL practice with HSQLDB](#15-sql-practice-with-hsqldb)
 
 ## 1. Requirements
 
@@ -486,34 +486,34 @@ Submitted Java runs in child processes with the permissions of the user running 
 
 No hosted compiler or external API is used. After initial installation, all normal problem loading, editing, saving, compilation, testing, and export happen on your computer.
 
-## 15. SQL practice and static hosting
+## 15. SQL practice with HSQLDB
 
-Start the app as usual and select **SQL practice** in the top bar, or open [the SQL library](http://localhost:8765/sql/). All three papers and the SQLite engine ship with the project. Friends can use their own copy without sharing a database, credentials or a `.env` file.
+Start the app as usual and select **SQL practice** in the top bar, or open [the SQL library](http://localhost:8765/sql/). All ten papers, the three topic playlists, and the HSQLDB 2.7.4 driver ship with the project. The launcher starts the SQL judge alongside Java practice. Friends can use their own copy without sharing a database, credentials or a `.env` file.
 
 1. Pick **Start two-hour set** for a 120-minute attempt worth 20 marks. The timer starts immediately and continues while the page is closed. Pick a question title instead for untimed practice with separate drafts.
 2. Open **Table schema** for the column types and keys. In **Problem statement**, expand each sample to inspect its input tables and expected output.
-3. Enter one SQLite `SELECT` or `WITH` query. SQLite stores the supplied dates as ISO text. Use `julianday(end_date) - julianday(start_date)` for elapsed days and `strftime('%Y', date_column)` for a four-digit year.
-4. Select **Run Samples** (Ctrl/⌘ + Enter in the editor) for the two visible cases. **Submit solution** runs both samples and the question's 15–20 hidden cases. The results panel shows the current case count. The judge compares columns, values and duplicate counts, plus row order when specified. Each failure shows its expected table. A full submission earns the question's marks when every check passes. Sample runs leave the submitted score intact.
+3. Enter one HSQLDB `SELECT` or `WITH` query. Type `sel` to see the `SELECT` suggestion. Press **Tab** or click it to accept, or press **Esc** to dismiss. Click **🪄 Format SQL** above the editor to lay out your query. Date columns use the SQL `DATE` type. Use `DATEDIFF('day', start_date, end_date)` for elapsed days and `YEAR(date_column)` for the calendar year.
+4. Select **Run Samples** (Ctrl/⌘ + Enter in the editor). Each sample has a **Compare outputs** section with your query's actual table and the expected table. Failed sample comparisons open automatically. **Submit solution** also runs the question's hidden cases. Each hidden case shows only **Passed** or **Failed**. The judge compares column names, values and duplicate counts, plus row order when specified. A full submission earns the question's marks when every check passes. Sample runs leave the submitted score intact.
 5. Use the question buttons to move through a paper. SQL drafts save as you type. Editing an answer clears its previous score. Submit it again to earn marks. **Finish set** or timer expiry locks the score and leaves the queries available for review. **Start a new attempt** replaces that paper's timed attempt after confirmation.
 
-Hidden inputs stay out of the statement and sample runs. The browser downloads them for full submissions, so a learner with access to the static files can inspect them. Earlier submissions retain the score earned on their original tests. A new submission uses the current suite.
+The server runs each query against a fresh in-memory HyperSQL database with a read-only practice account. Only sample output tables and test verdicts return to the browser. Saved drafts and past scores are retained. Rerun a draft to grade it on HSQLDB.
+
+### Practice joins or subqueries
+
+Under **Topic playlists**, choose **Self joins**, **Outer joins**, or **Subqueries**. Each has 20 questions. Expand **Practice individual questions** to choose one, or select **Start shuffled playlist** for an untimed run through all 20. **Next question** follows the shuffled order. **Resume playlist** returns to your position. **Reshuffle** gives you a fresh order and keeps your answers.
+
+Each topic question has two samples and 25 hidden tests. The subquery collection includes 10 independent and 10 correlated subquery exercises. Its **Start two-hour set** button opens a separate timed attempt worth 50 marks.
+
+Sets 4–10 cover libraries, rail reservations, museums, studios, clinics, freight and observatories. Each starts with four single-table questions and ends with four join or subquery problems. The judge supports `NVL(value, fallback)`, `USER()` (the practice user is `PRACTICE`), and numeric date formats for `TO_DATE` and `TO_CHAR`. For example, `TO_DATE('29/02/2024','DD/MM/YYYY')` returns the ISO date `2024-02-29`. Both helpers accept `YYYY-MM-DD`, `DD-MM-YYYY` and `DD/MM/YYYY`. For output, `TO_CHAR` also accepts `YYYY-MM`, `YYYY`, `MM` and `DD`.
 
 SQL progress lives in browser storage for the current site address and selected practice profile. Use the same browser, address and port to resume. Clearing site data removes SQL progress. Backups of the Java `data/` folder cover Java progress only.
 
-### Preview or host SQL independently
+### Host the SQL judge
 
-To preview the same files a static host would serve, run the following from the project root if Python is installed, then open [the standalone SQL library](http://localhost:8000/).
-
-```text
-python -m http.server 8000 --bind 127.0.0.1 --directory web/sql
-```
-
-For a future SQL-only deployment on Render, push the updated files to GitHub and create a **Static Site** connected to that branch. Leave the root directory at the repository root, use `test -f web/sql/sets.json` as the build command and `web/sql` as the publish directory. The bundled assets are ready to serve. Each visitor keeps their own attempts in their browser. Render offers free static hosting subject to its published usage allowances. [Render static site documentation](https://render.com/docs/static-sites)
-
-The static deployment serves SQL. To host Java and SQL together with GitHub accounts, use the [single-VM deployment](deploy/README.md).
+Use the [single-VM deployment](deploy/README.md) for a shared site. The Java server handles SQL submissions and account progress. Include the `lib/` and `sql-data/` folders. Rebuild the judge container and restart the service when migrating an existing installation.
 
 ### Verify the SQL content during development
 
-The question-specific datasets live in `scripts/sql_edge_cases.py`. Run `python scripts/build_sql.py` after editing the questions or datasets, then `node scripts/verify_sql.cjs`. Verification submits the reference queries and deliberately incorrect alternatives for every question through the bundled judge. It also checks sample isolation and expected-only feedback. Development verification uses Python and Node.js.
+The question-specific datasets live in `scripts/sql_edge_cases.py`. Run `python scripts/build_sql.py` after editing the questions or datasets, then `node scripts/verify_sql.cjs`. Verification submits the reference queries and deliberately incorrect alternatives for every question through the bundled judge. It also checks the sample output tables and verifies that hidden cases return only verdicts. Development verification uses the JDK, Python and Node.js.
 
 </details>

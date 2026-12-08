@@ -1,0 +1,230 @@
+## library
+Reader contact labels
+Prepare the calling list for readers whose name begins with A (ignore case and surrounding spaces). Return MemberId and the trimmed name in uppercase as LABEL. Sort by MemberId.
+SELECT MemberId,upper(trim(DisplayName)) AS LABEL FROM Member WHERE upper(trim(DisplayName)) LIKE 'A%' ORDER BY MemberId
+
+Branch directory
+Print each distinct City with an operating Site once. Use the city as stored, and list cities alphabetically.
+SELECT DISTINCT City FROM Site ORDER BY City
+
+Shelf prefixes
+For every Entry whose Category starts with 'A-', return SiteId, EntryId and the text after the prefix as SHELF. Preserve the spelling of the remaining text, including any later hyphens.
+SELECT SiteId,EntryId,substr(Category,3) AS SHELF FROM Entry WHERE Category LIKE 'A-%'
+
+Busy loan days
+Count loans made on each BookedOn date across all branches. Return BookedOn and the count as LOANS for dates with at least two loans. Sort by BookedOn.
+SELECT BookedOn,count(*) AS LOANS FROM Entry GROUP BY BookedOn HAVING count(*)>=2 ORDER BY BookedOn
+
+Cross-city borrowing
+Identify loans issued outside the reader's home city. Return MemberId, DisplayName, SiteName and EntryId for each such loan. Compare city names as stored.
+SELECT m.MemberId,DisplayName,SiteName,EntryId FROM Entry e JOIN Member m USING(MemberId) JOIN Site s USING(SiteId) WHERE m.HomeCity<>s.City
+
+Readers without loans
+List members who have never borrowed at any branch. Return MemberId and DisplayName, including separately registered readers with the same name.
+SELECT MemberId,DisplayName FROM Member m WHERE NOT EXISTS (SELECT 1 FROM Entry e WHERE e.MemberId=m.MemberId)
+
+Receipt lookup
+For each Payment, return PaymentId, SiteName, the loan's Category and Amount. Match the receipt to the loan at the issuing branch; loan numbers can repeat at other branches.
+SELECT PaymentId,SiteName,Category,Amount FROM Payment JOIN Entry USING(SiteId,EntryId) JOIN Site USING(SiteId)
+
+Highest posted rate
+Find all loans charged the highest UnitRate across the loan register. Return SiteId, EntryId and the reader's DisplayName. Include every tie.
+SELECT SiteId,EntryId,DisplayName FROM Entry JOIN Member USING(MemberId) WHERE UnitRate=(SELECT max(UnitRate) FROM Entry)
+
+## rail
+Concession desk
+For members from Pune or Kochi return MemberId and Tier as PASS_TYPE. Replace a missing tier with 'Standard' using NVL or an equivalent expression. Sort by MemberId.
+SELECT MemberId,coalesce(Tier,'Standard') AS PASS_TYPE FROM Member WHERE HomeCity IN ('Pune','Kochi') ORDER BY MemberId
+
+Party sizes
+Classify every reservation by Qty. Use 'Solo' for 1, 'Small' for 2 or 3, and 'Group' for all larger parties. Return SiteId, EntryId and the classification as PARTY.
+SELECT SiteId,EntryId,CASE WHEN Qty=1 THEN 'Solo' WHEN Qty<=3 THEN 'Small' ELSE 'Group' END AS PARTY FROM Entry
+
+Fare rupees
+Return SiteId, EntryId and the whole-rupee part of UnitRate as RUPEES for reservations with a fractional rate. Truncate toward zero. Whole-rupee rates should produce no row.
+SELECT SiteId,EntryId,cast(UnitRate AS INTEGER) AS RUPEES FROM Entry WHERE UnitRate<>cast(UnitRate AS INTEGER)
+
+Monthly ticket takings
+Summarize receipts by calendar month across all stations. Return the month as MONTH_KEY in YYYY-MM format and the sum of Amount rounded once to two decimals as TAKINGS. Sort by MONTH_KEY.
+SELECT to_char(PaidOn,'YYYY-MM') AS MONTH_KEY,round(sum(Amount),2) AS TAKINGS FROM Payment GROUP BY to_char(PaidOn,'YYYY-MM') ORDER BY 1
+
+Travelling together
+List the distinct station and member pairs with a reservation for at least two travellers. Display SiteName, SiteId and MemberId. Multiple qualifying reservations at the same station count once per member.
+SELECT DISTINCT SiteName,SiteId,MemberId FROM Site JOIN Entry USING(SiteId) WHERE Qty>=2
+
+Unpaid departures
+For each reservation without any receipt, return SiteId, EntryId and DisplayName. A zero-value receipt still counts as a receipt. Match using both parts of the reservation key.
+SELECT SiteId,EntryId,DisplayName FROM Entry e JOIN Member USING(MemberId) WHERE NOT EXISTS (SELECT 1 FROM Payment p WHERE p.SiteId=e.SiteId AND p.EntryId=e.EntryId)
+
+Distinct passengers
+For every station return SiteId, SiteName and the number of distinct members who reserved there as RIDERS. Include stations with zero riders. Sort by RIDERS descending then SiteId ascending.
+SELECT SiteId,SiteName,count(DISTINCT MemberId) AS RIDERS FROM Site LEFT JOIN Entry USING(SiteId) GROUP BY SiteId,SiteName ORDER BY RIDERS DESC,SiteId
+
+Above the network fare
+Display SiteName, EntryId and UnitRate for each reservation whose UnitRate strictly exceeds the average rate across all reservations. Count each reservation once when calculating the average.
+SELECT SiteName,EntryId,UnitRate FROM Entry JOIN Site USING(SiteId) WHERE UnitRate>(SELECT avg(UnitRate) FROM Entry)
+
+## museum
+Exhibit codes
+Create a distinct directory of nonempty category suffixes. Read the substring after the first hyphen in Category, convert to uppercase and call it EXHIBIT. Skip codes without a hyphen or with an empty suffix. Sort alphabetically.
+SELECT DISTINCT upper(substr(Category,instr(Category,'-')+1)) AS EXHIBIT FROM Entry WHERE instr(Category,'-')>0 AND instr(Category,'-')<length(Category) ORDER BY EXHIBIT
+
+Leap-day admissions
+List SiteId, EntryId and Qty for visits booked on 29 February 2024. Convert the supplied literal '29/02/2024' using TO_DATE with DD/MM/YYYY, or compare an equivalent ISO date.
+SELECT SiteId,EntryId,Qty FROM Entry WHERE BookedOn='2024-02-29'
+
+Receipt slips
+Print one slip per receipt. Return PaymentId and PaidOn rendered as DD/MM/YYYY in SLIP_DATE. Use TO_CHAR or equivalent date formatting. Sort by PaidOn then PaymentId, both ascending.
+SELECT PaymentId,to_char(PaidOn,'DD/MM/YYYY') AS SLIP_DATE FROM Payment ORDER BY PaidOn,PaymentId
+
+Repeat visit categories
+For each Category appearing at two or more distinct venues, return Category and the number of venues as GALLERIES. Repeated visits at a single venue count once.
+SELECT Category,count(DISTINCT SiteId) AS GALLERIES FROM Entry GROUP BY Category HAVING count(DISTINCT SiteId)>=2
+
+Members on opening day
+Find visitors who booked a visit on the day that venue opened. Display MemberId, DisplayName and SiteId once per visitor and venue.
+SELECT DISTINCT MemberId,DisplayName,SiteId FROM Entry JOIN Site USING(SiteId) JOIN Member USING(MemberId) WHERE BookedOn=Opened
+
+Latest admission by venue
+At each venue return every visit booked on its most recent booking date. Display SiteId, EntryId and BookedOn. Compare dates within the same venue and keep ties.
+SELECT SiteId,EntryId,BookedOn FROM Entry e WHERE BookedOn=(SELECT max(b.BookedOn) FROM Entry b WHERE b.SiteId=e.SiteId)
+
+Receipt delay
+Return PaymentId, DisplayName and elapsed calendar days as DAYS_WAIT for receipts issued strictly after the visit booking date. Same-day receipts are excluded. Order by DAYS_WAIT descending then PaymentId.
+SELECT PaymentId,DisplayName,cast(datediff('day',BookedOn,PaidOn) AS INTEGER) AS DAYS_WAIT FROM Payment JOIN Entry USING(SiteId,EntryId) JOIN Member USING(MemberId) WHERE PaidOn>BookedOn ORDER BY DAYS_WAIT DESC,PaymentId
+
+Quiet galleries
+Return SiteId and SiteName for venues that have never received a party of three or more. Include venues without visits and those with only smaller parties.
+SELECT SiteId,SiteName FROM Site s WHERE NOT EXISTS (SELECT 1 FROM Entry e WHERE e.SiteId=s.SiteId AND Qty>=3)
+
+## studio
+Audit initials
+Label every studio member for an audit. Return MemberId, the first character of the trimmed name in uppercase as INITIAL, and the SQL lab user as CHECKED_BY. The lab function USER() returns 'PRACTICE'.
+SELECT MemberId,upper(substr(trim(DisplayName),1,1)) AS INITIAL,USER() AS CHECKED_BY FROM Member
+
+Session rate card
+For reservations in categories starting with 'A-', return Category, the smallest rate as LOW and the largest as HIGH. Show one row per qualifying category.
+SELECT Category,min(UnitRate) AS LOW,max(UnitRate) AS HIGH FROM Entry WHERE Category LIKE 'A-%' GROUP BY Category
+
+Anniversary list
+Find members who joined in February of any year. Display MemberId and their four-digit joining year as text in JOIN_YEAR. Sort by JOIN_YEAR descending then MemberId ascending.
+SELECT MemberId,to_char(JoinedOn,'YYYY') AS JOIN_YEAR FROM Member WHERE to_char(JoinedOn,'MM')='02' ORDER BY JOIN_YEAR DESC,MemberId
+
+Session invoices
+Compute each reservation's charge as Qty times UnitRate. Apply a 10 percent discount when Qty is at least 4. Return SiteId, EntryId and the final charge rounded to two decimal places as NET.
+SELECT SiteId,EntryId,round(Qty*UnitRate*CASE WHEN Qty>=4 THEN 0.9 ELSE 1 END,2) AS NET FROM Entry
+
+Repeat clients by room
+Return SiteId, MemberId, DisplayName and the reservation count as BOOKINGS for each member booking the same room at least twice. Each reservation counts once regardless of payments.
+SELECT SiteId,MemberId,DisplayName,count(*) AS BOOKINGS FROM Entry JOIN Member USING(MemberId) GROUP BY SiteId,MemberId,DisplayName HAVING count(*)>=2
+
+Unused rate bands
+List members with at least one reservation who have never booked an 'A-' category. Return MemberId and DisplayName. An A-category reservation at any room disqualifies the member.
+SELECT MemberId,DisplayName FROM Member m WHERE EXISTS (SELECT 1 FROM Entry e WHERE e.MemberId=m.MemberId) AND NOT EXISTS (SELECT 1 FROM Entry e WHERE e.MemberId=m.MemberId AND e.Category LIKE 'A-%')
+
+Deposits per session
+For every reservation list SiteId, EntryId, Qty and the total of its receipts as DEPOSITS. Round the sum to two decimals, use zero for missing receipts and retain equal-value payments.
+SELECT SiteId,EntryId,Qty,round(coalesce(sum(Amount),0),2) AS DEPOSITS FROM Entry LEFT JOIN Payment USING(SiteId,EntryId) GROUP BY SiteId,EntryId,Qty
+
+Rooms above their city average
+For each room whose Capacity is strictly above the mean capacity of rooms in its city, return SiteId, City and Capacity. Include all rooms in each mean, including rooms with no reservations.
+SELECT SiteId,City,Capacity FROM Site s WHERE Capacity>(SELECT avg(r.Capacity) FROM Site r WHERE r.City=s.City)
+
+## clinic
+Contact register
+Return MemberId and the last four characters of Phone as EXT for each patient. For a missing phone return 'NONE'. Keep leading zeroes in the result and sort by MemberId.
+SELECT MemberId,coalesce(right(Phone,4),'NONE') AS EXT FROM Member ORDER BY MemberId
+
+Clinic capacity report
+For each City, count all clinics as CLINICS and sum their Capacity as PLACES. Display City, CLINICS and PLACES for cities whose combined capacity is at least 100. Sort by PLACES descending then City.
+SELECT City,count(*) AS CLINICS,sum(Capacity) AS PLACES FROM Site GROUP BY City HAVING sum(Capacity)>=100 ORDER BY PLACES DESC,City
+
+Payment windows
+Return PaymentId and Amount for receipts dated from 28 February through 1 March 2024 inclusive. Sort by Amount descending, then PaidOn and PaymentId ascending.
+SELECT PaymentId,Amount FROM Payment WHERE PaidOn BETWEEN '2024-02-28' AND '2024-03-01' ORDER BY Amount DESC,PaidOn,PaymentId
+
+Consultation mix
+For each appointment date, display BookedOn, the total number of appointments as TOTAL and the number with Qty greater than one as MULTI. Keep dates with zero multi-unit appointments.
+SELECT BookedOn,count(*) AS TOTAL,sum(CASE WHEN Qty>1 THEN 1 ELSE 0 END) AS MULTI FROM Entry GROUP BY BookedOn
+
+Missing contact follow-up
+For patients with a missing phone who have booked at least once, return MemberId, DisplayName and their earliest appointment date as FIRST_VISIT. Multiple patients may share a display name.
+SELECT MemberId,DisplayName,min(BookedOn) AS FIRST_VISIT FROM Member JOIN Entry USING(MemberId) WHERE Phone IS NULL GROUP BY MemberId,DisplayName
+
+Local-only patients
+Return MemberId and DisplayName for patients with at least one appointment and whose every appointment is in their home city. Multiple clinics can share a city.
+SELECT MemberId,DisplayName FROM Member m WHERE EXISTS (SELECT 1 FROM Entry e WHERE e.MemberId=m.MemberId) AND NOT EXISTS (SELECT 1 FROM Entry e JOIN Site s USING(SiteId) WHERE e.MemberId=m.MemberId AND s.City<>m.HomeCity)
+
+Largest receipts per clinic
+For each clinic with receipts, find the largest single receipt amount at that clinic. Display SiteName, SiteId, PaymentId and Amount for every receipt tied at that amount.
+SELECT SiteName,SiteId,PaymentId,Amount FROM Payment p JOIN Site USING(SiteId) WHERE Amount=(SELECT max(b.Amount) FROM Payment b WHERE b.SiteId=p.SiteId)
+
+Appointments on credit
+For each appointment whose payments total more than Qty times UnitRate, return SiteId, EntryId, MemberId and the excess rounded to two decimals as CREDIT. Compare before rounding; fully paid appointments have no credit.
+SELECT SiteId,EntryId,MemberId,round(sum(Amount)-Qty*UnitRate,2) AS CREDIT FROM Entry JOIN Payment USING(SiteId,EntryId) GROUP BY SiteId,EntryId,MemberId,Qty,UnitRate HAVING sum(Amount)>Qty*UnitRate
+
+## freight
+Shipping lanes
+For categories containing a hyphen, return each distinct prefix before its first hyphen as LANE and the first character after that hyphen as SERVICE. Keep only categories with a nonempty prefix and suffix. Order by LANE then SERVICE.
+SELECT DISTINCT substr(Category,1,instr(Category,'-')-1) AS LANE,substr(Category,instr(Category,'-')+1,1) AS SERVICE FROM Entry WHERE instr(Category,'-')>1 AND instr(Category,'-')<length(Category) ORDER BY 1,2
+
+Quarterly dispatch labels
+For each shipment return SiteId, EntryId and a text label such as '2024-Q1' as PERIOD. Use the booking year and calendar quarter (January through March is Q1). Sort by PERIOD, SiteId and EntryId.
+SELECT SiteId,EntryId,to_char(BookedOn,'YYYY')||'-Q'||cast((cast(to_char(BookedOn,'MM') AS INTEGER)-1)/3+1 AS INTEGER) AS PERIOD FROM Entry ORDER BY PERIOD,SiteId,EntryId
+
+Price spread
+Return Category and the difference between its maximum and minimum unit rates rounded to two decimals as SPREAD. Keep only categories with at least two distinct rates and sort by SPREAD descending, then Category.
+SELECT Category,round(max(UnitRate)-min(UnitRate),2) AS SPREAD FROM Entry GROUP BY Category HAVING count(DISTINCT UnitRate)>=2 ORDER BY SPREAD DESC,Category
+
+Billable weight groups
+For each depot, calculate total Qty for shipments with a positive UnitRate. Return SiteId and that sum as BILLABLE for depots with at least five such units. Free shipments contribute neither units nor qualifying rows.
+SELECT SiteId,sum(Qty) AS BILLABLE FROM Entry WHERE UnitRate>0 GROUP BY SiteId HAVING sum(Qty)>=5
+
+First shipment register
+For each shipper with shipments, list every shipment on that shipper's earliest booking date across all depots. Return MemberId, SiteName, EntryId and BookedOn. Preserve ties across depots.
+SELECT MemberId,SiteName,EntryId,BookedOn FROM Entry e JOIN Site USING(SiteId) WHERE BookedOn=(SELECT min(f.BookedOn) FROM Entry f WHERE f.MemberId=e.MemberId)
+
+Depot crossover
+List shippers with bookings at two or more distinct depots. Return MemberId, DisplayName and the number of distinct depots as DEPOTS. Sort by DEPOTS descending, then MemberId.
+SELECT MemberId,DisplayName,count(DISTINCT SiteId) AS DEPOTS FROM Member JOIN Entry USING(MemberId) GROUP BY MemberId,DisplayName HAVING count(DISTINCT SiteId)>=2 ORDER BY DEPOTS DESC,MemberId
+
+Late first payment
+Find shipments whose first payment arrived at least two calendar days after booking. Return SiteId, EntryId and that earliest PaidOn as FIRST_PAID. Exclude shipments without payments.
+SELECT SiteId,EntryId,min(PaidOn) AS FIRST_PAID FROM Entry JOIN Payment USING(SiteId,EntryId) GROUP BY SiteId,EntryId,BookedOn HAVING datediff('day',BookedOn,min(PaidOn))>=2
+
+Depots with an unpaid shipment
+Display SiteId and SiteName once for each depot holding an entirely unpaid shipment. A shipment is entirely unpaid here if it has no receipt row. Depots without shipments do not qualify.
+SELECT SiteId,SiteName FROM Site s WHERE EXISTS (SELECT 1 FROM Entry e WHERE e.SiteId=s.SiteId AND NOT EXISTS (SELECT 1 FROM Payment p WHERE p.SiteId=e.SiteId AND p.EntryId=e.EntryId))
+
+## observatory
+Observer roster
+Group observers by HomeCity and membership tier. Treat a missing tier as 'Standard' before grouping, including it with explicitly Standard observers. Display HomeCity, the resolved tier as LEVEL and the count as OBSERVERS. Sort by HomeCity then LEVEL.
+SELECT HomeCity,coalesce(Tier,'Standard') AS LEVEL,count(*) AS OBSERVERS FROM Member GROUP BY HomeCity,coalesce(Tier,'Standard') ORDER BY 1,2
+
+Month-end sessions
+Find sessions booked on the last calendar day of their month, including leap-year February. Return SiteId, EntryId and BookedOn. Sort by BookedOn, SiteId and EntryId ascending.
+SELECT SiteId,EntryId,BookedOn FROM Entry WHERE BookedOn=last_day(BookedOn) ORDER BY BookedOn,SiteId,EntryId
+
+Weighted hourly rates
+For each Category return Category and the weighted rate as EFFECTIVE, calculated as total Qty times UnitRate summed over sessions divided by total Qty. Round only the final quotient to two decimals. Each Qty is positive.
+SELECT Category,round(sum(Qty*UnitRate)/sum(Qty),2) AS EFFECTIVE FROM Entry GROUP BY Category
+
+Regular collection months
+Group receipts by four-digit year and two-digit month together as YYYY-MM. Return that text as PERIOD, the number of distinct payment dates as DAYS and the rounded two-decimal sum as TOTAL. Keep only months with receipts on at least two distinct dates.
+SELECT to_char(PaidOn,'YYYY-MM') AS PERIOD,count(DISTINCT PaidOn) AS DAYS,round(sum(Amount),2) AS TOTAL FROM Payment GROUP BY to_char(PaidOn,'YYYY-MM') HAVING count(DISTINCT PaidOn)>=2
+
+Above-category sessions
+Find sessions billed at a unit rate strictly above their own category's mean rate across all sites. Return SiteName, SiteId, EntryId and Category. Count each session once when finding its category mean.
+SELECT SiteName,SiteId,EntryId,Category FROM Entry e JOIN Site USING(SiteId) WHERE UnitRate>(SELECT avg(f.UnitRate) FROM Entry f WHERE f.Category=e.Category)
+
+Most hours at each site
+At each site, total each observer's booked hours (Qty). Return SiteId, MemberId and HOURS for everyone tied for the highest total there. Ignore sites without sessions; report a person separately at each qualifying site.
+WITH totals AS (SELECT SiteId,MemberId,sum(Qty) AS HOURS FROM Entry GROUP BY SiteId,MemberId) SELECT SiteId,MemberId,HOURS FROM totals t WHERE HOURS=(SELECT max(b.HOURS) FROM totals b WHERE b.SiteId=t.SiteId)
+
+Observer payment coverage
+For each observer with a booking return MemberId, DisplayName, the number of sessions as SESSIONS and the number that have any receipt as PAID_SESSIONS. Count each session once regardless of receipt count or value. Session numbers are local to a site.
+WITH paid AS (SELECT DISTINCT SiteId,EntryId FROM Payment) SELECT MemberId,DisplayName,count(*) AS SESSIONS,count(p.EntryId) AS PAID_SESSIONS FROM Member JOIN Entry e USING(MemberId) LEFT JOIN paid p USING(SiteId,EntryId) GROUP BY MemberId,DisplayName
+
+Sites with complete collections
+Return SiteId and SiteName for sites with at least one session where every session has received at least its full charge (Qty times UnitRate). Treat absent receipts as zero. Credit on one session cannot offset a shortfall on another.
+WITH bills AS (SELECT SiteId,EntryId,Qty*UnitRate AS charge,coalesce(sum(Amount),0) AS received FROM Entry LEFT JOIN Payment USING(SiteId,EntryId) GROUP BY SiteId,EntryId,Qty,UnitRate) SELECT SiteId,SiteName FROM Site JOIN bills USING(SiteId) GROUP BY SiteId,SiteName HAVING min(received-charge)>=0

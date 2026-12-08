@@ -5,3 +5,6 @@
 !problems/**
 !deploy
 !deploy/Judge.Containerfile
+
+!lib
+!lib/**

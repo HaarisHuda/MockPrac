@@ -4,16 +4,24 @@
 .sql-questions li {padding:4px 0}
 .sql-questions a:hover {text-decoration:underline}
 .sql-question-nav {display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+.playlist-actions {flex-wrap:wrap;gap:8px}
 .sql-question-nav [aria-current=page] {background:#e4eddf;border-color:#a4b99a;color:#365d41}
 .sql-question-nav .chip {padding:6px 10px}
 .sql-meta {font-size:12px;color:var(--muted);margin:8px 0 0}
 .sql-timer {font:600 16px var(--mono);color:var(--green);align-self:center}
+#caret-line {position:absolute;visibility:hidden;pointer-events:none;white-space:pre;tab-size:4;width:max-content}
+.sql-suggestion {position:absolute;z-index:2;display:flex;gap:12px;align-items:center;padding:5px 8px;background:#fff;color:var(--green);border:1px solid #8ab1a3;border-radius:5px;box-shadow:0 2px 6px #152e2b26;font:12px var(--mono)}
+.sql-suggestion kbd {font-size:10px;background:var(--mint);padding:2px 4px;border-radius:3px}
 .sql-table {overflow:auto}
 .sql-table table {border-collapse:collapse;white-space:nowrap}
 .sql-table td,.sql-table th {padding:6px 9px;border:1px solid var(--line);text-align:left}
 .sql-sample {margin:12px 0}
 .sql-sample summary {cursor:pointer;font-weight:600}
-.expected.sql-table {white-space:normal}
+.sql-comparison {margin-top:6px}
+.sql-comparison summary {cursor:pointer;color:var(--green)}
+.sql-output-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.sql-output-pair h4 {margin:10px 0 5px}
+@media(max-width:660px) {.sql-output-pair {grid-template-columns:minmax(0,1fr)}}
 #query {position:absolute;inset:0;width:100%;height:100%;margin:0;resize:none;border:0;padding:15px 16px;tab-size:4;font:12px/21px var(--mono);color:transparent;caret-color:var(--ink);background:transparent}
 #query::selection {background:#b8d7c080}
 #query:focus-visible {outline-offset:-3px}

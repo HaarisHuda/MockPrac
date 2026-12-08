@@ -116,7 +116,7 @@ final class GitHubLogin extends PracticeServer {
             }
             require(method.equals("PUT"),405,"Method not allowed.");
             String slot=query.getOrDefault("slot","");
-            require(slot.matches("(academy|marina|festival)-(set|practice)"),400,"Unknown attempt.");
+            require(slot.matches("(academy|marina|festival|library|rail|museum|studio|clinic|freight|observatory|subqueries)-(set|practice)|(self-joins|outer-joins)-practice"),400,"Unknown attempt.");
             var b=body(ex);require(b.get("attempt") instanceof Map,400,"Missing attempt.");
             Path file=dir.resolve(slot+".json");long version=Files.exists(file)?((Number)obj(readJson(file)).get("version")).longValue():0;
             require(Objects.equals(b.get("version"),version),409,"This attempt changed on another device. Reload to use the latest saved version.");

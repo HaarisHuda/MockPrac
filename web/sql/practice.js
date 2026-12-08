@@ -8,12 +8,15 @@ let csrf, accountData={}, writing=false, syncTimer, syncError='';
 const pending=new Map();
 const esc = v => String(v).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const duration = 2 * 60 * 60 * 1000;
-let papers, paper, index, mode, attempt, storageKey, worker, timeout;
+let papers, paper, index, mode, attempt, storageKey, submission, totalQuestions;
 let tab = 'statement';
 
 function key(p,m) { return hosted?p.id+'-'+m:'sql-practice-v1/'+profile+'/'+p.id+'/'+m; }
 function read(k) { return hosted?accountData[k]?.attempt:JSON.parse(localStorage.getItem(k)||'null'); }
 function save() {
+  for (const group of [attempt.results, attempt.samples]) {
+    for (const result of Object.values(group || {})) delete result.failures;
+  }
   if(!hosted){localStorage.setItem(storageKey,JSON.stringify(attempt));return;}
   const record=accountData[storageKey]??={version:0};
   record.attempt=attempt;pending.set(storageKey,JSON.stringify(attempt));
@@ -41,10 +44,10 @@ async function flush(){
 }
 window.addEventListener('beforeunload',e=>{if(hosted&&(writing||pending.size)){e.preventDefault();e.returnValue='';}});
 function fresh() { return {answers:{},results:{},deadline:mode==='set'?Date.now()+duration:null,ended:false}; }
-function stopWorker() { clearTimeout(timeout); if(worker) worker.terminate(); worker=null; }
+function stopSubmission() { if(submission) submission.abort(); submission=null; }
 function table(columns,rows) {
   const header = columns.map(c=>`<th scope="col">${esc(c)}</th>`).join('');
-  const body = rows.map(row=>'<tr>'+row.map(v=>`<td>${esc(v)}</td>`).join('')+'</tr>').join('');
+  const body = rows.map(row=>'<tr>'+row.map(v=>`<td>${v === null ? '<i>NULL</i>' : esc(v)}</td>`).join('')+'</tr>').join('');
   return `<div class="sql-table"><table><thead><tr>${header}</tr></thead><tbody>${body}</tbody></table>${rows.length?'':'<small>0 rows</small>'}</div>`;
 }
 function button(action,label,style='button secondary') {
@@ -56,38 +59,65 @@ function solved(saved,i) {
   return Boolean(checks?.length && checks.every(Boolean));
 }
 function score() {return paper.questions.reduce((n,q,i)=>n+(solved(attempt,i)?q.marks:0),0);}
+function timedAction(p) {
+  const saved=read(key(p,'set'));
+  const closed=saved&&(saved.ended||saved.deadline<=Date.now());
+  return button('set/'+p.id,!saved?'Start two-hour set →':closed?'Review set →':'Resume timed set →','text-button');
+}
 function solvedCount(p) {
   const practice=read(key(p,'practice')), timed=read(key(p,'set'));
   return p.questions.filter((_,i)=>solved(practice,i)||solved(timed,i)).length;
 }
+function shuffledOrder(p) {
+  const order=p.questions.map((_,i)=>i);
+  for(let i=order.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [order[i],order[j]]=[order[j],order[i]];
+  }
+  return order;
+}
+function questionOrder() {
+  return mode==='playlist'?attempt.order:paper.questions.map((_,i)=>i);
+}
 function sidebar() {
   const done=papers.reduce((n,p)=>n+solvedCount(p),0);
-  $('side-count').textContent=`${done} / 24`;
-  $('side-progress').style.width=100*done/24+'%';
+  $('side-count').textContent=`${done} / ${totalQuestions}`;
+  $('side-progress').style.width=100*done/totalQuestions+'%';
   $('nav-label').textContent=paper?paper.title.toUpperCase():'PRACTICE SETS';
   $('breadcrumb').textContent=paper?'SQL library / '+paper.title:'Workspace / SQL library';
-  $('problem-nav').innerHTML=paper?paper.questions.map((q,i)=>
-    `<a class="problem-nav-link ${index===i?'current':''}" href="#${mode}/${paper.id}/${i}"><span>${i+1}</span>${esc(q.title)}${solved(attempt,i)?'<em>✓</em>':''}</a>`).join(''):
-    papers.map((p,i)=>`<a class="problem-nav-link" href="#practice/${p.id}/0"><span>0${i+1}</span>${esc(p.title)}</a>`).join('');
+  $('problem-nav').innerHTML=paper?questionOrder().map((i,pos)=>
+    `<a class="problem-nav-link ${index===i?'current':''}" href="#${mode}/${paper.id}/${i}"><span>${pos+1}</span>${esc(paper.questions[i].title)}${solved(attempt,i)?'<em>✓</em>':''}</a>`).join(''):
+    papers.map((p,i)=>`<a class="problem-nav-link" href="#practice/${p.id}/0"><span>${String(i+1).padStart(2,'0')}</span>${esc(p.title)}</a>`).join('');
   return done;
 }
 function library() {
-  stopWorker(); paper=null;
+  stopSubmission(); paper=null;
   const done=sidebar();
   content.className='library';
-  const cards=papers.map((p,i)=>{
-    const saved=read(key(p,'set')), closed=saved&&(saved.ended||saved.deadline<=Date.now());
-    const label=!saved?'Start two-hour set':closed?'Review set':'Resume timed set';
-    return `<article class="problem-card"><div class="card-top"><div><span class="problem-icon" aria-hidden="true">▤</span><span class="card-number">SET 0${i+1}</span></div><span class="status-pill">${solvedCount(p)} / 8 solved</span></div>
-      <h2>${esc(p.title)}</h2><p>${esc(p.story)}</p><div class="tags"><span class="tag">SQLite</span><span class="tag">4 tables</span><span class="tag">20 marks</span></div>
-      <details class="sql-questions"><summary>Practice individual questions</summary><ol>${p.questions.map((q,j)=>`<li><a data-action="practice/${p.id}/${j}" href="#practice/${p.id}/${j}">${esc(q.title)} · ${q.marks} marks</a></li>`).join('')}</ol></details>
-      <div class="card-footer"><span>8 questions · 2 hours</span>${button('set/'+p.id,label+' →','text-button')}</div></article>`;
+  const individual=p=>`<details class="sql-questions"><summary>Practice individual questions</summary><ol>${p.questions.map((q,j)=>`<li><a href="#practice/${p.id}/${j}">${esc(q.title)} · ${q.marks} marks</a></li>`).join('')}</ol></details>`;
+  const topics=papers.filter(p=>p.topic).map(p=>{
+    const saved=read(key(p,'practice'));
+    const resume=saved?.order?`<a class="button secondary" href="#playlist/${p.id}/${saved.cursor}">Resume playlist</a>`:'';
+    return `<article class="problem-card"><h2>${esc(p.title)}</h2><p>${solvedCount(p)} / ${p.questions.length} solved</p>${individual(p)}<div class="card-footer playlist-actions">${resume}${button('shuffle/'+p.id,saved?.order?'Reshuffle':'Start shuffled playlist','button primary')}${p.id==='subqueries'?timedAction(p):''}</div></article>`;
+  }).join('');
+  const cards=papers.filter(p=>!p.topic).map((p,i)=>{
+    return `<article class="problem-card"><div class="card-top"><div><span class="problem-icon" aria-hidden="true">▤</span><span class="card-number">SET ${String(i+1).padStart(2,'0')}</span></div><span class="status-pill">${solvedCount(p)} / 8 solved</span></div>
+      <h2>${esc(p.title)}</h2><p>${esc(p.story)}</p><div class="tags"><span class="tag">HSQLDB</span><span class="tag">4 tables</span><span class="tag">20 marks</span></div>
+      ${individual(p)}
+      <div class="card-footer"><span>8 questions · 2 hours</span>${timedAction(p)}</div></article>`;
   }).join('');
   content.innerHTML=`<div class="library-heading"><div><div class="eyebrow">FA1 · SQL PRACTICE</div><h1>SQL practice sets</h1><p>Start a two-hour paper or choose an individual question for untimed practice.</p></div>
-    <div class="progress-card"><strong>${done}<span> / 24</span></strong><span>questions solved</span></div></div><div class="problem-cards">${cards}</div>`;
+    <div class="progress-card"><strong>${done}<span> / ${totalQuestions}</span></strong><span>questions solved</span></div></div><h2>Topic playlists</h2><div class="problem-cards">${topics}</div><h2>Exam practice sets</h2><div class="problem-cards">${cards}</div>`;
 }
-function open(p,m,i) {
-  stopWorker(); paper=p;mode=m;index=i;tab='statement';storageKey=key(p,m);const saved=read(storageKey);attempt=saved||fresh();
+function open(p,m,i,reshuffle=false) {
+  stopSubmission(); paper=p;mode=m;index=i;tab='statement';storageKey=key(p,m==='playlist'?'practice':m);const saved=read(storageKey);attempt=saved||fresh();
+  if(mode==='playlist'){
+    const newOrder=reshuffle||!attempt.order;
+    if(newOrder)attempt.order=shuffledOrder(p);
+    if(reshuffle)index=attempt.order[0];
+    if(newOrder||attempt.cursor!==index){attempt.cursor=index;save();}
+    if(reshuffle)location.hash='playlist/'+p.id+'/'+index;
+  }
   if(mode==='set' && !attempt.ended && Date.now()>=attempt.deadline){attempt.ended=true;save();}
   else if(!saved)save();
   render();
@@ -108,25 +138,40 @@ function feedback(q,r) {
   if(r.error) return `<p class="diagnostics">${esc(r.error)}</p>`;
   const checks=r.checks, passed=checks.filter(Boolean).length;
   const legacy=!r.mode;
+  const sampleCount=legacy?1:paper.fixtures.length;
   const rows=checks.map((ok,i)=>{
-    const name=legacy?['Sample data','Alternate data'][i]:i<paper.fixtures.length?'Sample '+(i+1):'Hidden test '+(i-paper.fixtures.length+1);
-    const expected=r.failures?.[i]??(i===0?q.expected[0]:null);
-    return `<div class="result-row ${ok?'pass':'fail'}"><span class="result-icon">${ok?'✓':'×'}</span><div><strong class="result-name">${esc(name)}</strong>${!ok&&expected?`<div class="expected sql-table">Expected output${table(q.columns,expected)}</div>`:''}</div><span class="result-status">${ok?'Passed':'Failed'}</span></div>`;
+    const sample=i<sampleCount;
+    const name=sample?'Sample '+(i+1):'Hidden test '+(i-sampleCount+1);
+    let details='';
+    if(sample){
+      const output=r.sampleOutputs?.[i];
+      const actual=output?table(output.columns,output.rows)+(output.truncated?'<small>Showing a limited preview.</small>':''):
+        output===null?'The query could not produce a result table.':'Actual output was not saved for this run.';
+      details=`<details class="sql-comparison" ${ok?'':'open'}><summary>Compare outputs</summary><div class="sql-output-pair"><section><h4>Actual output</h4>${actual}</section><section><h4>Expected output</h4>${table(q.columns,q.expected[i])}</section></div></details>`;
+    }
+    return `<div class="result-row ${ok?'pass':'fail'}"><span class="result-icon">${ok?'✓':'×'}</span><div><strong class="result-name">${esc(name)}</strong>${details}</div><span class="result-status">${ok?'Passed':'Failed'}</span></div>`;
   }).join('');
   const earlierSuite=legacy||(r.mode==='all'&&checks.length!==paper.fixtures.length+q.hiddenCount);
-  const label=earlierSuite?'Previous submission':r.mode==='samples'?'Sample run':'Full submission';
-  return `<div class="result-summary"><strong class="result-total ${passed===checks.length?'good':'bad'}">${label} · ${passed} / ${checks.length} passed</strong></div>${r.message?`<p class="diagnostics">${esc(r.message)}</p>`:''}<div class="result-list">${rows}</div>`;
+  const label=!r.engine||earlierSuite?'Previous submission':r.mode==='samples'?'Sample run':'Full submission';
+  return `<div class="result-summary"><strong class="result-total ${passed===checks.length?'good':'bad'}">${label} · ${passed} / ${checks.length} passed</strong></div>${r.sampleOutputs && r.message?`<p class="diagnostics">${esc(r.message)}</p>`:''}<div class="result-list">${rows}</div>`;
 }
 function latest() {return attempt.lastRun?.[index]==='samples'?attempt.samples?.[index]:attempt.results[index];}
-function barText() {return mode==='set'?`${attempt.ended?'Completed set':'Timed set'} · ${score()} / 20 marks`:'Individual practice · Untimed';}
+function barText() {
+  if(mode==='playlist')return `Shuffled playlist · Question ${attempt.order.indexOf(index)+1} of ${attempt.order.length}`;
+  const marks=paper.questions.reduce((total,q)=>total+q.marks,0);
+  return mode==='set'?`${attempt.ended?'Completed set':'Timed set'} · ${score()} / ${marks} marks`:'Individual practice · Untimed';
+}
 function render() {
   const q=paper.questions[index], locked=attempt.ended;
+  const order=questionOrder(), next=order[order.indexOf(index)+1];
+  const advance=mode==='playlist'?`<a class="button secondary" href="${next===undefined?'#':'#playlist/'+paper.id+'/'+next}">${next===undefined?'Back to playlists':'Next question →'}</a>`:'';
   sidebar();content.className='workspace';
   content.innerHTML=`<div class="workspace-heading"><div>${button('library','← All SQL sets','text-button')}<h1>${esc(paper.title)}</h1><p id="attempt-summary" class="sql-meta">${barText()}</p></div><div class="workspace-actions">${mode==='set'?(locked?button('again','Start a new attempt'):'<span class="sql-timer" id="timer"></span>'+button('finish','Finish set')):''}</div></div>
-    <nav aria-label="Questions" class="sql-question-nav">${paper.questions.map((_,i)=>`<a class="chip" href="#${mode}/${paper.id}/${i}" ${i===index?'aria-current="page"':''}>Q${i+1}${solved(attempt,i)?' ✓':''}</a>`).join('')}</nav>
+    <nav aria-label="Questions" class="sql-question-nav">${order.map((i,pos)=>`<a class="chip" href="#${mode}/${paper.id}/${i}" ${i===index?'aria-current="page"':''}>Q${pos+1}${solved(attempt,i)?' ✓':''}</a>`).join('')}${advance}</nav>
     <div class="work-grid"><section class="statement-panel"><div class="panel-tabs">${button('statement','Problem statement','panel-tab')}${button('schema','Table schema','panel-tab')}<span>${q.marks} marks</span></div><article id="statement" class="statement"></article></section>
-    <div class="splitter" id="splitter" role="separator" aria-label="Resize statement and editor" aria-orientation="vertical" tabindex="0"></div><section class="coding-panel"><div class="editor-heading"><div><span class="java-badge">SQL</span> SQLite</div></div><div class="file-tabs"><span class="file-tab active">query.sql</span></div><div class="file-info"><span>${locked?'Read-only review':'Query editor'}</span><span id="sql-save">Draft saved locally</span></div>
-    <div class="code-editor"><div id="line-numbers" class="line-numbers" aria-hidden="true"></div><div class="code-surface"><pre id="highlight" class="code-highlight" aria-hidden="true"></pre><textarea id="query" aria-label="SQL query" wrap="off" spellcheck="false" autocapitalize="off" ${locked?'readonly':''}></textarea></div></div>
+    <div class="splitter" id="splitter" role="separator" aria-label="Resize statement and editor" aria-orientation="vertical" tabindex="0"></div><section class="coding-panel"><div class="editor-heading"><div><span class="java-badge">SQL</span> HSQLDB</div>${locked?'':button('format','🪄 Format SQL')}</div><div class="file-tabs"><span class="file-tab active">query.sql</span></div><div class="file-info"><span>${locked?'Read-only review':'Query editor'}</span><span id="sql-save">Draft saved locally</span></div>
+    <div class="code-editor"><div id="line-numbers" class="line-numbers" aria-hidden="true"></div><div class="code-surface"><pre id="highlight" class="code-highlight" aria-hidden="true"></pre><textarea id="query" aria-label="SQL query" wrap="off" spellcheck="false" autocapitalize="off" ${locked?'readonly':''}></textarea>
+    <span id="caret-line" aria-hidden="true"></span><button type="button" class="sql-suggestion" id="suggestion" data-action="complete" hidden><strong id="suggest-word"></strong> <kbd>Tab</kbd></button></div></div>
     <div class="editor-footer"><span id="cursor"></span><span>UTF-8 · 4 spaces</span></div>
     ${locked?'':`<div class="run-bar"><span>Full submissions earn marks</span>${button('samples','▷ Run Samples')}${button('submit','Submit solution →','button primary')}</div>`}</section></div>
     <section class="results-panel"><div class="results-heading"><h2>Test results</h2><span class="muted">${paper.fixtures.length} samples · ${q.hiddenCount} hidden tests</span></div><div id="feedback" role="status">${feedback(q,latest())}</div></section>`;
@@ -156,53 +201,102 @@ function updateCursor(){
   const editor=$('query');
   const before=editor.value.slice(0,editor.selectionStart).split('\n');
   $('cursor').textContent=`Ln ${before.length}, Col ${before.at(-1).length+1}`;
+  const word=!editor.readOnly && document.activeElement===editor && editor.dataset.dismissed!==String(editor.selectionStart)
+    ? sqlEditor.suggestion(editor.value,editor.selectionStart,editor.selectionEnd) : '';
+  $('suggest-word').textContent=word;
+  const popup=$('suggestion');
+  popup.hidden=!word;
+  if(!word)return;
+  const style=getComputedStyle(editor), lineHeight=parseFloat(style.lineHeight);
+  const top=parseFloat(style.paddingTop)+(before.length-1)*lineHeight-editor.scrollTop;
+  const measure=$('caret-line');
+  measure.style.font=style.font;
+  measure.textContent=before.at(-1);
+  const left=parseFloat(style.paddingLeft)+measure.getBoundingClientRect().width-editor.scrollLeft;
+  if(top+lineHeight<=0 || top>=editor.clientHeight || left<0 || left>editor.clientWidth+1){
+    popup.hidden=true;return;
+  }
+  const below=top+lineHeight+2;
+  popup.style.top=Math.max(0,below+popup.offsetHeight<=editor.clientHeight?below:top-popup.offsetHeight-2)+'px';
+  popup.style.left=Math.max(0,Math.min(left,editor.clientWidth-popup.offsetWidth))+'px';
+}
+function replaceQuery(editor,start,end,text) {
+  editor.focus();
+  editor.setSelectionRange(start,end);
+  // Native insertion keeps the replacement in the textarea's undo history.
+  if (!document.execCommand('insertText',false,text)) {
+    editor.setRangeText(text,start,end,'end');
+    editor.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+}
+function acceptKeyword(editor) {
+  const end=editor.selectionEnd;
+  const word=sqlEditor.suggestion(editor.value,editor.selectionStart,end);
+  if (!word || $('suggestion').hidden) return false;
+  const prefix=editor.value.slice(0,end).match(/[a-z]+$/i)[0];
+  replaceQuery(editor,end-prefix.length,end,word);
+  return true;
 }
 function expire() {
   if(mode!=='set'||attempt.ended||Date.now()<attempt.deadline)return false;
-  stopWorker();attempt.ended=true;save();render();return true;
+  stopSubmission();attempt.ended=true;save();render();return true;
 }
 function tick() {
   if(!paper||mode!=='set'||attempt.ended||expire())return;
   const seconds=Math.ceil((attempt.deadline-Date.now())/1000);
   $('timer').textContent=[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
 }
-function run(runMode) {
-  if(worker||attempt.ended||expire())return;
+async function run(runMode) {
+  if(submission||attempt.ended||expire())return;
   const query=attempt.answers[index]||'';
   if(!query.trim()){$('feedback').textContent='Enter a query first.';return;}
-  const job=new Worker('judge.js'); worker=job;
+  const job=new AbortController(); submission=job;
   content.querySelectorAll('.run-bar button').forEach(b=>b.disabled=true);
   $('feedback').textContent=runMode==='samples'?'Running sample tests…':'Running sample and hidden tests…';
-  const complete=r=>{
-    if(worker!==job)return;
-    stopWorker();if(expire())return;
-    const results=runMode==='all'?attempt.results:(attempt.samples??={});
-    results[index]={...r,mode:runMode}; (attempt.lastRun??={})[index]=runMode;
-    save();render();
-  };
-  job.onmessage=e=>complete(e.data);
-  job.onerror=()=>complete({error:'The SQL engine could not complete this check.'});
-  timeout=setTimeout(()=>complete({error:'The query exceeded the five-second time limit.'}),5000);
-  job.postMessage({paper,index,query,mode:runMode});
+  let result;
+  try {
+    const response=await fetch('/api/sql/run',{method:'POST',signal:job.signal,
+      headers:{'Content-Type':'application/json','X-Practice-Token':csrf},
+      body:JSON.stringify({paper:paper.id,index,query,mode:runMode})});
+    result=await response.json();
+  }catch{
+    result={error:'Could not reach the HSQLDB judge. Check the server and try again.'};
+  }
+  if(submission!==job)return;
+  submission=null;
+  if(expire())return;
+  if(result.error){
+    render();$('feedback').textContent=result.error;return;
+  }
+  const results=runMode==='all'?attempt.results:(attempt.samples??={});
+  results[index]={...result,mode:runMode,engine:'HSQLDB'}; (attempt.lastRun??={})[index]=runMode;
+  save();render();
 }
 content.addEventListener('input',e=>{
   if(e.target.id!=='query'||attempt.ended||expire())return;
-  stopWorker();attempt.answers[index]=e.target.value;
+  delete e.target.dataset.dismissed;
+  stopSubmission();attempt.answers[index]=e.target.value;
   delete attempt.results[index]; if(attempt.samples)delete attempt.samples[index];
-  save(); paintEditor(); sidebar();
+  paintEditor(); save(); sidebar();
   $('attempt-summary').textContent=barText();
-  content.querySelector('[aria-current="page"]').textContent='Q'+(index+1);
+  content.querySelector('[aria-current="page"]').textContent='Q'+(questionOrder().indexOf(index)+1);
   $('feedback').innerHTML=feedback(paper.questions[index],null);
   content.querySelectorAll('.run-bar button').forEach(b=>b.disabled=false);
 });
-content.addEventListener('scroll',e=>{if(e.target.id==='query')syncScroll();},true);
+content.addEventListener('scroll',e=>{if(e.target.id==='query'){syncScroll();updateCursor();}},true);
+content.addEventListener('focusin',e=>{if(e.target.id==='query')updateCursor();});
+window.addEventListener('resize',()=>{if(paper&&document.activeElement===$('query'))updateCursor();});
 document.addEventListener('selectionchange',()=>{if(paper&&document.activeElement===$('query'))updateCursor();});
+content.addEventListener('focusout',e=>{
+  if(e.target.id==='query' && e.relatedTarget!==$('suggestion'))$('suggestion').hidden=true;
+});
 function resize(splitter, x) {
   const grid=splitter.parentElement, bounds=grid.getBoundingClientRect();
   const percent=Math.max(30,Math.min(65,100*(x-bounds.left)/bounds.width));
   grid.style.gridTemplateColumns='minmax(270px,'+percent+'fr) 9px minmax(290px,'+(100-percent)+'fr)';
 }
 content.addEventListener('pointerdown',e=>{
+  if(e.target.closest('[data-action="complete"]'))e.preventDefault();
   if(e.target.id==='splitter'){e.target.setPointerCapture(e.pointerId);e.preventDefault();}
 });
 content.addEventListener('pointermove',e=>{
@@ -212,20 +306,36 @@ content.addEventListener('keydown',e=>{
   if(e.target.id==='splitter'&&['ArrowLeft','ArrowRight'].includes(e.key)){
     e.preventDefault();resize(e.target,e.target.getBoundingClientRect().left+(e.key==='ArrowRight'?24:-24));return;
   }
-  if(e.target.id!=='query'||attempt.ended)return;
+  if(e.target.id!=='query'||attempt.ended||e.isComposing||expire())return;
+  if(e.key==='Escape'){
+    e.target.dataset.dismissed=String(e.target.selectionStart);
+    $('suggestion').hidden=true;
+  }
   if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();run('samples');}
-  if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();e.target.setRangeText('    ',e.target.selectionStart,e.target.selectionEnd,'end');e.target.dispatchEvent(new Event('input',{bubbles:true}));}
+  if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();if(!acceptKeyword(e.target))replaceQuery(e.target,e.target.selectionStart,e.target.selectionEnd,'    ');}
 });
 content.addEventListener('click',e=>{
   const action=e.target.closest('[data-action]')?.dataset.action;
   if(!action)return;
   const [cmd,id]=action.split('/');
+  if(cmd==='format'||cmd==='complete'){
+    if(attempt.ended||expire())return;
+    const editor=$('query');
+    if(cmd==='complete')acceptKeyword(editor);
+    else {
+      const formatted=sqlEditor.format(editor.value);
+      if(formatted!==editor.value)replaceQuery(editor,0,editor.value.length,formatted);
+      editor.focus();
+    }
+    return;
+  }
+  if(cmd==='shuffle'){open(papers.find(p=>p.id===id),'playlist',0,true);return;}
   if(cmd==='library'){location.hash='';return;}
   if(cmd==='set'){location.hash='set/'+id+'/0';return;}
   if(cmd==='schema'||cmd==='statement'){tab=cmd;showTab();return;}
   if(cmd==='samples'||cmd==='submit'){run(cmd==='samples'?'samples':'all');return;}
   if(cmd==='finish'&&!expire()&&confirm('Finish this set with your current submission scores?')){
-    stopWorker();attempt.ended=true;save();render();
+    stopSubmission();attempt.ended=true;save();render();
   }
   if(cmd==='again'&&confirm('Replace this completed set with a fresh two-hour attempt?')){
     attempt=fresh();save();index=0;location.hash='set/'+paper.id+'/0';render();
@@ -233,27 +343,39 @@ content.addEventListener('click',e=>{
 });
 function route() {
   const [m,id,i]=location.hash.slice(1).split('/'), p=papers.find(p=>p.id===id);
-  if(!p||!['set','practice'].includes(m)||!/^\d$/.test(i)||Number(i)>=p.questions.length){library();return;}
+  if(!p||!/^\d+$/.test(i)||Number(i)>=p.questions.length){library();return;}
+  const modes=p.topic?['practice','playlist']:['practice','set'];
+  if(p.id==='subqueries')modes.push('set');
+  if(!modes.includes(m)){library();return;}
   open(p,m,Number(i));
 }
 window.addEventListener('hashchange',()=>{if(papers)route();});
 window.addEventListener('storage',e=>{
   if(!papers)return;
   if(!paper){library();return;}
-  if(e.key===storageKey){stopWorker();attempt=read(storageKey)||fresh();render();}
+  if(e.key===storageKey){
+    stopSubmission();
+    attempt=read(storageKey)||fresh();
+    if(mode==='playlist'&&!attempt.order){route();return;}
+    render();
+  }
 });
 setInterval(tick,250);
 async function load(){
+  const session=await fetch('/api/session');
+  if(session.status===401){location.replace('/login');return;}
+  if(!session.ok)throw Error();
+  const info=await session.json();csrf=info.token;
   if(hosted){
-    const session=await fetch('/api/session');
-    if(session.status===401){location.replace('/login');return;}
-    if(!session.ok)throw Error();
-    const info=await session.json();csrf=info.token;profile=info.account.id;
+    profile=info.account.id;
     $('sql-account').textContent=info.account.name;$('account-form').hidden=false;
     const saved=await fetch('/api/sql');if(!saved.ok)throw Error();accountData=await saved.json();
     // Ignore responses from another sign-in if the cookie changed during loading.
     const check=await fetch('/api/session');if(!check.ok||(await check.json()).token!==csrf){location.reload();return;}
   }
-  const response=await fetch('sets.json');if(!response.ok)throw Error();papers=await response.json();route();
+  const response=await fetch('sets.json');if(!response.ok)throw Error();papers=await response.json();
+  totalQuestions=papers.reduce((sum,p)=>sum+p.questions.length,0);
+  $('set-count').textContent=papers.length;
+  route();
 }
 load().catch(()=>{content.textContent='Could not load the SQL sets. Reload the page to try again.';});

@@ -1,37 +1,54 @@
-// Run the shipped worker against the shipped papers, using independently generated SQLite answers.
+// Exercise the same HSQLDB judge used by the HTTP submission endpoint.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const {execFileSync} = require('node:child_process');
+const {execFileSync,spawn} = require('node:child_process');
 
 const root = path.resolve(__dirname, '..');
 const sqlDir = path.join(root, 'web', 'sql');
+const editor = vm.runInNewContext(fs.readFileSync(path.join(sqlDir,'editor.js'),'utf8')+'\nsqlEditor');
 const papers = JSON.parse(fs.readFileSync(path.join(sqlDir, 'sets.json'), 'utf8'));
-const authoring = 'import json,sys;sys.path.insert(0,"scripts");from build_sql import generate,PAPERS;print(json.dumps([[q["sql"] for q in generate(s)["questions"]] for s in PAPERS]))';
+const authoring = 'import json,sys;sys.path.insert(0,"scripts");from build_sql import generate,PAPERS,build_extra,CATALOG,TOPICS,fixture_database;papers=[generate(s) for s in PAPERS]+[build_extra(k,fixture_database)[0] for k in [*CATALOG,*TOPICS]];print(json.dumps([[q["sql"] for q in p["questions"]] for p in papers]))';
 const queries = JSON.parse(execFileSync(process.platform === 'win32' ? 'python' : 'python3', ['-c', authoring], {cwd:root}));
-let response;
-let hiddenFetches = 0;
-const hidden = JSON.parse(fs.readFileSync(path.join(sqlDir,'hidden.json'),'utf8'));
-const context = {
-  fetch: async file => {
-    assert.equal(file,'hidden.json');
-    hiddenFetches++;
-    return {ok:true,json:async()=>hidden};
-  },
-  self: {postMessage(value) { response = JSON.parse(JSON.stringify(value)); }},
-  importScripts(file) { context.initSqlJs = require(path.join(sqlDir,file)); }
-};
-vm.runInNewContext(fs.readFileSync(path.join(sqlDir,'judge.js'),'utf8'),context);
-
+const hidden = JSON.parse(fs.readFileSync(path.join(root,'sql-data','hidden.json'),'utf8'));
+const child=spawn('java',['-Xmx192m','-Dfile.encoding=UTF-8','-cp',['build','lib/*'].join(path.delimiter),'HsqlFixtures'],{cwd:root,stdio:['pipe','pipe','inherit']});
+const replies=require('node:readline').createInterface({input:child.stdout})[Symbol.asyncIterator]();
 async function submit(paper,index,query,mode='all') {
-  response = undefined;
-  await context.self.onmessage({data:{paper,index,query,mode}});
-  return response;
+  child.stdin.write(JSON.stringify({paper:paper.id,index,query,mode})+'\n');
+  const {value,done}=await replies.next();
+  assert.ok(!done,'HSQLDB test process exited');
+  const result=JSON.parse(value);
+  assert.ok(!result.error,result.error);
+  return result;
 }
 
 // Each edit is a runnable but incorrect implementation of a rule in the prompt.
 function wrongQueries(paper,index,sql) {
+  if(paper.topic){
+    // Each playlist exercises specific errors as well as rejecting empty submissions.
+    const edits={
+      'self-joins':[['a.MemberId<b.MemberId','a.MemberId<=b.MemberId'],['a.Phone=b.Phone','a.Phone<>b.Phone']],
+      'outer-joins':[['LEFT JOIN','JOIN'],['LEFT JOIN','JOIN']],
+      subqueries:[['max(JoinedOn)','min(JoinedOn)'],['Capacity>','Capacity>=']]
+    };
+    if(index<2){const [from,to]=edits[paper.id][index];return [sql.replace(from,to)];}
+    return ['SELECT * FROM ('+sql+') WHERE 1=0'];
+  }
+  const extraEdits={
+    library:[['trim(DisplayName)','DisplayName'],['DISTINCT','ALL'],['Category,3','Category,2'],['>=2','>2'],['<>','='],['NOT EXISTS','EXISTS'],['Category,Amount','Category,0 AS Amount'],['max(','min(']],
+    rail:[["'Standard'","'Unknown'"],['Qty<=3','Qty<3'],['<>','='],["'YYYY-MM'","'MM'"],['Qty>=2','Qty>2'],['NOT EXISTS','EXISTS'],['count(DISTINCT','count('],['>(', '>=(']],
+    museum:[['upper(','lower('],['2024-02-29','2024-02-28'],["'DD/MM/YYYY'","'MM/DD/YYYY'"],['count(DISTINCT','count('],['BookedOn=Opened','BookedOn>Opened'],['max(','min('],['PaidOn>BookedOn','PaidOn>=BookedOn'],['Qty>=3','Qty>3']],
+    studio:[['upper(','lower('],['min(UnitRate)','max(UnitRate)'],["='02'","='03'"],['Qty>=4','Qty>4'],['>=2','>2'],['NOT EXISTS','EXISTS'],['sum(Amount)','sum(DISTINCT Amount)'],['Capacity>(','Capacity>=(']],
+    clinic:[['right(Phone,4)','left(Phone,4)'],['>=100','>100'],['2024-03-01','2024-02-29'],['Qty>1','Qty>=1'],['IS NULL','IS NOT NULL'],['s.City<>','s.City='],['max(','min('],['HAVING sum(Amount)>','HAVING sum(Amount)>=']],
+    freight:[["instr(Category,'-')-1","instr(Category,'-')"],['/3+1','/4+1'],['max(UnitRate)-min','max(UnitRate)+min'],['UnitRate>0','UnitRate>=0'],['min(','max('],['count(DISTINCT','count('],['>=2','>2'],['NOT EXISTS','EXISTS']],
+    observatory:[["'Standard'","'Unspecified'"],['last_day(BookedOn)',"dateadd('day',-1,last_day(BookedOn))"],['sum(Qty*UnitRate)/sum(Qty)','avg(UnitRate)'],['HAVING count(DISTINCT PaidOn)','HAVING count(PaidOn)'],['f.Category=e.Category','1=1'],['max(','min('],['SELECT DISTINCT','SELECT'],['min(received-charge)','max(received-charge)']],
+  };
+  if(extraEdits[paper.id]){
+    const [from,to]=extraEdits[paper.id][index];
+    assert.ok(sql.includes(from),paper.id+' Q'+(index+1)+' missing mutation target '+from);
+    return [sql.replaceAll(from,to)];
+  }
   const [person,site,unit,payment]=paper.tables;
   const marina=paper.id==='marina', festival=paper.id==='festival';
   const edits=[];
@@ -60,9 +77,9 @@ function wrongQueries(paper,index,sql) {
       }
       break;
     case 4:
-      if(festival) edits.push(['min(c.PaidOn) AS','max(c.PaidOn) AS'],['julianday(min(c.PaidOn))','julianday(max(c.PaidOn))'],
-        ['GROUP BY c.FairId,c.StallId','GROUP BY c.StallId'],['ORDER BY 1,2','ORDER BY 1 DESC,2 DESC']);
-      else edits.push(['AS INTEGER) AS','AS INTEGER)+1 AS'],['-julianday(v.Opened)',"-julianday(v.Opened,'start of month')"],
+      if(festival) edits.push(['min(c.PaidOn) AS','max(c.PaidOn) AS'],["f.Opened,min(c.PaidOn)","f.Opened,max(c.PaidOn)"],
+        ['GROUP BY c.FairId,c.StallId,f.Opened','GROUP BY c.FairId,c.StallId,f.Opened,c.PaidOn'],['ORDER BY 1,2','ORDER BY 1 DESC,2 DESC']);
+      else edits.push(['AS INTEGER) AS','AS INTEGER)+1 AS'],["'day',v.Opened","'day',dateadd('day',1,v.Opened)"],
         ['ORDER BY p.'+payment+'Id','ORDER BY p.'+payment+'Id DESC']);
       break;
     case 5:
@@ -78,7 +95,7 @@ function wrongQueries(paper,index,sql) {
     case 7:
       edits.push(['LEFT JOIN','JOIN'],['sum(','sum(DISTINCT '],['USING('+site+'Id,'+unit+'Id)','USING('+unit+'Id)']);
       if(marina) edits.push(['WHERE due>0',''],['round(sum(due),2)','sum(round(due,2))'],['ORDER BY ARREARS DESC,OwnerId','ORDER BY ARREARS DESC,OwnerId DESC']);
-      else edits.push([sql.match(/HAVING .+? ORDER BY/)[0],'HAVING DUE>0 ORDER BY'],['>0 ORDER','>=0 ORDER'],['ORDER BY 1,2,3','ORDER BY 1,2,3 DESC']);
+      else edits.push([sql.match(/HAVING .+? ORDER BY/)[0],'HAVING coalesce(sum(p.Amount),0)>0 ORDER BY'],['>0 ORDER','>=0 ORDER'],['ORDER BY 1,2,3','ORDER BY 1,2,3 DESC']);
       break;
     case 8:
       edits.push(['LEFT JOIN '+unit,'JOIN '+unit],['LEFT JOIN '+payment,'JOIN '+payment],[festival?"f.City='Pune'":"v.City='Pune'","1=1"]);
@@ -93,7 +110,17 @@ function wrongQueries(paper,index,sql) {
 }
 
 async function main() {
-  assert.equal(papers.length,3);
+  assert.equal(editor.suggestion('sel',3,3),'SELECT');
+  assert.equal(editor.suggestion('s',1,1),'SELECT');
+  assert.equal(editor.suggestion('FROM t WHERE x IN (sel)',22,22),'SELECT');
+  for(const text of ["SELECT 'sel",'-- sel','/* sel','"sel','[sel',':sel','t.sel','Select']){
+    assert.equal(editor.suggestion(text,text.length,text.length),'',text);
+  }
+  const literal="'where  it''s FROM'";
+  const withComment="select "+literal+" as note -- from\nfrom (select 1)";
+  assert.equal(editor.format(withComment),"SELECT "+literal+" AS note -- from\nFROM (\n    SELECT 1\n)");
+  assert.equal(papers.filter(p=>!p.topic).length,10);
+  assert.deepEqual(papers.filter(p=>p.topic).map(p=>p.id),['self-joins','outer-joins','subqueries']);
   // Hand-calculated examples guard against the authoring query encoding a wrong rule.
   function expectedFor(set,index,name) {
     return hidden[set].tests[index].find(test=>test.scenario===name).expected;
@@ -104,21 +131,28 @@ async function main() {
   assert.deepEqual(expectedFor('academy',3,'2024-02-28 to 2024-03-01'),[['P','S','U',2]]);
   let checks=0,mutants=0,formerlyAccepted=0;
   for (const [set,paper] of papers.entries()) {
-    assert.equal(paper.questions.length,8);
-    assert.equal(paper.questions.reduce((sum,q)=>sum+q.marks,0),20);
+    assert.equal(paper.questions.length,paper.topic?20:8);
+    assert.equal(paper.questions.reduce((sum,q)=>sum+q.marks,0),paper.topic?50:20);
     for (const [index,query] of queries[set].entries()) {
       const cases=hidden[paper.id].tests[index], total=paper.fixtures.length+cases.length;
       assert.equal(cases.length,paper.questions[index].hiddenCount);
       assert.ok(cases.length>=15);
       assert.equal(new Set(cases.map(test=>test.fixture)).size,cases.length,'Repeated dataset for '+paper.id+' Q'+(index+1));
       checks+=total;
-      const previous=hiddenFetches;
-      assert.deepEqual(await submit(paper,index,query,'samples'),{checks:[true,true],failures:{}});
-      assert.equal(hiddenFetches,previous);
-      assert.deepEqual(await submit(paper,index,query),{checks:Array(total).fill(true),failures:{}},paper.id+' Q'+(index+1));
-      const expected=[...paper.questions[index].expected,...cases.map(test=>test.expected)];
-      const wrong=await submit(paper,index,"SELECT 'private-wrong-value' AS wrong");
-      assert.deepEqual(wrong,{checks:Array(total).fill(false),failures:{...expected}});
+      const samples=await submit(paper,index,query,'samples');
+      const question=paper.questions[index];
+      assert.deepEqual(samples.checks,[true,true],paper.id+" Q"+(index+1)+" "+JSON.stringify(samples));
+      assert.equal(samples.sampleOutputs.length,paper.fixtures.length);
+      for(const [i,output] of samples.sampleOutputs.entries()){
+        assert.deepEqual(output.columns.map(c=>c.toLowerCase()),question.columns.map(c=>c.toLowerCase()));
+        const comparable=rows=>question.ordered?rows:rows.map(row=>JSON.stringify(row)).sort();
+        assert.deepEqual(comparable(output.rows),comparable(question.expected[i]));
+      }
+      const formatted=editor.format(query);
+      assert.equal(editor.format(formatted),formatted,'Formatting must be idempotent');
+      assert.deepEqual(await submit(paper,index,formatted),{checks:Array(total).fill(true),sampleOutputs:samples.sampleOutputs},paper.id+' Q'+(index+1));
+      const wrong=await submit(paper,index,"SELECT 'private-wrong-value' AS wrong FROM (VALUES(0))");
+      assert.deepEqual(wrong,{checks:Array(total).fill(false),sampleOutputs:paper.fixtures.map(()=>({columns:['WRONG'],rows:[['private-wrong-value']]}))});
       for(const mutant of wrongQueries(paper,index,query)) {
         const result=await submit(paper,index,mutant);
         assert.ok(!result.message && !result.error,'Invalid mutation: '+mutant);
@@ -133,14 +167,33 @@ async function main() {
   const partial=query+" AND a.LearnerId <> 'A6'";
   assert.deepEqual((await submit(paper,0,partial,'samples')).checks,[true,true]);
   assert.deepEqual((await submit(paper,0,partial)).checks.slice(0,5),[true,true,false,true,true]);
-  assert.equal((await submit(paper,0,query+' UNION ALL '+query)).checks[0],false);
+  const duplicate=await submit(paper,0,query+' UNION ALL '+query);
+  assert.equal(duplicate.checks[0],false);
+  assert.equal(duplicate.sampleOutputs[0].rows.length,2*paper.questions[0].expected[0].length);
+  const empty=await submit(paper,0,'SELECT CAST(NULL AS INTEGER) AS empty FROM (VALUES(0)) WHERE 1=0','samples');
+  assert.deepEqual(empty.sampleOutputs[0],{columns:['EMPTY'],rows:[]});
+  const long=await submit(paper,0,"WITH RECURSIVE n(x) AS (VALUES(1) UNION ALL SELECT x+1 FROM n WHERE x<100) SELECT x FROM n",'samples');
+  assert.ok(long.sampleOutputs[0].truncated && long.sampleOutputs[0].rows.length < 100);
+  const hiddenError="SELECT LearnerId, LearnerName, CASE WHEN LearnerId='A6' THEN CAST(CAST(Proof AS INTEGER) AS VARCHAR(30)) ELSE Proof END AS Proof FROM ("+query+")";
+  const visible=await submit(paper,0,hiddenError,'samples');
+  const full=await submit(paper,0,hiddenError);
+  assert.deepEqual(visible.checks,[true,true]);
+  assert.ok(full.checks.slice(2).includes(false));
+  assert.deepEqual(full,{checks:full.checks,sampleOutputs:visible.sampleOutputs});
   assert.ok((await submit(paper,0,query+' ORDER BY LearnerId DESC')).checks.every(Boolean));
   assert.equal((await submit(paper,3,queries[0][3]+' DESC')).checks[0],false);
   for (const invalid of [query+'; SELECT 1','DELETE FROM Learner','SELECT unknown_field']) {
     const reply = await submit(paper,0,invalid);
     assert.ok(reply.checks.every(passed=>!passed));
+    assert.deepEqual(reply.sampleOutputs,[null,null]);
     assert.ok(reply.message && !JSON.stringify(reply).includes('unknown_field'));
   }
-  console.log(`All 24 reference solutions passed ${checks} checks. Rejected ${mutants} targeted wrong answers, including ${formerlyAccepted} that passed the previous five cases.`);
+  for (const [id,index,from,to] of [
+    ['rail',0,'coalesce(','NVL('],['museum',1,"'2024-02-29'","TO_DATE('29/02/2024','DD/MM/YYYY')"],
+    ['museum',2,"to_char(PaidOn,'DD/MM/YYYY')","TO_CHAR(PaidOn,'DD/MM/YYYY')"],['studio',0,"USER()","CURRENT_USER"]]){
+    const set=papers.findIndex(p=>p.id===id);
+    assert.ok((await submit(papers[set],index,queries[set][index].replace(from,to))).checks.every(Boolean));
+  }
+  console.log(`All ${queries.flat().length} reference solutions passed ${checks} checks. Rejected ${mutants} incorrect queries.`);
 }
-main().catch(err=>{console.error(err);process.exitCode=1;});
+main().catch(err=>{console.error(err);process.exitCode=1;}).finally(()=>child.stdin.end());

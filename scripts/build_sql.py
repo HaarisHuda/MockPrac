@@ -1,18 +1,39 @@
-"""Author the three SQL papers and compute example and alternate answers with SQLite."""
+"""Build the SQL library and calculate expected results with HSQLDB."""
 import json
-import sqlite3
+import atexit
+import os
+import subprocess
 from pathlib import Path
 from sql_edge_cases import edge_cases
+from sql_collection import CATALOG, TOPICS, build_extra
+
+
+ROOT = Path(__file__).resolve().parents[1]
+_bridge = None
+
+
+def fixture_request(request):
+    global _bridge
+    if _bridge is None:
+        (ROOT/"build").mkdir(exist_ok=True)
+        subprocess.run(["javac", "-encoding", "UTF-8", "-sourcepath", "src", "-d", "build",
+                        "scripts/HsqlFixtures.java"], cwd=ROOT, check=True)
+        _bridge = subprocess.Popen(["java", "-Dfile.encoding=UTF-8", "-cp", os.pathsep.join(["build","lib/*"]),
+                                    "HsqlFixtures"], cwd=ROOT, stdin=subprocess.PIPE,
+                                   stdout=subprocess.PIPE, text=True, encoding="utf-8")
+        atexit.register(_bridge.wait)
+        atexit.register(_bridge.stdin.close)
+    _bridge.stdin.write(json.dumps(request) + "\n")
+    _bridge.stdin.flush()
+    result = json.loads(_bridge.stdout.readline())
+    if isinstance(result, dict) and "error" in result:
+        raise ValueError(f"{result['error']} in {request.get('sql',request.get('ddl'))}")
+    return result
 
 
 def fixture_database(ddl, tables, rows):
-    db=sqlite3.connect(":memory:")
-    db.executescript("PRAGMA foreign_keys=ON;"+"".join(ddl))
-    for table,values in zip(tables,rows):
-        if values:
-            parameters=','.join('?' for _ in values[0])
-            db.executemany(f"INSERT INTO {table} VALUES ({parameters})",values)
-    return db
+    fixture_request(dict(ddl=ddl, tables=tables, rows=rows))
+    return lambda sql: fixture_request(dict(sql=sql))
 
 
 PAPERS = [
@@ -38,10 +59,10 @@ def generate(spec):
     pname, sname = person + "Name", site + "Name"
     kind, qty, rate = fields
     structure = [
-        [(pid,"TEXT PRIMARY KEY NOT NULL","Unique registered participant"),(pname,"TEXT NOT NULL","Display name, possibly shared"),("JoinYear","INTEGER NOT NULL","Year of registration"),("Proof","TEXT NOT NULL","Identity document type"),("Phone","TEXT NOT NULL","Contact number stored as text")],
-        [(sid,"TEXT PRIMARY KEY NOT NULL","Unique venue"),(sname,"TEXT NOT NULL","Venue name"),("City","TEXT NOT NULL","Venue city"),("Capacity","INTEGER NOT NULL","Published capacity"),("Opened","TEXT NOT NULL","Opening date, YYYY-MM-DD")],
-        [(sid,"TEXT NOT NULL","Parent venue"),(uid,"TEXT NOT NULL","Local identifier within the venue"),(kind,"TEXT NOT NULL","Category code"),(qty,"INTEGER NOT NULL","Billable quantity"),(rate,"REAL NOT NULL","Price per billable unit in INR"),(pid,"TEXT NOT NULL","Registered participant")],
-        [(tid,"TEXT PRIMARY KEY NOT NULL","Unique payment reference"),(sid,"TEXT NOT NULL","Venue of the allocation"),(uid,"TEXT NOT NULL","Local allocation identifier"),("Amount","REAL NOT NULL","Amount received in INR"),("PaidOn","TEXT NOT NULL","Date received, YYYY-MM-DD")],
+        [(pid,"VARCHAR(255) PRIMARY KEY NOT NULL","Unique registered participant"),(pname,"VARCHAR(255) NOT NULL","Display name, possibly shared"),("JoinYear","INTEGER NOT NULL","Year of registration"),("Proof","VARCHAR(255) NOT NULL","Identity document type"),("Phone","VARCHAR(255) NOT NULL","Contact number stored as text")],
+        [(sid,"VARCHAR(255) PRIMARY KEY NOT NULL","Unique venue"),(sname,"VARCHAR(255) NOT NULL","Venue name"),("City","VARCHAR(255) NOT NULL","Venue city"),("Capacity","INTEGER NOT NULL","Published capacity"),("Opened","DATE NOT NULL","Opening date, YYYY-MM-DD")],
+        [(sid,"VARCHAR(255) NOT NULL","Parent venue"),(uid,"VARCHAR(255) NOT NULL","Local identifier within the venue"),(kind,"VARCHAR(255) NOT NULL","Category code"),(qty,"INTEGER NOT NULL","Billable quantity"),(rate,"DECIMAL(18,6) NOT NULL","Price per billable unit in INR"),(pid,"VARCHAR(255) NOT NULL","Registered participant")],
+        [(tid,"VARCHAR(255) PRIMARY KEY NOT NULL","Unique payment reference"),(sid,"VARCHAR(255) NOT NULL","Venue of the allocation"),(uid,"VARCHAR(255) NOT NULL","Local allocation identifier"),("Amount","DECIMAL(18,6) NOT NULL","Amount received in INR"),("PaidOn","DATE NOT NULL","Date received, YYYY-MM-DD")],
     ]
     constraints = [[], [], [f"PRIMARY KEY ({sid},{uid})",f"FOREIGN KEY ({sid}) REFERENCES {site}({sid})",f"FOREIGN KEY ({pid}) REFERENCES {person}({pid})"],
                    [f"FOREIGN KEY ({sid},{uid}) REFERENCES {unit}({sid},{uid})"]]
@@ -61,15 +82,15 @@ def generate(spec):
     question("Rate threshold",f"Exclude category '{kinds[-1]}'. Select allocations whose {rate}, rounded upward to the next integer (an integer stays unchanged), is at least {threshold}. Display {sid}, {uid}, the first character of {kind} as GRADE, the constant '{label}' as FEEGROUP, and the original {rate}.",
              f"SELECT {sid},{uid},substr({kind},1,1) AS GRADE,'{label}' AS FEEGROUP,{rate} FROM {unit} WHERE {kind}<>'{kinds[-1]}' AND {rate}>{threshold-1}")
     question("Days to payment",f"For each {payment}, display {tid}, {sid}, {uid} and the whole calendar days from its venue's Opened date to PaidOn as ELAPSED_DAYS. A payment on opening day has elapsed time zero. Sort by {tid} ascending.",
-             f"SELECT p.{tid},p.{sid},p.{uid},CAST(julianday(p.PaidOn)-julianday(v.Opened) AS INTEGER) AS ELAPSED_DAYS FROM {payment} p JOIN {site} v USING ({sid}) ORDER BY p.{tid}",True)
+             f"SELECT p.{tid},p.{sid},p.{uid},CAST(datediff('day',v.Opened,p.PaidOn) AS INTEGER) AS ELAPSED_DAYS FROM {payment} p JOIN {site} v USING ({sid}) ORDER BY p.{tid}",True)
     question("Busiest opening year",f"Consider only venues with Capacity at least {mid}. Find the calendar year or years in which the largest number of those venues opened. Display the four-digit year as OPENYEAR and the count as VENUES. Include all ties.",
-             f"WITH counts AS (SELECT strftime('%Y',Opened) AS OPENYEAR,count(*) AS VENUES FROM {site} WHERE Capacity>={mid} GROUP BY 1) SELECT * FROM counts WHERE VENUES=(SELECT max(VENUES) FROM counts)")
+             f"WITH counts AS (SELECT to_char(Opened,'YYYY') AS OPENYEAR,count(*) AS VENUES FROM {site} WHERE Capacity>={mid} GROUP BY to_char(Opened,'YYYY')) SELECT * FROM counts WHERE VENUES=(SELECT max(VENUES) FROM counts)")
     question("Newest participants",f"Determine the most recent JoinYear across the entire {person} table. Among participants from that year, keep those whose Phone begins with '9'. Display {pid}, {pname}, JoinYear and {sid} for every venue where they hold an allocation. Display each participant–venue combination once. Sort by {pid}, then {sid}, ascending.",
              f"SELECT DISTINCT a.{pid},a.{pname},a.JoinYear,u.{sid} FROM {person} a JOIN {unit} u USING({pid}) WHERE a.JoinYear=(SELECT max(JoinYear) FROM {person}) AND a.Phone LIKE '9%' ORDER BY 1,4",True)
     question("Outstanding balances",f"For each allocation, compute its charge as {qty} × {rate}. Subtract all payments for that allocation, counting an unpaid allocation as zero received. Keep balances that are positive before rounding. Display {pid}, {sid}, {uid} and the balance rounded to two decimal places as DUE. Sort ascending by the first three columns. Local allocation IDs may repeat across venues.",
-             f"SELECT u.{pid},u.{sid},u.{uid},round(u.{qty}*u.{rate}-coalesce(sum(p.Amount),0),2) AS DUE FROM {unit} u LEFT JOIN {payment} p USING({sid},{uid}) GROUP BY u.{sid},u.{uid} HAVING u.{qty}*u.{rate}-coalesce(sum(p.Amount),0)>0 ORDER BY 1,2,3",True)
+             f"SELECT u.{pid},u.{sid},u.{uid},round(u.{qty}*u.{rate}-coalesce(sum(p.Amount),0),2) AS DUE FROM {unit} u LEFT JOIN {payment} p USING({sid},{uid}) GROUP BY u.{sid},u.{uid},u.{pid},u.{qty},u.{rate} HAVING u.{qty}*u.{rate}-coalesce(sum(p.Amount),0)>0 ORDER BY 1,2,3",True)
     question("Venue collection register",f"List every venue in Pune, including those without allocations. Display {sid}, allocation ID as ALLOCATION, payment ID as REFERENCE and PaidOn as RECEIVED. Preserve every payment. For unpaid allocations keep the allocation ID and display 'NA' in both payment fields. For a venue without allocations display 'NA' in all three missing fields. Sort by {sid}, ALLOCATION and REFERENCE ascending.",
-             f"SELECT v.{sid},coalesce(u.{uid},'NA') AS ALLOCATION,coalesce(p.{tid},'NA') AS REFERENCE,coalesce(p.PaidOn,'NA') AS RECEIVED FROM {site} v LEFT JOIN {unit} u USING({sid}) LEFT JOIN {payment} p USING({sid},{uid}) WHERE v.City='Pune' ORDER BY 1,2,3",True)
+             f"SELECT v.{sid},coalesce(u.{uid},'NA') AS ALLOCATION,coalesce(p.{tid},'NA') AS REFERENCE,coalesce(to_char(p.PaidOn,'YYYY-MM-DD'),'NA') AS RECEIVED FROM {site} v LEFT JOIN {unit} u USING({sid}) LEFT JOIN {payment} p USING({sid},{uid}) WHERE v.City='Pune' ORDER BY 1,2,3",True)
 
     # Give the later papers different query decisions within the same marking scheme.
     def replace(number, title, prompt, sql, ordered=False):
@@ -87,7 +108,7 @@ def generate(spec):
                 "WITH m AS (SELECT MarinaId,count(DISTINCT OwnerId) AS OWNERS FROM Lease GROUP BY MarinaId) SELECT * FROM m WHERE OWNERS=(SELECT max(OWNERS) FROM m)")
         replace(7, "Owner account arrears",
                 "Compute each lease's invoice as Days times DailyRate. Add all deposits for that lease using both MarinaId and LeaseId. An unpaid lease has zero deposits. Sum only positive lease balances per owner. Owners cannot offset one lease with excess credit on another. Display OwnerId and the total rounded to two decimal places as ARREARS, highest first, breaking ties by OwnerId ascending.",
-                "WITH bills AS (SELECT OwnerId,l.MarinaId,l.LeaseId,Days*DailyRate-coalesce(sum(Amount),0) AS due FROM Lease l LEFT JOIN Deposit d USING(MarinaId,LeaseId) GROUP BY l.MarinaId,l.LeaseId) SELECT OwnerId,round(sum(due),2) AS ARREARS FROM bills WHERE due>0 GROUP BY OwnerId ORDER BY ARREARS DESC,OwnerId", True)
+                "WITH bills AS (SELECT OwnerId,l.MarinaId,l.LeaseId,Days*DailyRate-coalesce(sum(Amount),0) AS due FROM Lease l LEFT JOIN Deposit d USING(MarinaId,LeaseId) GROUP BY l.MarinaId,l.LeaseId,OwnerId,Days,DailyRate) SELECT OwnerId,round(sum(due),2) AS ARREARS FROM bills WHERE due>0 GROUP BY OwnerId ORDER BY ARREARS DESC,OwnerId", True)
     if key == "festival":
         replace(1, "Shared trader names",
                 "List each trader name registered under more than one TraderId, regardless of proof type or registration year. Return TraderName and the number of registrations as REGISTRATIONS. List each shared name once.",
@@ -97,7 +118,7 @@ def generate(spec):
                 "SELECT FairId,StallId,AreaSqM,CASE WHEN AreaSqM<=3 THEN 'Kiosk' WHEN AreaSqM<=5 THEN 'Standard' ELSE 'Pavilion' END AS BAND FROM Stall")
         replace(4, "First collection delay",
                 "For every stall with at least one collection, find the earliest PaidOn date for that stall. Display FairId, StallId, that date as FIRST_PAID, and whole calendar days since the fair's Opened date as WAIT_DAYS. Sort by FairId and StallId ascending. StallId is unique only within a fair.",
-                "SELECT c.FairId,c.StallId,min(c.PaidOn) AS FIRST_PAID,cast(julianday(min(c.PaidOn))-julianday(f.Opened) AS INTEGER) AS WAIT_DAYS FROM Collection c JOIN Fair f USING(FairId) GROUP BY c.FairId,c.StallId ORDER BY 1,2", True)
+                "SELECT c.FairId,c.StallId,min(c.PaidOn) AS FIRST_PAID,cast(datediff('day',f.Opened,min(c.PaidOn)) AS INTEGER) AS WAIT_DAYS FROM Collection c JOIN Fair f USING(FairId) GROUP BY c.FairId,c.StallId,f.Opened ORDER BY 1,2", True)
         replace(8, "Fair receipts summary",
                 "For every fair in Pune, display FairId, the number of stalls as STALLS, the number of collection receipts as RECEIPTS and the total amount received, rounded to two decimal places, as COLLECTED. Include fairs without stalls and stalls without receipts. Missing counts and totals must be zero. Count each stall once even if it has several receipts. Sort by FairId ascending.",
                 "SELECT f.FairId,count(DISTINCT s.StallId) AS STALLS,count(c.CollectionId) AS RECEIPTS,round(coalesce(sum(c.Amount),0),2) AS COLLECTED FROM Fair f LEFT JOIN Stall s USING(FairId) LEFT JOIN Collection c USING(FairId,StallId) WHERE f.City='Pune' GROUP BY f.FairId ORDER BY 1", True)
@@ -139,10 +160,9 @@ def generate(spec):
     for rows in fixtures:
         db=fixture_database(ddl,tables,rows)
         for q in questions:
-            result=db.execute(q["sql"])
-            q["columns"]=[d[0] for d in result.description]
-            q["expected"].append(result.fetchall())
-        db.close()
+            result=db(q["sql"])
+            q["columns"]=result["columns"]
+            q["expected"].append(result["rows"])
     return dict(id=key,title=title,story=story,tables=tables,structure=structure,keys=constraints,ddl=ddl,fixtures=fixtures,questions=questions)
 
 
@@ -162,15 +182,28 @@ if __name__=="__main__":
                     fixture_ids[key]=len(pack["fixtures"])
                     pack["fixtures"].append(rows)
                 db=fixture_database(paper["ddl"],paper["tables"],rows)
-                try:
-                    expected=db.execute(q["sql"]).fetchall()
-                finally:
-                    db.close()
+                expected=db(q["sql"])["rows"]
                 tests.append(dict(fixture=fixture_ids[key],scenario=name,expected=expected))
             pack["tests"].append(tests)
             q["hiddenCount"]=len(tests)
             del q["sql"]
             q["expected"]=q["expected"][:2]
+    for key in [*CATALOG, *TOPICS]:
+        paper, labels = build_extra(key, fixture_database)
+        if key in TOPICS:
+            paper["topic"] = True
+        fixtures = paper["fixtures"]
+        paper["fixtures"] = fixtures[:2]
+        tests = []
+        for q in paper["questions"]:
+            del q["sql"]
+            tests.append([dict(fixture=i, scenario=label, expected=rows)
+                          for i,(label,rows) in enumerate(zip(labels[2:],q["expected"][2:],strict=True))])
+            q["hiddenCount"] = len(tests[-1])
+            q["expected"] = q["expected"][:2]
+        hidden[key] = dict(fixtures=fixtures[2:],tests=tests)
+        papers.append(paper)
     path=Path(__file__).resolve().parents[1]/"web/sql/sets.json"
     path.write_text(json.dumps(papers,indent=2,ensure_ascii=False),encoding="utf-8")
-    path.with_name("hidden.json").write_text(json.dumps(hidden,ensure_ascii=False),encoding="utf-8")
+    (ROOT/"sql-data").mkdir(exist_ok=True)
+    (ROOT/"sql-data/hidden.json").write_text(json.dumps(hidden,ensure_ascii=False),encoding="utf-8")

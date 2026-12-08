@@ -82,6 +82,12 @@ public class PracticeServer {
                 require((session==null?TOKEN:session.csrf()).equals(ex.getRequestHeaders().getFirst("X-Practice-Token")),403,"Reload the app before saving or running.");
             }
             if(path.equals("/api/session")&&method.equals("GET")){json(ex,200,map("token",session==null?TOKEN:session.csrf(),"java",System.getProperty("java.version"),"account",session==null?null:session.profile()));return;}
+            if(path.equals("/api/sql/run") && method.equals("POST")){
+                var request=body(ex);
+                require(JUDGE.tryAcquire(),409,"Another submission is running. Try again when it finishes.");
+                try {json(ex,200,SqlJudge.submit(request));} finally {JUDGE.release();}
+                return;
+            }
             if(path.equals("/api/sql")&&session!=null){login.sql(ex,session,method,q);return;}
             if(path.equals("/api/problems")&&method.equals("GET")){json(ex,200,readJson(ROOT.resolve("problems/index.json")));return;}
             if(path.equals("/api/problem")&&method.equals("GET")){json(ex,200,problem(q.get("id")));return;}
@@ -122,8 +128,8 @@ public class PracticeServer {
             }
             require(method.equals("GET"),405,"Method not allowed.");
             String file=switch(path){case "/" -> "index.html";case "/sql/" -> "sql/index.html";default -> path.substring(1);};
-            require(Set.of("index.html","app.js","style.css","sql/index.html","sql/practice.js","sql/sql.css",
-                    "sql/lab.css","sql/judge.js","sql/sql-asm.js","sql/sets.json","sql/hidden.json","sql/LICENSE-sql.js.txt").contains(file),404,"Not found.");
+            require(Set.of("index.html","app.js","style.css","sql/index.html","sql/practice.js","sql/editor.js","sql/sql.css",
+                    "sql/lab.css","sql/sets.json").contains(file),404,"Not found.");
             String type=switch(file.substring(file.lastIndexOf('.')+1)){
                 case "js" -> "text/javascript"; case "css" -> "text/css"; case "json" -> "application/json";
                 case "txt" -> "text/plain"; default -> "text/html";

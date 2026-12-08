@@ -2,7 +2,9 @@
 
 
 
-Choose **SQL practice** in the app to open Training Academy, Marina Reservations or Festival Stalls. Each paper has four related tables and eight questions worth 20 marks. Start a two-hour paper or select an individual question for untimed practice. **Run Samples** checks two visible datasets. **Submit solution** adds 15–20 hidden tests tailored to the question and awards its marks when every check passes. Failed checks show only the expected table.
+Choose **SQL practice** for ten papers containing 80 questions. Queries run on the bundled HyperSQL (HSQLDB 2.7.4) engine. Each paper has four related tables, four 2-mark questions and four 3-mark questions. Start a two-hour paper for 20 marks or pick an individual question for untimed practice. **Run Samples** lets you compare your query's actual output with the expected table for each sample. **Submit solution** includes the same comparison and reports **Passed** or **Failed** for each of the 15–20 hidden tests. A question earns full marks when every check passes.
+
+Under **Topic playlists**, practice 20 self joins, 20 outer joins, and 20 subqueries. Open any question directly or start a shuffled playlist. The subquery collection also has a two-hour set.
 
 New here? [Start practicing in three steps](setup.md).
 
@@ -16,7 +18,7 @@ For a shared website, [host both tracks on one Oracle Cloud VM](deploy/README.md
 4. When the terminal says the app is ready, open **http://localhost:8765** in a browser.
 5. Keep that terminal open while practicing. Press Ctrl+C in it to stop the server.
 
-The launcher compiles the small server locally. No Node.js, Python, Maven, database, API key, account, or internet connection is needed to run the app. Java 17 is the tested version; newer JDKs can run the same source.
+The launcher compiles the server locally. The JDK and the bundled HSQLDB JAR are sufficient for offline practice. Java 17 is the tested version.
 
 For macOS/Linux, run `sh start.sh` from the project directory. The shell launcher is supplied; Windows is the platform validated in this workspace.
 

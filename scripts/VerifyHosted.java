@@ -75,7 +75,16 @@ class VerifyHosted {
             String slot="/api/sql?slot=academy-practice", payload="{\"version\":0,\"attempt\":{\"answers\":{\"0\":\"select 1\"}}}";
             check(request(slot,a,"PUT",payload,"invalid").statusCode()==403,"CSRF");
             check(request(slot,a,"PUT",payload,csrf).statusCode()==200,"SQL save");
+            for(String set:List.of("library","rail","museum","studio","clinic","freight","observatory")){
+                for(String mode:List.of("practice","set")){
+                    check(request("/api/sql?slot="+set+"-"+mode,a,"PUT",payload,csrf).statusCode()==200,"save "+set+" "+mode);
+                }
+            }
             check(request(slot,a,"PUT",payload,csrf).statusCode()==409,"concurrent SQL conflict");
+            for(String topic:List.of("self-joins","outer-joins","subqueries")){
+                check(request("/api/sql?slot="+topic+"-practice",a,"PUT",payload,csrf).statusCode()==200,"playlist save "+topic);
+            }
+            check(request("/api/sql?slot=subqueries-set",a,"PUT",payload,csrf).statusCode()==200,"timed subquery set save");
             check(request("/api/sql",b,"GET","",null).body().equals("{}"),"SQL account boundary");
             check(request("/api/sql",a,"GET","",null).body().contains("select 1"),"SQL persistence");
             check(request("/auth/logout",a,"POST","",null).statusCode()==303&&request("/api/session",a,"GET","",null).statusCode()==401,"logout");
@@ -85,6 +94,12 @@ class VerifyHosted {
                 var files=new LinkedHashMap<String,Object>();
                 for(String name:PracticeServer.editableDefaults(p).keySet())files.put(name,Files.readString(root.resolve("solutions/"+PROBLEM+"/"+name)));
                 check("passed".equals(HostedJudge.run(p,files,"all").get("status")),"full rootless container submission");
+                var sqlJob=SqlJudge.job(Map.of("paper","academy","index",0L,"mode","all","query",
+                    "SELECT a.LearnerId,a.LearnerName,a.Proof FROM Learner a WHERE EXISTS (SELECT 1 FROM Learner b WHERE a.LearnerId<>b.LearnerId AND a.LearnerName=b.LearnerName AND a.Proof=b.Proof)"),
+                    PracticeServer.arr(PracticeServer.readJson(root.resolve("web/sql/sets.json"))),
+                    PracticeServer.obj(PracticeServer.readJson(root.resolve("sql-data/hidden.json"))));
+                var checks=PracticeServer.arr(HostedJudge.isolated(sqlJob).get("checks"));
+                check(checks.size()>2 && checks.stream().allMatch(Boolean.TRUE::equals),"full HSQLDB container submission");
             }
             System.out.println("Hosted login, callback, two-account isolation, account saves, conflicts and logout passed.");
         }finally{

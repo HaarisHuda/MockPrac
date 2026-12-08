@@ -45,7 +45,7 @@ javac -encoding UTF-8 -sourcepath src -d build src/PracticeServer.java
 podman build -f deploy/Judge.Containerfile -t localhost/mockprac-judge:1 .
 ```
 
-Run the build as the same ordinary user who will run Practice Lab. The app starts a fresh network-disabled container for each Java submission. The container receives just that submission through standard input and has no mounted host directories.
+Run the build as the same ordinary user who will run Practice Lab. Each hosted Java or SQL submission runs in a fresh network-disabled container. SQL jobs receive the selected fixtures through standard input and use the bundled HSQLDB driver. When updating an existing installation, rebuild this image and restart the service.
 
 Check that `podman info --format '{{.Host.CgroupControllers}}'` lists `cpu`, `memory` and `pids`. If a controller is missing on this VM, run `sudo systemctl edit user@.service`, add the lines below, then reboot the VM and reconnect. [Rootless resource limits](https://github.com/containers/podman/blob/main/troubleshooting.md) · [Podman run options](https://docs.podman.io/en/latest/markdown/podman-run.1.html)
 
@@ -69,7 +69,7 @@ javac -encoding UTF-8 -sourcepath src -d build scripts/VerifyHosted.java
 java -Djdk.httpclient.allowRestrictedHeaders=host -cp build VerifyHosted --runner
 ```
 
-Look for the line ending in **logout passed**. The test first checks two disposable accounts, then runs a reference Java submission inside Podman before printing that line.
+Look for the line ending in **logout passed**. The test checks two disposable accounts and runs reference Java and HSQLDB submissions inside Podman.
 
 ## 4. Start the site
 
