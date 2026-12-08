@@ -160,83 +160,164 @@ Club cashier summary
 For every club report ClubId, the number of distinct bookings as BOOKINGS, the number of receipts as RECEIPTS and the total amount rounded to two decimals as TOTAL_PAID. Show zero for missing counts and sums. Count a booking only once even if paid in instalments.
 SELECT c.ClubId,count(DISTINCT b.BookingId) AS BOOKINGS,count(r.ReceiptId) AS RECEIPTS,round(coalesce(sum(r.Amount),0),2) AS TOTAL_PAID FROM Club c LEFT JOIN Booking b USING(ClubId) LEFT JOIN Receipt r USING(ClubId,BookingId) GROUP BY c.ClubId
 
-## subqueries
-Newest registrations
-Find all members who joined on the most recent registration date in the entire register. Return MemberId, DisplayName and JoinedOn. Keep every member tied on that date.
-SELECT MemberId,DisplayName,JoinedOn FROM Member WHERE JoinedOn=(SELECT max(JoinedOn) FROM Member)
+## independent-subqueries
+Opening-day clubs
+The network wants to recognise its original venues. Display ClubId, ClubName and Opened for every club that opened on the first opening date anywhere in the network. Keep ties.
+SELECT ClubId,ClubName,Opened FROM Club WHERE Opened=(SELECT min(Opened) FROM Club)
 
-Above-average club capacity
-Display ClubId, ClubName and Capacity for clubs with capacity strictly above the average of all clubs. Compare with the unrounded average. Sort by Capacity descending and ClubId ascending.
-SELECT ClubId,ClubName,Capacity FROM Club WHERE Capacity>(SELECT avg(Capacity) FROM Club) ORDER BY Capacity DESC,ClubId
+Bookings below the busiest session
+Find bookings with fewer hours than the largest single booking in the register. Display ClubId, BookingId and Qty. Exclude every booking tied for largest, even if all bookings have the same length.
+SELECT ClubId,BookingId,Qty FROM Booking WHERE Qty<(SELECT max(Qty) FROM Booking)
 
-Members on the tennis register
-List MemberId and DisplayName for members who made at least one 'A-Tennis' booking. Display each member once regardless of the number of clubs or bookings involved.
-SELECT MemberId,DisplayName FROM Member WHERE MemberId IN (SELECT MemberId FROM Booking WHERE Category='A-Tennis')
+Cities without a member branch
+The network wants a list of underserved cities. Display HomeCity once for each city where a member lives but no club is located. Sort the cities alphabetically.
+SELECT DISTINCT HomeCity FROM Member WHERE HomeCity NOT IN (SELECT City FROM Club) ORDER BY HomeCity
 
-Smallest positive receipt
-Find all receipts equal to the smallest strictly positive receipt amount recorded anywhere. Return ReceiptId, ClubId and Amount. If there is no positive receipt, return zero rows.
-SELECT ReceiptId,ClubId,Amount FROM Receipt WHERE Amount=(SELECT min(Amount) FROM Receipt WHERE Amount>0)
+Members who tried swimming
+Display MemberId and JoinedOn for each member who made a booking in category 'B-Swim'. A member with several swimming bookings must appear only once. Sort by JoinedOn and then MemberId, both ascending.
+SELECT MemberId,JoinedOn FROM Member WHERE MemberId IN (SELECT MemberId FROM Booking WHERE Category='B-Swim') ORDER BY JoinedOn,MemberId
 
-Clubs with no receipts
-List ClubId and City for clubs whose identifier never appears on a receipt. This includes clubs that have bookings and clubs that have never taken a booking.
-SELECT ClubId,City FROM Club WHERE ClubId NOT IN (SELECT ClubId FROM Receipt)
+Receipts on the last booking day
+Find receipts issued on the most recent BookedOn date across all bookings. A receipt can qualify even if its own booking was made earlier. Return ReceiptId, PaidOn and Amount.
+SELECT ReceiptId,PaidOn,Amount FROM Receipt WHERE PaidOn=(SELECT max(BookedOn) FROM Booking)
 
-Residents of large-club cities
-List each MemberId and HomeCity if the member lives in a city with at least one club of capacity 60 or above. A member qualifies even without a booking. Return each member once.
-SELECT MemberId,HomeCity FROM Member WHERE HomeCity IN (SELECT City FROM Club WHERE Capacity>=60)
+Available membership tiers
+The desk offers the same tiers as its Pune registrations. List MemberId and Tier for members outside Pune whose recorded tier appears on at least one Pune member. A missing tier never qualifies.
+SELECT MemberId,Tier FROM Member WHERE HomeCity<>'Pune' AND Tier IN (SELECT Tier FROM Member WHERE HomeCity='Pune')
 
-Rates above the tennis benchmark
-Return ClubId, BookingId and UnitRate for bookings of any category whose rate exceeds the mean rate of all 'A-Tennis' bookings. Use the unrounded mean, counting each tennis booking once. When there are no tennis bookings, return no rows.
-SELECT ClubId,BookingId,UnitRate FROM Booking WHERE UnitRate>(SELECT avg(UnitRate) FROM Booking WHERE Category='A-Tennis')
+Prices below a swimming session
+Display ClubId, BookingId and UnitRate for bookings priced strictly below the highest hourly rate charged for 'B-Swim'. Compare bookings from all categories. If there are no swimming bookings, return no rows.
+SELECT ClubId,BookingId,UnitRate FROM Booking WHERE UnitRate<(SELECT max(UnitRate) FROM Booking WHERE Category='B-Swim')
 
-Clubs serving repeat demand
-Display ClubId and ClubName for clubs that have bookings from at least two distinct members. A member who made two bookings at one club counts only once there.
-SELECT ClubId,ClubName FROM Club WHERE ClubId IN (SELECT ClubId FROM Booking GROUP BY ClubId HAVING count(DISTINCT MemberId)>=2)
+Clubs used by contactable members
+List each ClubId and ClubName where at least one booking was made by a member with a recorded phone number. Multiple qualifying bookings at a club contribute one row.
+SELECT ClubId,ClubName FROM Club WHERE ClubId IN (SELECT ClubId FROM Booking WHERE MemberId IN (SELECT MemberId FROM Member WHERE Phone IS NOT NULL))
 
-Latest-year phone directory
-List MemberId, Phone and JoinedOn for members whose phone begins with 9 and who joined in the latest calendar year represented by any member. Determine that year before applying the phone filter. Sort by MemberId ascending.
-SELECT MemberId,Phone,JoinedOn FROM Member WHERE Phone LIKE '9%' AND year(JoinedOn)=(SELECT max(year(JoinedOn)) FROM Member) ORDER BY MemberId
+Receipts above a typical payment
+Compare each receipt with the average of all strictly positive receipt amounts across the network. Return ReceiptId and Amount when the receipt is strictly above that unrounded average. Count repeated amounts separately.
+SELECT ReceiptId,Amount FROM Receipt WHERE Amount>(SELECT avg(Amount) FROM Receipt WHERE Amount>0)
 
-Second distinct hourly rate
-Find every booking at the second-highest distinct hourly rate across all clubs. Display ClubId, BookingId and UnitRate. Ties for highest occupy one rate level. If there is only one rate level, return zero rows.
-SELECT ClubId,BookingId,UnitRate FROM Booking WHERE UnitRate=(SELECT max(UnitRate) FROM Booking WHERE UnitRate<(SELECT max(UnitRate) FROM Booking))
+February attendance exceptions
+The events team has a list for 28 and 29 February 2024. Display MemberId and DisplayName for members who made no booking on either date. Members with bookings outside that period still qualify.
+SELECT MemberId,DisplayName FROM Member WHERE MemberId NOT IN (SELECT MemberId FROM Booking WHERE BookedOn BETWEEN DATE '2024-02-28' AND DATE '2024-02-29')
 
-Largest club in each city
-List ClubId, City and Capacity for every club with the highest capacity within its own city. Include ties and cities with only one club.
-SELECT c.ClubId,c.City,c.Capacity FROM Club c WHERE c.Capacity=(SELECT max(d.Capacity) FROM Club d WHERE d.City=c.City)
+Second opening date
+Display ClubId and Opened for clubs that opened on the second distinct opening date in the network. Count a date once even if several clubs opened together. Return no rows if fewer than two dates exist.
+SELECT ClubId,Opened FROM Club WHERE Opened=(SELECT min(Opened) FROM Club WHERE Opened>(SELECT min(Opened) FROM Club))
 
-Above the local hourly rate
-Return ClubId, BookingId and UnitRate for bookings whose rate exceeds the average rate at that same club. Include the current booking in the local average. Compare before rounding.
-SELECT b.ClubId,b.BookingId,b.UnitRate FROM Booking b WHERE b.UnitRate>(SELECT avg(x.UnitRate) FROM Booking x WHERE x.ClubId=b.ClubId)
+Members with a multi-sport record
+Display MemberId and DisplayName for members who booked at least two distinct categories anywhere in the network. Two bookings of the same category count as one category, even at different clubs.
+SELECT MemberId,DisplayName FROM Member WHERE MemberId IN (SELECT MemberId FROM Booking GROUP BY MemberId HAVING count(DISTINCT Category)>=2)
 
-Members without a home booking
-Find members who have never booked at a club in their home city. Include members with no bookings. Return MemberId and HomeCity once per member, sorted by MemberId ascending.
-SELECT m.MemberId,m.HomeCity FROM Member m WHERE NOT EXISTS (SELECT 1 FROM Booking b JOIN Club c USING(ClubId) WHERE b.MemberId=m.MemberId AND c.City=m.HomeCity) ORDER BY m.MemberId
+Days with above-average receipts
+For each payment date, total the receipts on that date. Display PaidOn and its total as DAILY_TOTAL only if the total is strictly above the average of the daily totals. Include dates with receipts worth zero in that average. Sort by PaidOn ascending.
+SELECT PaidOn,sum(Amount) AS DAILY_TOTAL FROM Receipt GROUP BY PaidOn HAVING sum(Amount)>(SELECT avg(total) FROM (SELECT sum(Amount) AS total FROM Receipt GROUP BY PaidOn) d) ORDER BY PaidOn
 
-First instalments
-For every booking with receipts, find all receipts issued on its earliest payment date. Display ClubId, BookingId, ReceiptId and PaidOn. Use both booking identifiers and keep ties.
-SELECT r.ClubId,r.BookingId,r.ReceiptId,r.PaidOn FROM Receipt r WHERE r.PaidOn=(SELECT min(s.PaidOn) FROM Receipt s WHERE s.ClubId=r.ClubId AND s.BookingId=r.BookingId)
+Club bookings with split receipts
+List ClubId, BookingId and MemberId for bookings with two or more receipts. Two receipts with equal amounts still count separately. BookingId is unique only within a club.
+SELECT ClubId,BookingId,MemberId FROM Booking WHERE (ClubId,BookingId) IN (SELECT ClubId,BookingId FROM Receipt GROUP BY ClubId,BookingId HAVING count(*)>=2)
 
-Largest party per member
-List each member's bookings whose Qty equals that member's largest Qty across all clubs. Display MemberId, ClubId, BookingId and Qty. Return every booking tied for largest.
-SELECT b.MemberId,b.ClubId,b.BookingId,b.Qty FROM Booking b WHERE b.Qty=(SELECT max(x.Qty) FROM Booking x WHERE x.MemberId=b.MemberId)
+Same charge as a tennis booking
+For each booking outside 'A-Tennis', calculate Qty times UnitRate. Display ClubId, BookingId and that product as CHARGE when it equals the charge of any tennis booking anywhere. Matching more than one tennis booking must not duplicate the row.
+SELECT ClubId,BookingId,Qty*UnitRate AS CHARGE FROM Booking WHERE Category<>'A-Tennis' AND Qty*UnitRate IN (SELECT Qty*UnitRate FROM Booking WHERE Category='A-Tennis')
 
-Bookings paid in full
-Identify bookings for which the sum of receipts is at least Qty times UnitRate. Treat missing receipts as zero, so a free booking qualifies. Display ClubId and BookingId once per qualifying booking.
-SELECT b.ClubId,b.BookingId FROM Booking b WHERE coalesce((SELECT sum(r.Amount) FROM Receipt r WHERE r.ClubId=b.ClubId AND r.BookingId=b.BookingId),0)>=b.Qty*b.UnitRate
+Phone directory for busy cities
+Display MemberId, HomeCity and Phone for members with a recorded phone who live in a city with at least two clubs. Count club registrations even when two clubs have the same name. Sort by HomeCity and then MemberId ascending.
+SELECT MemberId,HomeCity,Phone FROM Member WHERE Phone IS NOT NULL AND HomeCity IN (SELECT City FROM Club GROUP BY City HAVING count(*)>=2) ORDER BY HomeCity,MemberId
 
-Exclusive local category
-Find bookings whose category appears exactly once within that club. The same category can occur at other clubs. Display ClubId, BookingId and Category for each qualifying booking.
-SELECT b.ClubId,b.BookingId,b.Category FROM Booking b WHERE NOT EXISTS (SELECT 1 FROM Booking x WHERE x.ClubId=b.ClubId AND x.Category=b.Category AND x.BookingId<>b.BookingId)
+Categories with the most hours
+Total Qty for each category across all clubs. Return Category and its hours as TOTAL_HOURS for every category tied for the largest total. Include a category even if all its bookings were free.
+WITH hours AS (SELECT Category,sum(Qty) AS TOTAL_HOURS FROM Booking GROUP BY Category) SELECT Category,TOTAL_HOURS FROM hours WHERE TOTAL_HOURS=(SELECT max(TOTAL_HOURS) FROM hours)
 
-Receipts above their booking average
-For each receipt, compare its amount with the unrounded average of receipts for its own booking. Display ReceiptId, ClubId, BookingId and Amount only when strictly above that average. A lone receipt cannot qualify.
-SELECT r.ReceiptId,r.ClubId,r.BookingId,r.Amount FROM Receipt r WHERE r.Amount>(SELECT avg(s.Amount) FROM Receipt s WHERE s.ClubId=r.ClubId AND s.BookingId=r.BookingId)
+Unpaid members of the swimming group
+For the swimming desk, list MemberId and DisplayName for members with at least one 'B-Swim' booking who have never received a receipt on any of their bookings. A zero-amount receipt counts. Match receipts using both parts of the booking key.
+SELECT MemberId,DisplayName FROM Member WHERE MemberId IN (SELECT MemberId FROM Booking WHERE Category='B-Swim') AND MemberId NOT IN (SELECT b.MemberId FROM Booking b JOIN Receipt r USING(ClubId,BookingId))
 
-Returning members at a club
-Identify bookings made after an earlier booking by the same member at the same club. Earlier means a strictly earlier calendar date. Display ClubId, BookingId, MemberId and BookedOn once per later booking.
-SELECT b.ClubId,b.BookingId,b.MemberId,b.BookedOn FROM Booking b WHERE EXISTS (SELECT 1 FROM Booking x WHERE x.MemberId=b.MemberId AND x.ClubId=b.ClubId AND x.BookedOn<b.BookedOn)
+Capacity above the city benchmark
+Calculate each city's total club capacity. Return City and its total as CITY_CAPACITY when the total exceeds the average of the city totals. Compare before rounding, and count each city once in the benchmark.
+WITH totals AS (SELECT City,sum(Capacity) AS CITY_CAPACITY FROM Club GROUP BY City) SELECT City,CITY_CAPACITY FROM totals WHERE CITY_CAPACITY>(SELECT avg(CITY_CAPACITY) FROM totals)
 
-Clubs with every booking receipted
-Display ClubId and ClubName for active clubs where every booking has at least one receipt. Exclude clubs with no bookings. A zero-amount receipt counts, and a receipt at a different club cannot settle a booking here.
-SELECT c.ClubId,c.ClubName FROM Club c WHERE EXISTS (SELECT 1 FROM Booking b WHERE b.ClubId=c.ClubId) AND NOT EXISTS (SELECT 1 FROM Booking b WHERE b.ClubId=c.ClubId AND NOT EXISTS (SELECT 1 FROM Receipt r WHERE r.ClubId=b.ClubId AND r.BookingId=b.BookingId))
+Receipts for the busiest members
+Count bookings across all clubs for each member who booked. Find the highest booking count and include every member tied at that count. For their bookings display MemberId, ReceiptId and Amount, one row per receipt. Bookings without receipts contribute to the count but produce no output row.
+WITH visits AS (SELECT MemberId,count(*) AS n FROM Booking GROUP BY MemberId) SELECT b.MemberId,r.ReceiptId,r.Amount FROM Booking b JOIN Receipt r USING(ClubId,BookingId) WHERE b.MemberId IN (SELECT MemberId FROM visits WHERE n=(SELECT max(n) FROM visits))
+
+## correlated-subqueries
+Town booking check
+For each member, check whether they have ever booked at a club in their home city. Display MemberId and DisplayName once for each qualifying member, regardless of how many local bookings they made.
+SELECT m.MemberId,m.DisplayName FROM Member m WHERE EXISTS (SELECT 1 FROM Booking b JOIN Club c USING(ClubId) WHERE b.MemberId=m.MemberId AND c.City=m.HomeCity)
+
+Local opening pioneers
+Find clubs that opened on the earliest opening date within their own city. Display City, ClubId and Opened. Keep all ties, including the only club in a city.
+SELECT c.City,c.ClubId,c.Opened FROM Club c WHERE c.Opened=(SELECT min(x.Opened) FROM Club x WHERE x.City=c.City)
+
+Member visit counter
+Display every MemberId and the number of bookings that member made as VISITS. Count each booking even when its local BookingId repeats at another club. Show zero for members who never booked.
+SELECT m.MemberId,(SELECT count(*) FROM Booking b WHERE b.MemberId=m.MemberId) AS VISITS FROM Member m
+
+Last payment at each club
+List ReceiptId, ClubId and PaidOn for all receipts on the latest payment date at their own club. Include every receipt tied on that date, even if two are for the same booking.
+SELECT r.ReceiptId,r.ClubId,r.PaidOn FROM Receipt r WHERE r.PaidOn=(SELECT max(x.PaidOn) FROM Receipt x WHERE x.ClubId=r.ClubId)
+
+Members still awaiting a phone peer
+List MemberId and Phone for members whose non-null phone number belongs to no other member. Compare the stored phone text exactly and exclude members with missing numbers.
+SELECT m.MemberId,m.Phone FROM Member m WHERE m.Phone IS NOT NULL AND NOT EXISTS (SELECT 1 FROM Member x WHERE x.MemberId<>m.MemberId AND x.Phone=m.Phone)
+
+Party sizes above the category norm
+For each booking compare Qty with the average Qty in its category across all clubs, including itself. Display Category, ClubId, BookingId and Qty when strictly above that average. Compare before rounding.
+SELECT b.Category,b.ClubId,b.BookingId,b.Qty FROM Booking b WHERE b.Qty>(SELECT avg(cast(x.Qty AS DECIMAL(12,4))) FROM Booking x WHERE x.Category=b.Category)
+
+Cash collected for this reservation
+For every booking, display ClubId, BookingId and the sum of its receipt amounts as RECEIVED. Use zero if it has no receipts. Instalments with equal amounts must both count.
+SELECT b.ClubId,b.BookingId,coalesce((SELECT sum(r.Amount) FROM Receipt r WHERE r.ClubId=b.ClubId AND r.BookingId=b.BookingId),0) AS RECEIVED FROM Booking b
+
+Members with an older local registration
+Display MemberId, HomeCity and JoinedOn when another member in the same home city joined strictly earlier. A member who only shares their joining date with others does not qualify.
+SELECT m.MemberId,m.HomeCity,m.JoinedOn FROM Member m WHERE EXISTS (SELECT 1 FROM Member x WHERE x.HomeCity=m.HomeCity AND x.JoinedOn<m.JoinedOn)
+
+Lowest charge in each club
+Compare the full charge, Qty times UnitRate, of each booking with all charges at its own club. Return ClubId, BookingId and the charge as CHARGE for every booking tied for the lowest charge there.
+SELECT b.ClubId,b.BookingId,b.Qty*b.UnitRate AS CHARGE FROM Booking b WHERE b.Qty*b.UnitRate=(SELECT min(x.Qty*x.UnitRate) FROM Booking x WHERE x.ClubId=b.ClubId)
+
+Receipts issued on the booking day
+For every booking display ClubId, BookingId and the number of receipts issued on its BookedOn date as SAME_DAY. Show zero when payments were made only on later dates or when there were no receipts. Use the full booking key.
+SELECT b.ClubId,b.BookingId,(SELECT count(*) FROM Receipt r WHERE r.ClubId=b.ClubId AND r.BookingId=b.BookingId AND r.PaidOn=b.BookedOn) AS SAME_DAY FROM Booking b
+
+The previous club visit
+For each booking, find the most recent strictly earlier booking date by the same member at the same club. Return MemberId, ClubId, BookingId and that date as PREVIOUS_VISIT, or NULL for a first visit. Bookings on the same day are peers.
+SELECT b.MemberId,b.ClubId,b.BookingId,(SELECT max(x.BookedOn) FROM Booking x WHERE x.MemberId=b.MemberId AND x.ClubId=b.ClubId AND x.BookedOn<b.BookedOn) AS PREVIOUS_VISIT FROM Booking b
+
+Difference from the club peak
+Display ClubId, BookingId and the difference between the highest hourly rate at that booking's club and its own UnitRate as RATE_GAP. A booking at its club's highest rate has a difference of zero. Sort by ClubId and BookingId ascending.
+SELECT b.ClubId,b.BookingId,(SELECT max(x.UnitRate) FROM Booking x WHERE x.ClubId=b.ClubId)-b.UnitRate AS RATE_GAP FROM Booking b ORDER BY b.ClubId,b.BookingId
+
+Registrations with an away swim
+List MemberId and HomeCity for members who have a 'B-Swim' booking at a club outside their home city. Return one row per member. A local swimming booking or an away booking in another category is insufficient.
+SELECT m.MemberId,m.HomeCity FROM Member m WHERE EXISTS (SELECT 1 FROM Booking b JOIN Club c USING(ClubId) WHERE b.MemberId=m.MemberId AND b.Category='B-Swim' AND c.City<>m.HomeCity)
+
+Receipts above all earlier instalments
+A receipt sets a new high if its amount exceeds every receipt from a strictly earlier payment date for the same booking. Include only receipts whose booking had an earlier receipt. Display ReceiptId and Amount. Ignore other receipts on the same date.
+SELECT r.ReceiptId,r.Amount FROM Receipt r WHERE r.Amount>(SELECT max(s.Amount) FROM Receipt s WHERE s.ClubId=r.ClubId AND s.BookingId=r.BookingId AND s.PaidOn<r.PaidOn)
+
+Missing a second sport
+Find active clubs whose bookings are all in a single category. Display ClubId and ClubName. A club with many bookings for just one sport qualifies, but an empty club does not.
+SELECT c.ClubId,c.ClubName FROM Club c WHERE (SELECT count(DISTINCT b.Category) FROM Booking b WHERE b.ClubId=c.ClubId)=1
+
+Hours at the member's other clubs
+For each booking, total the Qty from the same member's bookings at all other clubs. Return MemberId, ClubId, BookingId and this sum as AWAY_HOURS. Show zero if the member booked only at the current club.
+SELECT b.MemberId,b.ClubId,b.BookingId,coalesce((SELECT sum(x.Qty) FROM Booking x WHERE x.MemberId=b.MemberId AND x.ClubId<>b.ClubId),0) AS AWAY_HOURS FROM Booking b
+
+Another receipt in the same week
+List ReceiptId and PaidOn for receipts followed by another receipt for the same booking one to seven calendar days later, inclusive. Ignore same-day payments. Each qualifying earlier receipt appears once.
+SELECT r.ReceiptId,r.PaidOn FROM Receipt r WHERE EXISTS (SELECT 1 FROM Receipt s WHERE s.ClubId=r.ClubId AND s.BookingId=r.BookingId AND datediff('day',r.PaidOn,s.PaidOn) BETWEEN 1 AND 7)
+
+Second price band at a club
+Return ClubId, BookingId and UnitRate for bookings at the second-highest distinct rate within their club. Keep ties at that rate. A club with fewer than two price levels contributes no rows.
+SELECT b.ClubId,b.BookingId,b.UnitRate FROM Booking b WHERE (SELECT count(DISTINCT x.UnitRate) FROM Booking x WHERE x.ClubId=b.ClubId AND x.UnitRate>b.UnitRate)=1
+
+Local clubs visited on registration day
+For every member, count the different clubs in their home city at which they booked on their JoinedOn date. Display MemberId and CLUBS_VISITED. Count repeated bookings at the same club once and return zero if none qualify.
+SELECT m.MemberId,(SELECT count(DISTINCT b.ClubId) FROM Booking b JOIN Club c USING(ClubId) WHERE b.MemberId=m.MemberId AND b.BookedOn=m.JoinedOn AND c.City=m.HomeCity) AS CLUBS_VISITED FROM Member m
+
+Members with no unpaid bookings
+The cashier wants members who have booked at least once and whose every booking has a strictly positive receipt. A booking with only zero-valued receipts fails this condition. Display MemberId and DisplayName once per qualifying member.
+SELECT m.MemberId,m.DisplayName FROM Member m WHERE EXISTS (SELECT 1 FROM Booking b WHERE b.MemberId=m.MemberId) AND NOT EXISTS (SELECT 1 FROM Booking b WHERE b.MemberId=m.MemberId AND NOT EXISTS (SELECT 1 FROM Receipt r WHERE r.ClubId=b.ClubId AND r.BookingId=b.BookingId AND r.Amount>0))

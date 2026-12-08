@@ -488,7 +488,7 @@ No hosted compiler or external API is used. After initial installation, all norm
 
 ## 15. SQL practice with HSQLDB
 
-Start the app as usual and select **SQL practice** in the top bar, or open [the SQL library](http://localhost:8765/sql/). All ten papers, the three topic playlists, and the HSQLDB 2.7.4 driver ship with the project. The launcher starts the SQL judge alongside Java practice. Friends can use their own copy without sharing a database, credentials or a `.env` file.
+Start the app as usual and select **SQL practice** in the top bar, or open [the SQL library](http://localhost:8765/sql/). All ten papers, the four topic playlists, and the HSQLDB 2.7.4 driver ship with the project. The launcher starts the SQL judge alongside Java practice. Friends can use their own copy without sharing a database, credentials or a `.env` file.
 
 1. Pick **Start two-hour set** for a 120-minute attempt worth 20 marks. The timer starts immediately and continues while the page is closed. Pick a question title instead for untimed practice with separate drafts.
 2. Open **Table schema** for the column types and keys. In **Problem statement**, expand each sample to inspect its input tables and expected output.
@@ -500,9 +500,9 @@ The server runs each query against a fresh in-memory HyperSQL database with a re
 
 ### Practice joins or subqueries
 
-Under **Topic playlists**, choose **Self joins**, **Outer joins**, or **Subqueries**. Each has 20 questions. Expand **Practice individual questions** to choose one, or select **Start shuffled playlist** for an untimed run through all 20. **Next question** follows the shuffled order. **Resume playlist** returns to your position. **Reshuffle** gives you a fresh order and keeps your answers.
+Under **Topic playlists**, choose **Self joins**, **Outer joins**, **Independent subqueries**, or **Dependent (correlated) subqueries**. Each has 20 questions. Expand **Practice individual questions** to choose one, or select **Start shuffled playlist** for an untimed run through all 20. **Next question** follows the shuffled order. **Resume playlist** returns to your position. **Reshuffle** gives you a fresh order and keeps your answers.
 
-Each topic question has two samples and 25 hidden tests. The subquery collection includes 10 independent and 10 correlated subquery exercises. Its **Start two-hour set** button opens a separate timed attempt worth 50 marks.
+Every topic question has two samples. Join questions have 25 hidden tests and subquery questions have 27. In **Independent subqueries**, the inner query can run on its own. In **Dependent (correlated) subqueries**, the inner query references the current outer row. Each subquery playlist has a **Start two-hour set** button for a separate 50-mark attempt.
 
 Sets 4–10 cover libraries, rail reservations, museums, studios, clinics, freight and observatories. Each starts with four single-table questions and ends with four join or subquery problems. The judge supports `NVL(value, fallback)`, `USER()` (the practice user is `PRACTICE`), and numeric date formats for `TO_DATE` and `TO_CHAR`. For example, `TO_DATE('29/02/2024','DD/MM/YYYY')` returns the ISO date `2024-02-29`. Both helpers accept `YYYY-MM-DD`, `DD-MM-YYYY` and `DD/MM/YYYY`. For output, `TO_CHAR` also accepts `YYYY-MM`, `YYYY`, `MM` and `DD`.
 

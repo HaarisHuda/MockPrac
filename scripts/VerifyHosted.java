@@ -81,10 +81,12 @@ class VerifyHosted {
                 }
             }
             check(request(slot,a,"PUT",payload,csrf).statusCode()==409,"concurrent SQL conflict");
-            for(String topic:List.of("self-joins","outer-joins","subqueries")){
+            for(String topic:List.of("self-joins","outer-joins","independent-subqueries","correlated-subqueries")){
                 check(request("/api/sql?slot="+topic+"-practice",a,"PUT",payload,csrf).statusCode()==200,"playlist save "+topic);
             }
-            check(request("/api/sql?slot=subqueries-set",a,"PUT",payload,csrf).statusCode()==200,"timed subquery set save");
+            for(String topic:List.of("independent-subqueries","correlated-subqueries")){
+                check(request("/api/sql?slot="+topic+"-set",a,"PUT",payload,csrf).statusCode()==200,"timed save "+topic);
+            }
             check(request("/api/sql",b,"GET","",null).body().equals("{}"),"SQL account boundary");
             check(request("/api/sql",a,"GET","",null).body().contains("select 1"),"SQL persistence");
             check(request("/auth/logout",a,"POST","",null).statusCode()==303&&request("/api/session",a,"GET","",null).statusCode()==401,"logout");

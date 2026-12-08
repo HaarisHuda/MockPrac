@@ -98,7 +98,7 @@ function library() {
   const topics=papers.filter(p=>p.topic).map(p=>{
     const saved=read(key(p,'practice'));
     const resume=saved?.order?`<a class="button secondary" href="#playlist/${p.id}/${saved.cursor}">Resume playlist</a>`:'';
-    return `<article class="problem-card"><h2>${esc(p.title)}</h2><p>${solvedCount(p)} / ${p.questions.length} solved</p>${individual(p)}<div class="card-footer playlist-actions">${resume}${button('shuffle/'+p.id,saved?.order?'Reshuffle':'Start shuffled playlist','button primary')}${p.id==='subqueries'?timedAction(p):''}</div></article>`;
+    return `<article class="problem-card"><h2>${esc(p.title)}</h2><p>${solvedCount(p)} / ${p.questions.length} solved</p>${individual(p)}<div class="card-footer playlist-actions">${resume}${button('shuffle/'+p.id,saved?.order?'Reshuffle':'Start shuffled playlist','button primary')}${p.timedTopic?timedAction(p):''}</div></article>`;
   }).join('');
   const cards=papers.filter(p=>!p.topic).map((p,i)=>{
     return `<article class="problem-card"><div class="card-top"><div><span class="problem-icon" aria-hidden="true">▤</span><span class="card-number">SET ${String(i+1).padStart(2,'0')}</span></div><span class="status-pill">${solvedCount(p)} / 8 solved</span></div>
@@ -345,7 +345,7 @@ function route() {
   const [m,id,i]=location.hash.slice(1).split('/'), p=papers.find(p=>p.id===id);
   if(!p||!/^\d+$/.test(i)||Number(i)>=p.questions.length){library();return;}
   const modes=p.topic?['practice','playlist']:['practice','set'];
-  if(p.id==='subqueries')modes.push('set');
+  if(p.timedTopic)modes.push('set');
   if(!modes.includes(m)){library();return;}
   open(p,m,Number(i));
 }

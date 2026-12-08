@@ -30,9 +30,27 @@ function wrongQueries(paper,index,sql) {
     const edits={
       'self-joins':[['a.MemberId<b.MemberId','a.MemberId<=b.MemberId'],['a.Phone=b.Phone','a.Phone<>b.Phone']],
       'outer-joins':[['LEFT JOIN','JOIN'],['LEFT JOIN','JOIN']],
-      subqueries:[['max(JoinedOn)','min(JoinedOn)'],['Capacity>','Capacity>=']]
+      'independent-subqueries':[
+        ['min(Opened)','max(Opened)'],['Qty<','Qty<='],['NOT IN','IN'],["'B-Swim'","'A-Tennis'"],
+        ['max(BookedOn)','min(BookedOn)'],["HomeCity<>'Pune'","HomeCity='Pune'"],['max(UnitRate)','min(UnitRate)'],
+        ['Phone IS NOT NULL','Phone IS NULL'],['Amount>(','Amount<('],['NOT IN','IN'],
+        ['Opened>(','Opened>=('],['count(DISTINCT Category)','count(*)'],['avg(total)','max(total)'],
+        ['count(*)>=2','count(*)>2'],["Category<>'A-Tennis'","Category='A-Tennis'"],['count(*)>=2','count(*)>2'],
+        ['max(TOTAL_HOURS)','min(TOTAL_HOURS)'],['AND MemberId NOT IN','AND MemberId IN'],
+        ['avg(CITY_CAPACITY)','max(CITY_CAPACITY)'],['max(n)','min(n)']
+      ],
+      'correlated-subqueries':[
+        ['c.City=m.HomeCity','c.City<>m.HomeCity'],['x.City=c.City','1=1'],['b.MemberId=m.MemberId','1=1'],
+        ['x.ClubId=r.ClubId','1=1'],['x.MemberId<>m.MemberId','1=1'],['x.Category=b.Category','1=1'],
+        ['r.ClubId=b.ClubId','1=1'],['x.HomeCity=m.HomeCity','1=1'],['x.ClubId=b.ClubId','1=1'],
+        ['r.PaidOn=b.BookedOn','1=1'],['x.BookedOn<b.BookedOn','x.BookedOn<=b.BookedOn'],
+        ['x.ClubId=b.ClubId','1=1'],['c.City<>m.HomeCity','c.City=m.HomeCity'],['s.PaidOn<r.PaidOn','s.PaidOn<=r.PaidOn'],
+        ['count(DISTINCT b.Category)','count(*)'],['x.ClubId<>b.ClubId','x.ClubId=b.ClubId'],['1 AND 7','1 AND 6'],
+        ['x.ClubId=b.ClubId','1=1'],['count(DISTINCT b.ClubId)','count(*)'],['r.Amount>0','r.Amount>=0']
+      ]
     };
-    if(index<2){const [from,to]=edits[paper.id][index];return [sql.replace(from,to)];}
+    const edit=edits[paper.id][index];
+    if(edit){const [from,to]=edit;assert.ok(sql.includes(from),from);return [sql.replace(from,to)];}
     return ['SELECT * FROM ('+sql+') WHERE 1=0'];
   }
   const extraEdits={
@@ -120,7 +138,7 @@ async function main() {
   const withComment="select "+literal+" as note -- from\nfrom (select 1)";
   assert.equal(editor.format(withComment),"SELECT "+literal+" AS note -- from\nFROM (\n    SELECT 1\n)");
   assert.equal(papers.filter(p=>!p.topic).length,10);
-  assert.deepEqual(papers.filter(p=>p.topic).map(p=>p.id),['self-joins','outer-joins','subqueries']);
+  assert.deepEqual(papers.filter(p=>p.topic).map(p=>p.id),['self-joins','outer-joins','independent-subqueries','correlated-subqueries']);
   // Hand-calculated examples guard against the authoring query encoding a wrong rule.
   function expectedFor(set,index,name) {
     return hidden[set].tests[index].find(test=>test.scenario===name).expected;

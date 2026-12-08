@@ -14,7 +14,29 @@ CATALOG = {
     "observatory": ("Observatory time allocation", "Observer Observatory Observation GrantReceipt", "Observers reserve telescope hours across sites. The charge is based on hours and the booked hourly rate. Grant receipts can settle a session in several payments.", "A-Optical B-Radio"),
 }
 
-TOPICS = {"self-joins": "Self joins", "outer-joins": "Outer joins", "subqueries": "Subqueries"}
+TOPICS = {"self-joins": "Self joins", "outer-joins": "Outer joins",
+          "independent-subqueries": "Independent subqueries", "correlated-subqueries": "Dependent (correlated) subqueries"}
+
+
+def subquery_fixtures(cases):
+    # Give both playlists a worked example with cross-club matches and payment history.
+    sample = copy.deepcopy(cases[0][1])
+    sample[0].append(["M7","Neel Roy","Indore","Standard","2024-02-28","87001001"])
+    sample[2].extend([["S3","F1","M7","B-Swim",1,41,"2024-03-06"],
+                      ["S2","F1","M3","B-Swim",2,20.5,"2024-03-06"],
+                      ["S1","F2","M5","Open",1,10,"2024-03-06"]])
+    sample[3].extend([["R9","S1","E1",14,"2024-03-06"],["R10","S2","F1",20,"2024-03-06"],
+                      ["R11","S1","F2",5,"2024-03-06"]])
+    boundary = copy.deepcopy(sample)
+    boundary[3] = [["P1","S1","E1",1,"2024-03-01"],["P2","S1","E1",2,"2024-03-08"],
+                   ["P3","S1","E1",4,"2024-03-16"],["P4","S2","E1",9,"2024-03-09"]]
+    peers = copy.deepcopy(sample)
+    peers[1][1][4] = peers[1][2][4]
+    peers[2].append(["S1","G1","M1","B-Swim",1,41,"2024-02-29"])
+    peers[3].extend([["P5","S1","G1",20,"2024-03-06"],["P6","S1","G1",20,"2024-03-06"]])
+    return [("sports club accounts",sample), *cases[1:],
+            ("tied opening dates and repeated visits on registration day",peers),
+            ("seven-day and eight-day payment gaps",boundary)]
 
 
 def topic_fixtures(cases):
@@ -133,6 +155,10 @@ def build_extra(key, database):
         names = "Member Club Booking Receipt"
         story = ("A sports network registers members at clubs and bills bookings by the hour. "
                  "Booking numbers are local to each club. A booking can have several receipts.")
+        if key == "independent-subqueries":
+            story += " Use a subquery that can run on its own, without referencing columns from the outer query."
+        elif key == "correlated-subqueries":
+            story += " Use a correlated subquery that refers to the row being considered by the outer query."
         categories = "A-Tennis B-Swim"
     else:
         title, names, story, categories = CATALOG[key]
@@ -172,6 +198,9 @@ def build_extra(key, database):
     fixtures = datasets(categories,tables[1])
     if topic:
         fixtures = topic_fixtures(fixtures)
+    timed_topic = key in ("independent-subqueries", "correlated-subqueries")
+    if timed_topic:
+        fixtures = subquery_fixtures(fixtures)
     for _,rows in fixtures:
         db = database(ddl,tables,rows)
         for q in questions:
@@ -179,4 +208,5 @@ def build_extra(key, database):
             q["columns"] = result["columns"]
             q["expected"].append(result["rows"])
     return dict(id=key,title=title,story=story,tables=tables,structure=structure,keys=keys,ddl=ddl,
-                fixtures=[rows for _,rows in fixtures],questions=questions), [label for label,_ in fixtures]
+                fixtures=[rows for _,rows in fixtures],questions=questions,
+                **({"timedTopic": True} if timed_topic else {})), [label for label,_ in fixtures]

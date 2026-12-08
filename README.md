@@ -4,7 +4,7 @@
 
 Choose **SQL practice** for ten papers containing 80 questions. Queries run on the bundled HyperSQL (HSQLDB 2.7.4) engine. Each paper has four related tables, four 2-mark questions and four 3-mark questions. Start a two-hour paper for 20 marks or pick an individual question for untimed practice. **Run Samples** lets you compare your query's actual output with the expected table for each sample. **Submit solution** includes the same comparison and reports **Passed** or **Failed** for each of the 15–20 hidden tests. A question earns full marks when every check passes.
 
-Under **Topic playlists**, practice 20 self joins, 20 outer joins, and 20 subqueries. Open any question directly or start a shuffled playlist. The subquery collection also has a two-hour set.
+Under **Topic playlists**, practice 20 questions each on self joins, outer joins, independent subqueries, and dependent (correlated) subqueries. Open any question directly or start a shuffled playlist. Each subquery playlist also has its own two-hour set.
 
 New here? [Start practicing in three steps](setup.md).
 

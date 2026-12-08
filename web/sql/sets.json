@@ -9108,9 +9108,9 @@
     "topic": true
   },
   {
-    "id": "subqueries",
-    "title": "Subqueries",
-    "story": "A sports network registers members at clubs and bills bookings by the hour. Booking numbers are local to each club. A booking can have several receipts.",
+    "id": "independent-subqueries",
+    "title": "Independent subqueries",
+    "story": "A sports network registers members at clubs and bills bookings by the hour. Booking numbers are local to each club. A booking can have several receipts. Use a subquery that can run on its own, without referencing columns from the outer query.",
     "tables": [
       "Member",
       "Club",
@@ -9310,6 +9310,14 @@
             null,
             "2024-03-01",
             null
+          ],
+          [
+            "M7",
+            "Neel Roy",
+            "Indore",
+            "Standard",
+            "2024-02-28",
+            "87001001"
           ]
         ],
         [
@@ -9430,6 +9438,33 @@
             1,
             10,
             "2024-03-06"
+          ],
+          [
+            "S3",
+            "F1",
+            "M7",
+            "B-Swim",
+            1,
+            41,
+            "2024-03-06"
+          ],
+          [
+            "S2",
+            "F1",
+            "M3",
+            "B-Swim",
+            2,
+            20.5,
+            "2024-03-06"
+          ],
+          [
+            "S1",
+            "F2",
+            "M5",
+            "Open",
+            1,
+            10,
+            "2024-03-06"
           ]
         ],
         [
@@ -9488,6 +9523,27 @@
             "E2",
             41,
             "2024-03-01"
+          ],
+          [
+            "R9",
+            "S1",
+            "E1",
+            14,
+            "2024-03-06"
+          ],
+          [
+            "R10",
+            "S2",
+            "F1",
+            20,
+            "2024-03-06"
+          ],
+          [
+            "R11",
+            "S1",
+            "F2",
+            5,
+            "2024-03-06"
           ]
         ]
       ],
@@ -9527,194 +9583,223 @@
     ],
     "questions": [
       {
-        "title": "Newest registrations",
-        "prompt": "Find all members who joined on the most recent registration date in the entire register. Return MemberId, DisplayName and JoinedOn. Keep every member tied on that date.",
+        "title": "Opening-day clubs",
+        "prompt": "The network wants to recognise its original venues. Display ClubId, ClubName and Opened for every club that opened on the first opening date anywhere in the network. Keep ties.",
         "ordered": false,
-        "marks": 2,
-        "expected": [
-          [
-            [
-              "M3",
-              "Asha Rao",
-              "2024-03-01"
-            ],
-            [
-              "M6",
-              "Lina Sen",
-              "2024-03-01"
-            ]
-          ],
-          [
-            [
-              "M2",
-              "avi Das",
-              "2023-02-28"
-            ]
-          ]
-        ],
-        "columns": [
-          "MEMBERID",
-          "DISPLAYNAME",
-          "JOINEDON"
-        ],
-        "hiddenCount": 25
-      },
-      {
-        "title": "Above-average club capacity",
-        "prompt": "Display ClubId, ClubName and Capacity for clubs with capacity strictly above the average of all clubs. Compare with the unrounded average. Sort by Capacity descending and ClubId ascending.",
-        "ordered": true,
         "marks": 2,
         "expected": [
           [
             [
               "S3",
               "Club Harbour",
-              110.0
+              "2023-12-01"
+            ]
+          ],
+          [
+            [
+              "S2",
+              "Club Central",
+              "2024-02-29"
+            ]
+          ]
+        ],
+        "columns": [
+          "CLUBID",
+          "CLUBNAME",
+          "OPENED"
+        ],
+        "hiddenCount": 27
+      },
+      {
+        "title": "Bookings below the busiest session",
+        "prompt": "Find bookings with fewer hours than the largest single booking in the register. Display ClubId, BookingId and Qty. Exclude every booking tied for largest, even if all bookings have the same length.",
+        "ordered": false,
+        "marks": 2,
+        "expected": [
+          [
+            [
+              "S1",
+              "E1",
+              1
             ],
             [
-              "S5",
-              "Club West",
-              110.0
+              "S1",
+              "E3",
+              2
+            ],
+            [
+              "S1",
+              "E4",
+              2
+            ],
+            [
+              "S1",
+              "E5",
+              1
+            ],
+            [
+              "S1",
+              "F2",
+              1
+            ],
+            [
+              "S2",
+              "E1",
+              2
+            ],
+            [
+              "S2",
+              "E3",
+              2
+            ],
+            [
+              "S2",
+              "F1",
+              2
+            ],
+            [
+              "S3",
+              "E1",
+              3
+            ],
+            [
+              "S3",
+              "E2",
+              2
+            ],
+            [
+              "S3",
+              "F1",
+              1
             ]
           ],
           []
         ],
         "columns": [
           "CLUBID",
-          "CLUBNAME",
-          "CAPACITY"
+          "BOOKINGID",
+          "QTY"
         ],
-        "hiddenCount": 25
+        "hiddenCount": 27
       },
       {
-        "title": "Members on the tennis register",
-        "prompt": "List MemberId and DisplayName for members who made at least one 'A-Tennis' booking. Display each member once regardless of the number of clubs or bookings involved.",
-        "ordered": false,
+        "title": "Cities without a member branch",
+        "prompt": "The network wants a list of underserved cities. Display HomeCity once for each city where a member lives but no club is located. Sort the cities alphabetically.",
+        "ordered": true,
         "marks": 2,
         "expected": [
           [
             [
-              "M1",
-              " Asha Rao "
-            ],
-            [
-              "M2",
-              "avi Das"
+              "Indore"
             ]
           ],
+          []
+        ],
+        "columns": [
+          "HOMECITY"
+        ],
+        "hiddenCount": 27
+      },
+      {
+        "title": "Members who tried swimming",
+        "prompt": "Display MemberId and JoinedOn for each member who made a booking in category 'B-Swim'. A member with several swimming bookings must appear only once. Sort by JoinedOn and then MemberId, both ascending.",
+        "ordered": true,
+        "marks": 2,
+        "expected": [
           [
             [
               "M2",
-              "avi Das"
+              "2023-02-28"
+            ],
+            [
+              "M7",
+              "2024-02-28"
+            ],
+            [
+              "M1",
+              "2024-02-29"
+            ],
+            [
+              "M3",
+              "2024-03-01"
             ]
-          ]
+          ],
+          []
         ],
         "columns": [
           "MEMBERID",
-          "DISPLAYNAME"
+          "JOINEDON"
         ],
-        "hiddenCount": 25
+        "hiddenCount": 27
       },
       {
-        "title": "Smallest positive receipt",
-        "prompt": "Find all receipts equal to the smallest strictly positive receipt amount recorded anywhere. Return ReceiptId, ClubId and Amount. If there is no positive receipt, return zero rows.",
+        "title": "Receipts on the last booking day",
+        "prompt": "Find receipts issued on the most recent BookedOn date across all bookings. A receipt can qualify even if its own booking was made earlier. Return ReceiptId, PaidOn and Amount.",
         "ordered": false,
         "marks": 2,
         "expected": [
           [
             [
-              "R1",
-              "S1",
-              7
+              "R10",
+              "2024-03-06",
+              20.0
             ],
             [
-              "R2",
-              "S1",
-              7
+              "R11",
+              "2024-03-06",
+              5
             ],
             [
-              "R6",
-              "S2",
-              7
+              "R9",
+              "2024-03-06",
+              14
             ]
           ],
           []
         ],
         "columns": [
           "RECEIPTID",
-          "CLUBID",
+          "PAIDON",
           "AMOUNT"
         ],
-        "hiddenCount": 25
+        "hiddenCount": 27
       },
       {
-        "title": "Clubs with no receipts",
-        "prompt": "List ClubId and City for clubs whose identifier never appears on a receipt. This includes clubs that have bookings and clubs that have never taken a booking.",
+        "title": "Available membership tiers",
+        "prompt": "The desk offers the same tiers as its Pune registrations. List MemberId and Tier for members outside Pune whose recorded tier appears on at least one Pune member. A missing tier never qualifies.",
         "ordered": false,
         "marks": 2,
         "expected": [
           [
             [
-              "S4",
-              "Surat"
+              "M4",
+              "Standard"
             ],
             [
-              "S5",
-              "Kochi"
-            ]
-          ],
-          [
-            [
-              "S2",
-              "Pune"
-            ]
-          ]
-        ],
-        "columns": [
-          "CLUBID",
-          "CITY"
-        ],
-        "hiddenCount": 25
-      },
-      {
-        "title": "Residents of large-club cities",
-        "prompt": "List each MemberId and HomeCity if the member lives in a city with at least one club of capacity 60 or above. A member qualifies even without a booking. Return each member once.",
-        "ordered": false,
-        "marks": 2,
-        "expected": [
-          [
-            [
-              "M1",
-              "Pune"
-            ],
-            [
-              "M2",
-              "Pune"
-            ],
-            [
-              "M3",
-              "Kochi"
-            ],
-            [
-              "M5",
-              "Pune"
+              "M7",
+              "Standard"
             ]
           ],
           []
         ],
         "columns": [
           "MEMBERID",
-          "HOMECITY"
+          "TIER"
         ],
-        "hiddenCount": 25
+        "hiddenCount": 27
       },
       {
-        "title": "Rates above the tennis benchmark",
-        "prompt": "Return ClubId, BookingId and UnitRate for bookings of any category whose rate exceeds the mean rate of all 'A-Tennis' bookings. Use the unrounded mean, counting each tennis booking once. When there are no tennis bookings, return no rows.",
+        "title": "Prices below a swimming session",
+        "prompt": "Display ClubId, BookingId and UnitRate for bookings priced strictly below the highest hourly rate charged for 'B-Swim'. Compare bookings from all categories. If there are no swimming bookings, return no rows.",
         "ordered": false,
         "marks": 2,
         "expected": [
           [
+            [
+              "S1",
+              "E1",
+              10.25
+            ],
             [
               "S1",
               "E2",
@@ -9722,13 +9807,43 @@
             ],
             [
               "S1",
+              "E3",
+              12
+            ],
+            [
+              "S1",
               "E4",
               20.5
+            ],
+            [
+              "S1",
+              "E5",
+              10.0
+            ],
+            [
+              "S1",
+              "F2",
+              10.0
             ],
             [
               "S2",
               "E1",
               20.5
+            ],
+            [
+              "S2",
+              "E3",
+              0
+            ],
+            [
+              "S2",
+              "F1",
+              20.5
+            ],
+            [
+              "S3",
+              "E1",
+              12
             ],
             [
               "S3",
@@ -9743,11 +9858,11 @@
           "BOOKINGID",
           "UNITRATE"
         ],
-        "hiddenCount": 25
+        "hiddenCount": 27
       },
       {
-        "title": "Clubs serving repeat demand",
-        "prompt": "Display ClubId and ClubName for clubs that have bookings from at least two distinct members. A member who made two bookings at one club counts only once there.",
+        "title": "Clubs used by contactable members",
+        "prompt": "List each ClubId and ClubName where at least one booking was made by a member with a recorded phone number. Multiple qualifying bookings at a club contribute one row.",
         "ordered": false,
         "marks": 2,
         "expected": [
@@ -9771,164 +9886,1516 @@
           "CLUBID",
           "CLUBNAME"
         ],
-        "hiddenCount": 25
+        "hiddenCount": 27
       },
       {
-        "title": "Latest-year phone directory",
-        "prompt": "List MemberId, Phone and JoinedOn for members whose phone begins with 9 and who joined in the latest calendar year represented by any member. Determine that year before applying the phone filter. Sort by MemberId ascending.",
-        "ordered": true,
+        "title": "Receipts above a typical payment",
+        "prompt": "Compare each receipt with the average of all strictly positive receipt amounts across the network. Return ReceiptId and Amount when the receipt is strictly above that unrounded average. Count repeated amounts separately.",
+        "ordered": false,
         "marks": 2,
         "expected": [
           [
             [
-              "M1",
-              "91000001",
-              "2024-02-29"
+              "R10",
+              20.0
             ],
             [
+              "R4",
+              36
+            ],
+            [
+              "R5",
+              20.0
+            ],
+            [
+              "R8",
+              41
+            ]
+          ],
+          []
+        ],
+        "columns": [
+          "RECEIPTID",
+          "AMOUNT"
+        ],
+        "hiddenCount": 27
+      },
+      {
+        "title": "February attendance exceptions",
+        "prompt": "The events team has a list for 28 and 29 February 2024. Display MemberId and DisplayName for members who made no booking on either date. Members with bookings outside that period still qualify.",
+        "ordered": false,
+        "marks": 2,
+        "expected": [
+          [
+            [
               "M4",
-              "91000003",
-              "2024-02-01"
+              "Dev Sen"
             ],
             [
               "M5",
-              "91000001",
-              "2024-02-29"
+              "Asha Rao"
+            ],
+            [
+              "M6",
+              "Lina Sen"
+            ],
+            [
+              "M7",
+              "Neel Roy"
             ]
           ],
           []
         ],
         "columns": [
           "MEMBERID",
-          "PHONE",
-          "JOINEDON"
+          "DISPLAYNAME"
         ],
-        "hiddenCount": 25
+        "hiddenCount": 27
       },
       {
-        "title": "Second distinct hourly rate",
-        "prompt": "Find every booking at the second-highest distinct hourly rate across all clubs. Display ClubId, BookingId and UnitRate. Ties for highest occupy one rate level. If there is only one rate level, return zero rows.",
+        "title": "Second opening date",
+        "prompt": "Display ClubId and Opened for clubs that opened on the second distinct opening date in the network. Count a date once even if several clubs opened together. Return no rows if fewer than two dates exist.",
+        "ordered": false,
+        "marks": 3,
+        "expected": [
+          [
+            [
+              "S4",
+              "2024-01-01"
+            ]
+          ],
+          []
+        ],
+        "columns": [
+          "CLUBID",
+          "OPENED"
+        ],
+        "hiddenCount": 27
+      },
+      {
+        "title": "Members with a multi-sport record",
+        "prompt": "Display MemberId and DisplayName for members who booked at least two distinct categories anywhere in the network. Two bookings of the same category count as one category, even at different clubs.",
+        "ordered": false,
+        "marks": 3,
+        "expected": [
+          [
+            [
+              "M1",
+              " Asha Rao "
+            ],
+            [
+              "M2",
+              "avi Das"
+            ],
+            [
+              "M3",
+              "Asha Rao"
+            ]
+          ],
+          []
+        ],
+        "columns": [
+          "MEMBERID",
+          "DISPLAYNAME"
+        ],
+        "hiddenCount": 27
+      },
+      {
+        "title": "Days with above-average receipts",
+        "prompt": "For each payment date, total the receipts on that date. Display PaidOn and its total as DAILY_TOTAL only if the total is strictly above the average of the daily totals. Include dates with receipts worth zero in that average. Sort by PaidOn ascending.",
+        "ordered": true,
+        "marks": 3,
+        "expected": [
+          [
+            [
+              "2024-03-01",
+              106
+            ],
+            [
+              "2024-03-06",
+              39
+            ]
+          ],
+          []
+        ],
+        "columns": [
+          "PAIDON",
+          "DAILY_TOTAL"
+        ],
+        "hiddenCount": 27
+      },
+      {
+        "title": "Club bookings with split receipts",
+        "prompt": "List ClubId, BookingId and MemberId for bookings with two or more receipts. Two receipts with equal amounts still count separately. BookingId is unique only within a club.",
+        "ordered": false,
+        "marks": 3,
+        "expected": [
+          [
+            [
+              "S1",
+              "E1",
+              "M1"
+            ],
+            [
+              "S1",
+              "E2",
+              "M1"
+            ],
+            [
+              "S2",
+              "E1",
+              "M1"
+            ]
+          ],
+          []
+        ],
+        "columns": [
+          "CLUBID",
+          "BOOKINGID",
+          "MEMBERID"
+        ],
+        "hiddenCount": 27
+      },
+      {
+        "title": "Same charge as a tennis booking",
+        "prompt": "For each booking outside 'A-Tennis', calculate Qty times UnitRate. Display ClubId, BookingId and that product as CHARGE when it equals the charge of any tennis booking anywhere. Matching more than one tennis booking must not duplicate the row.",
+        "ordered": false,
+        "marks": 3,
+        "expected": [
+          [
+            [
+              "S2",
+              "F1",
+              41
+            ],
+            [
+              "S3",
+              "F1",
+              41
+            ]
+          ],
+          []
+        ],
+        "columns": [
+          "CLUBID",
+          "BOOKINGID",
+          "CHARGE"
+        ],
+        "hiddenCount": 27
+      },
+      {
+        "title": "Phone directory for busy cities",
+        "prompt": "Display MemberId, HomeCity and Phone for members with a recorded phone who live in a city with at least two clubs. Count club registrations even when two clubs have the same name. Sort by HomeCity and then MemberId ascending.",
+        "ordered": true,
+        "marks": 3,
+        "expected": [
+          [
+            [
+              "M3",
+              "Kochi",
+              "81000002"
+            ],
+            [
+              "M1",
+              "Pune",
+              "91000001"
+            ],
+            [
+              "M5",
+              "Pune",
+              "91000001"
+            ]
+          ],
+          []
+        ],
+        "columns": [
+          "MEMBERID",
+          "HOMECITY",
+          "PHONE"
+        ],
+        "hiddenCount": 27
+      },
+      {
+        "title": "Categories with the most hours",
+        "prompt": "Total Qty for each category across all clubs. Return Category and its hours as TOTAL_HOURS for every category tied for the largest total. Include a category even if all its bookings were free.",
+        "ordered": false,
+        "marks": 3,
+        "expected": [
+          [
+            [
+              "A-Tennis",
+              11
+            ]
+          ],
+          [
+            [
+              "A-Tennis",
+              1
+            ]
+          ]
+        ],
+        "columns": [
+          "CATEGORY",
+          "TOTAL_HOURS"
+        ],
+        "hiddenCount": 27
+      },
+      {
+        "title": "Unpaid members of the swimming group",
+        "prompt": "For the swimming desk, list MemberId and DisplayName for members with at least one 'B-Swim' booking who have never received a receipt on any of their bookings. A zero-amount receipt counts. Match receipts using both parts of the booking key.",
+        "ordered": false,
+        "marks": 3,
+        "expected": [
+          [
+            [
+              "M2",
+              "avi Das"
+            ],
+            [
+              "M7",
+              "Neel Roy"
+            ]
+          ],
+          []
+        ],
+        "columns": [
+          "MEMBERID",
+          "DISPLAYNAME"
+        ],
+        "hiddenCount": 27
+      },
+      {
+        "title": "Capacity above the city benchmark",
+        "prompt": "Calculate each city's total club capacity. Return City and its total as CITY_CAPACITY when the total exceeds the average of the city totals. Compare before rounding, and count each city once in the benchmark.",
+        "ordered": false,
+        "marks": 3,
+        "expected": [
+          [
+            [
+              "Kochi",
+              220.0
+            ]
+          ],
+          []
+        ],
+        "columns": [
+          "CITY",
+          "CITY_CAPACITY"
+        ],
+        "hiddenCount": 27
+      },
+      {
+        "title": "Receipts for the busiest members",
+        "prompt": "Count bookings across all clubs for each member who booked. Find the highest booking count and include every member tied at that count. For their bookings display MemberId, ReceiptId and Amount, one row per receipt. Bookings without receipts contribute to the count but produce no output row.",
+        "ordered": false,
+        "marks": 3,
+        "expected": [
+          [
+            [
+              "M1",
+              "R1",
+              7
+            ],
+            [
+              "M1",
+              "R2",
+              7
+            ],
+            [
+              "M1",
+              "R9",
+              14
+            ],
+            [
+              "M1",
+              "R3",
+              0
+            ],
+            [
+              "M1",
+              "R7",
+              15
+            ],
+            [
+              "M1",
+              "R5",
+              20.0
+            ],
+            [
+              "M1",
+              "R6",
+              7
+            ],
+            [
+              "M1",
+              "R8",
+              41
+            ]
+          ],
+          []
+        ],
+        "columns": [
+          "MEMBERID",
+          "RECEIPTID",
+          "AMOUNT"
+        ],
+        "hiddenCount": 27
+      }
+    ],
+    "timedTopic": true,
+    "topic": true
+  },
+  {
+    "id": "correlated-subqueries",
+    "title": "Dependent (correlated) subqueries",
+    "story": "A sports network registers members at clubs and bills bookings by the hour. Booking numbers are local to each club. A booking can have several receipts. Use a correlated subquery that refers to the row being considered by the outer query.",
+    "tables": [
+      "Member",
+      "Club",
+      "Booking",
+      "Receipt"
+    ],
+    "structure": [
+      [
+        [
+          "MemberId",
+          "VARCHAR(255) PRIMARY KEY NOT NULL",
+          "Registration number"
+        ],
+        [
+          "DisplayName",
+          "VARCHAR(255) NOT NULL",
+          "Name as entered, possibly shared"
+        ],
+        [
+          "HomeCity",
+          "VARCHAR(255) NOT NULL",
+          "City of residence"
+        ],
+        [
+          "Tier",
+          "VARCHAR(255)",
+          "Optional membership tier"
+        ],
+        [
+          "JoinedOn",
+          "DATE NOT NULL",
+          "Registration date, YYYY-MM-DD"
+        ],
+        [
+          "Phone",
+          "VARCHAR(255)",
+          "Optional contact number stored as text"
+        ]
+      ],
+      [
+        [
+          "ClubId",
+          "VARCHAR(255) PRIMARY KEY NOT NULL",
+          "Venue identifier"
+        ],
+        [
+          "ClubName",
+          "VARCHAR(255) NOT NULL",
+          "Venue name"
+        ],
+        [
+          "City",
+          "VARCHAR(255) NOT NULL",
+          "Location"
+        ],
+        [
+          "Capacity",
+          "INTEGER NOT NULL",
+          "Published capacity"
+        ],
+        [
+          "Opened",
+          "DATE NOT NULL",
+          "Opening date, YYYY-MM-DD"
+        ]
+      ],
+      [
+        [
+          "ClubId",
+          "VARCHAR(255) NOT NULL",
+          "Issuing venue"
+        ],
+        [
+          "BookingId",
+          "VARCHAR(255) NOT NULL",
+          "Local number within venue"
+        ],
+        [
+          "MemberId",
+          "VARCHAR(255) NOT NULL",
+          "Registered customer"
+        ],
+        [
+          "Category",
+          "VARCHAR(255) NOT NULL",
+          "Service code as recorded"
+        ],
+        [
+          "Qty",
+          "INTEGER NOT NULL CHECK (Qty>0)",
+          "Positive billable units"
+        ],
+        [
+          "UnitRate",
+          "DECIMAL(18,6) NOT NULL",
+          "Rate per unit in INR"
+        ],
+        [
+          "BookedOn",
+          "DATE NOT NULL",
+          "Booking date, YYYY-MM-DD"
+        ]
+      ],
+      [
+        [
+          "ReceiptId",
+          "VARCHAR(255) PRIMARY KEY NOT NULL",
+          "Unique receipt number"
+        ],
+        [
+          "ClubId",
+          "VARCHAR(255) NOT NULL",
+          "Issuing venue"
+        ],
+        [
+          "BookingId",
+          "VARCHAR(255) NOT NULL",
+          "Local booking number"
+        ],
+        [
+          "Amount",
+          "DECIMAL(18,6) NOT NULL",
+          "Receipt value in INR"
+        ],
+        [
+          "PaidOn",
+          "DATE NOT NULL",
+          "Receipt date, YYYY-MM-DD"
+        ]
+      ]
+    ],
+    "keys": [
+      [],
+      [],
+      [
+        "PRIMARY KEY (ClubId,BookingId)",
+        "FOREIGN KEY (ClubId) REFERENCES Club(ClubId)",
+        "FOREIGN KEY (MemberId) REFERENCES Member(MemberId)"
+      ],
+      [
+        "FOREIGN KEY (ClubId,BookingId) REFERENCES Booking(ClubId,BookingId)"
+      ]
+    ],
+    "ddl": [
+      "CREATE TABLE Member (MemberId VARCHAR(255) PRIMARY KEY NOT NULL, DisplayName VARCHAR(255) NOT NULL, HomeCity VARCHAR(255) NOT NULL, Tier VARCHAR(255), JoinedOn DATE NOT NULL, Phone VARCHAR(255));",
+      "CREATE TABLE Club (ClubId VARCHAR(255) PRIMARY KEY NOT NULL, ClubName VARCHAR(255) NOT NULL, City VARCHAR(255) NOT NULL, Capacity INTEGER NOT NULL, Opened DATE NOT NULL);",
+      "CREATE TABLE Booking (ClubId VARCHAR(255) NOT NULL, BookingId VARCHAR(255) NOT NULL, MemberId VARCHAR(255) NOT NULL, Category VARCHAR(255) NOT NULL, Qty INTEGER NOT NULL CHECK (Qty>0), UnitRate DECIMAL(18,6) NOT NULL, BookedOn DATE NOT NULL, PRIMARY KEY (ClubId,BookingId), FOREIGN KEY (ClubId) REFERENCES Club(ClubId), FOREIGN KEY (MemberId) REFERENCES Member(MemberId));",
+      "CREATE TABLE Receipt (ReceiptId VARCHAR(255) PRIMARY KEY NOT NULL, ClubId VARCHAR(255) NOT NULL, BookingId VARCHAR(255) NOT NULL, Amount DECIMAL(18,6) NOT NULL, PaidOn DATE NOT NULL, FOREIGN KEY (ClubId,BookingId) REFERENCES Booking(ClubId,BookingId));"
+    ],
+    "fixtures": [
+      [
+        [
+          [
+            "M1",
+            " Asha Rao ",
+            "Pune",
+            "Standard",
+            "2024-02-29",
+            "91000001"
+          ],
+          [
+            "M2",
+            "avi Das",
+            "Pune",
+            null,
+            "2023-02-28",
+            null
+          ],
+          [
+            "M3",
+            "Asha Rao",
+            "Kochi",
+            "Plus",
+            "2024-03-01",
+            "81000002"
+          ],
+          [
+            "M4",
+            "Dev Sen",
+            "Surat",
+            "Standard",
+            "2024-02-01",
+            "91000003"
+          ],
+          [
+            "M5",
+            "Asha Rao",
+            "Pune",
+            "Standard",
+            "2024-02-29",
+            "91000001"
+          ],
+          [
+            "M6",
+            "Lina Sen",
+            "Indore",
+            null,
+            "2024-03-01",
+            null
+          ],
+          [
+            "M7",
+            "Neel Roy",
+            "Indore",
+            "Standard",
+            "2024-02-28",
+            "87001001"
+          ]
+        ],
+        [
+          [
+            "S1",
+            "Club North",
+            "Pune",
+            60,
+            "2024-02-28"
+          ],
+          [
+            "S2",
+            "Club Central",
+            "Pune",
+            40,
+            "2024-02-29"
+          ],
+          [
+            "S3",
+            "Club Harbour",
+            "Kochi",
+            110,
+            "2023-12-01"
+          ],
+          [
+            "S4",
+            "Club East",
+            "Surat",
+            20,
+            "2024-01-01"
+          ],
+          [
+            "S5",
+            "Club West",
+            "Kochi",
+            110,
+            "2024-02-29"
+          ]
+        ],
+        [
+          [
+            "S1",
+            "E1",
+            "M1",
+            "A-Tennis",
+            1,
+            10.25,
+            "2024-02-28"
+          ],
+          [
+            "S1",
+            "E2",
+            "M1",
+            "A-Tennis",
+            4,
+            20.5,
+            "2024-02-29"
+          ],
+          [
+            "S2",
+            "E1",
+            "M1",
+            "A-Tennis",
+            2,
+            20.5,
+            "2024-02-28"
+          ],
+          [
+            "S2",
+            "E3",
+            "M2",
+            "B-Swim",
+            2,
+            0,
+            "2024-02-29"
+          ],
+          [
+            "S3",
+            "E1",
+            "M3",
+            "B-Swim",
+            3,
+            12,
+            "2024-02-29"
+          ],
+          [
+            "S1",
+            "E3",
+            "M3",
+            "Open",
+            2,
+            12,
+            "2024-03-01"
+          ],
+          [
+            "S1",
+            "E4",
+            "M2",
+            "A-Tennis",
+            2,
+            20.5,
+            "2024-02-29"
+          ],
+          [
+            "S3",
+            "E2",
+            "M1",
+            "A-Tennis",
+            2,
+            20.5,
+            "2024-03-01"
+          ],
+          [
+            "S1",
+            "E5",
+            "M1",
+            "B-Swim",
+            1,
+            10,
+            "2024-03-06"
+          ],
+          [
+            "S3",
+            "F1",
+            "M7",
+            "B-Swim",
+            1,
+            41,
+            "2024-03-06"
+          ],
+          [
+            "S2",
+            "F1",
+            "M3",
+            "B-Swim",
+            2,
+            20.5,
+            "2024-03-06"
+          ],
+          [
+            "S1",
+            "F2",
+            "M5",
+            "Open",
+            1,
+            10,
+            "2024-03-06"
+          ]
+        ],
+        [
+          [
+            "R1",
+            "S1",
+            "E1",
+            7,
+            "2024-03-01"
+          ],
+          [
+            "R2",
+            "S1",
+            "E1",
+            7,
+            "2024-03-02"
+          ],
+          [
+            "R3",
+            "S1",
+            "E2",
+            0,
+            "2024-02-29"
+          ],
+          [
+            "R4",
+            "S3",
+            "E1",
+            36,
+            "2024-03-01"
+          ],
+          [
+            "R5",
+            "S2",
+            "E1",
+            20,
+            "2024-02-28"
+          ],
+          [
+            "R6",
+            "S2",
+            "E1",
+            7,
+            "2024-03-01"
+          ],
+          [
+            "R7",
+            "S1",
+            "E2",
+            15,
+            "2024-03-01"
+          ],
+          [
+            "R8",
+            "S3",
+            "E2",
+            41,
+            "2024-03-01"
+          ],
+          [
+            "R9",
+            "S1",
+            "E1",
+            14,
+            "2024-03-06"
+          ],
+          [
+            "R10",
+            "S2",
+            "F1",
+            20,
+            "2024-03-06"
+          ],
+          [
+            "R11",
+            "S1",
+            "F2",
+            5,
+            "2024-03-06"
+          ]
+        ]
+      ],
+      [
+        [
+          [
+            "M2",
+            "avi Das",
+            "Pune",
+            null,
+            "2023-02-28",
+            null
+          ]
+        ],
+        [
+          [
+            "S2",
+            "Club Central",
+            "Pune",
+            40,
+            "2024-02-29"
+          ]
+        ],
+        [
+          [
+            "S2",
+            "E4",
+            "M2",
+            "A-Tennis",
+            1,
+            15,
+            "2024-02-29"
+          ]
+        ],
+        []
+      ]
+    ],
+    "questions": [
+      {
+        "title": "Town booking check",
+        "prompt": "For each member, check whether they have ever booked at a club in their home city. Display MemberId and DisplayName once for each qualifying member, regardless of how many local bookings they made.",
+        "ordered": false,
+        "marks": 2,
+        "expected": [
+          [
+            [
+              "M1",
+              " Asha Rao "
+            ],
+            [
+              "M2",
+              "avi Das"
+            ],
+            [
+              "M3",
+              "Asha Rao"
+            ],
+            [
+              "M5",
+              "Asha Rao"
+            ]
+          ],
+          [
+            [
+              "M2",
+              "avi Das"
+            ]
+          ]
+        ],
+        "columns": [
+          "MEMBERID",
+          "DISPLAYNAME"
+        ],
+        "hiddenCount": 27
+      },
+      {
+        "title": "Local opening pioneers",
+        "prompt": "Find clubs that opened on the earliest opening date within their own city. Display City, ClubId and Opened. Keep all ties, including the only club in a city.",
+        "ordered": false,
+        "marks": 2,
+        "expected": [
+          [
+            [
+              "Pune",
+              "S1",
+              "2024-02-28"
+            ],
+            [
+              "Kochi",
+              "S3",
+              "2023-12-01"
+            ],
+            [
+              "Surat",
+              "S4",
+              "2024-01-01"
+            ]
+          ],
+          [
+            [
+              "Pune",
+              "S2",
+              "2024-02-29"
+            ]
+          ]
+        ],
+        "columns": [
+          "CITY",
+          "CLUBID",
+          "OPENED"
+        ],
+        "hiddenCount": 27
+      },
+      {
+        "title": "Member visit counter",
+        "prompt": "Display every MemberId and the number of bookings that member made as VISITS. Count each booking even when its local BookingId repeats at another club. Show zero for members who never booked.",
+        "ordered": false,
+        "marks": 2,
+        "expected": [
+          [
+            [
+              "M1",
+              5
+            ],
+            [
+              "M2",
+              2
+            ],
+            [
+              "M3",
+              3
+            ],
+            [
+              "M4",
+              0
+            ],
+            [
+              "M5",
+              1
+            ],
+            [
+              "M6",
+              0
+            ],
+            [
+              "M7",
+              1
+            ]
+          ],
+          [
+            [
+              "M2",
+              1
+            ]
+          ]
+        ],
+        "columns": [
+          "MEMBERID",
+          "VISITS"
+        ],
+        "hiddenCount": 27
+      },
+      {
+        "title": "Last payment at each club",
+        "prompt": "List ReceiptId, ClubId and PaidOn for all receipts on the latest payment date at their own club. Include every receipt tied on that date, even if two are for the same booking.",
+        "ordered": false,
+        "marks": 2,
+        "expected": [
+          [
+            [
+              "R10",
+              "S2",
+              "2024-03-06"
+            ],
+            [
+              "R11",
+              "S1",
+              "2024-03-06"
+            ],
+            [
+              "R4",
+              "S3",
+              "2024-03-01"
+            ],
+            [
+              "R8",
+              "S3",
+              "2024-03-01"
+            ],
+            [
+              "R9",
+              "S1",
+              "2024-03-06"
+            ]
+          ],
+          []
+        ],
+        "columns": [
+          "RECEIPTID",
+          "CLUBID",
+          "PAIDON"
+        ],
+        "hiddenCount": 27
+      },
+      {
+        "title": "Members still awaiting a phone peer",
+        "prompt": "List MemberId and Phone for members whose non-null phone number belongs to no other member. Compare the stored phone text exactly and exclude members with missing numbers.",
+        "ordered": false,
+        "marks": 2,
+        "expected": [
+          [
+            [
+              "M3",
+              "81000002"
+            ],
+            [
+              "M4",
+              "91000003"
+            ],
+            [
+              "M7",
+              "87001001"
+            ]
+          ],
+          []
+        ],
+        "columns": [
+          "MEMBERID",
+          "PHONE"
+        ],
+        "hiddenCount": 27
+      },
+      {
+        "title": "Party sizes above the category norm",
+        "prompt": "For each booking compare Qty with the average Qty in its category across all clubs, including itself. Display Category, ClubId, BookingId and Qty when strictly above that average. Compare before rounding.",
+        "ordered": false,
+        "marks": 2,
+        "expected": [
+          [
+            [
+              "A-Tennis",
+              "S1",
+              "E2",
+              4
+            ],
+            [
+              "Open",
+              "S1",
+              "E3",
+              2
+            ],
+            [
+              "B-Swim",
+              "S2",
+              "E3",
+              2
+            ],
+            [
+              "B-Swim",
+              "S2",
+              "F1",
+              2
+            ],
+            [
+              "B-Swim",
+              "S3",
+              "E1",
+              3
+            ]
+          ],
+          []
+        ],
+        "columns": [
+          "CATEGORY",
+          "CLUBID",
+          "BOOKINGID",
+          "QTY"
+        ],
+        "hiddenCount": 27
+      },
+      {
+        "title": "Cash collected for this reservation",
+        "prompt": "For every booking, display ClubId, BookingId and the sum of its receipt amounts as RECEIVED. Use zero if it has no receipts. Instalments with equal amounts must both count.",
         "ordered": false,
         "marks": 2,
         "expected": [
           [
             [
               "S1",
+              "E1",
+              28
+            ],
+            [
+              "S1",
+              "E2",
+              15
+            ],
+            [
+              "S1",
               "E3",
-              12
+              0
+            ],
+            [
+              "S1",
+              "E4",
+              0
+            ],
+            [
+              "S1",
+              "E5",
+              0
+            ],
+            [
+              "S1",
+              "F2",
+              5
+            ],
+            [
+              "S2",
+              "E1",
+              27
+            ],
+            [
+              "S2",
+              "E3",
+              0
+            ],
+            [
+              "S2",
+              "F1",
+              20.0
             ],
             [
               "S3",
               "E1",
-              12
-            ]
-          ],
-          []
-        ],
-        "columns": [
-          "CLUBID",
-          "BOOKINGID",
-          "UNITRATE"
-        ],
-        "hiddenCount": 25
-      },
-      {
-        "title": "Largest club in each city",
-        "prompt": "List ClubId, City and Capacity for every club with the highest capacity within its own city. Include ties and cities with only one club.",
-        "ordered": false,
-        "marks": 3,
-        "expected": [
-          [
-            [
-              "S1",
-              "Pune",
-              60.0
+              36
             ],
             [
               "S3",
-              "Kochi",
-              110.0
+              "E2",
+              41
             ],
             [
-              "S4",
-              "Surat",
-              20.0
-            ],
-            [
-              "S5",
-              "Kochi",
-              110.0
+              "S3",
+              "F1",
+              0
             ]
           ],
           [
             [
               "S2",
-              "Pune",
-              40.0
+              "E4",
+              0
             ]
           ]
         ],
         "columns": [
           "CLUBID",
-          "CITY",
-          "CAPACITY"
+          "BOOKINGID",
+          "RECEIVED"
         ],
-        "hiddenCount": 25
+        "hiddenCount": 27
       },
       {
-        "title": "Above the local hourly rate",
-        "prompt": "Return ClubId, BookingId and UnitRate for bookings whose rate exceeds the average rate at that same club. Include the current booking in the local average. Compare before rounding.",
+        "title": "Members with an older local registration",
+        "prompt": "Display MemberId, HomeCity and JoinedOn when another member in the same home city joined strictly earlier. A member who only shares their joining date with others does not qualify.",
         "ordered": false,
-        "marks": 3,
+        "marks": 2,
         "expected": [
           [
             [
-              "S1",
-              "E2",
-              20.5
+              "M1",
+              "Pune",
+              "2024-02-29"
             ],
             [
-              "S1",
-              "E4",
-              20.5
+              "M5",
+              "Pune",
+              "2024-02-29"
             ],
             [
-              "S2",
-              "E1",
-              20.5
-            ],
-            [
-              "S3",
-              "E2",
-              20.5
+              "M6",
+              "Indore",
+              "2024-03-01"
             ]
           ],
           []
         ],
         "columns": [
-          "CLUBID",
-          "BOOKINGID",
-          "UNITRATE"
+          "MEMBERID",
+          "HOMECITY",
+          "JOINEDON"
         ],
-        "hiddenCount": 25
+        "hiddenCount": 27
       },
       {
-        "title": "Members without a home booking",
-        "prompt": "Find members who have never booked at a club in their home city. Include members with no bookings. Return MemberId and HomeCity once per member, sorted by MemberId ascending.",
+        "title": "Lowest charge in each club",
+        "prompt": "Compare the full charge, Qty times UnitRate, of each booking with all charges at its own club. Return ClubId, BookingId and the charge as CHARGE for every booking tied for the lowest charge there.",
+        "ordered": false,
+        "marks": 2,
+        "expected": [
+          [
+            [
+              "S1",
+              "E5",
+              10.0
+            ],
+            [
+              "S1",
+              "F2",
+              10.0
+            ],
+            [
+              "S2",
+              "E3",
+              0
+            ],
+            [
+              "S3",
+              "E1",
+              36
+            ]
+          ],
+          [
+            [
+              "S2",
+              "E4",
+              15
+            ]
+          ]
+        ],
+        "columns": [
+          "CLUBID",
+          "BOOKINGID",
+          "CHARGE"
+        ],
+        "hiddenCount": 27
+      },
+      {
+        "title": "Receipts issued on the booking day",
+        "prompt": "For every booking display ClubId, BookingId and the number of receipts issued on its BookedOn date as SAME_DAY. Show zero when payments were made only on later dates or when there were no receipts. Use the full booking key.",
+        "ordered": false,
+        "marks": 2,
+        "expected": [
+          [
+            [
+              "S1",
+              "E1",
+              0
+            ],
+            [
+              "S1",
+              "E2",
+              1
+            ],
+            [
+              "S1",
+              "E3",
+              0
+            ],
+            [
+              "S1",
+              "E4",
+              0
+            ],
+            [
+              "S1",
+              "E5",
+              0
+            ],
+            [
+              "S1",
+              "F2",
+              1
+            ],
+            [
+              "S2",
+              "E1",
+              1
+            ],
+            [
+              "S2",
+              "E3",
+              0
+            ],
+            [
+              "S2",
+              "F1",
+              1
+            ],
+            [
+              "S3",
+              "E1",
+              0
+            ],
+            [
+              "S3",
+              "E2",
+              1
+            ],
+            [
+              "S3",
+              "F1",
+              0
+            ]
+          ],
+          [
+            [
+              "S2",
+              "E4",
+              0
+            ]
+          ]
+        ],
+        "columns": [
+          "CLUBID",
+          "BOOKINGID",
+          "SAME_DAY"
+        ],
+        "hiddenCount": 27
+      },
+      {
+        "title": "The previous club visit",
+        "prompt": "For each booking, find the most recent strictly earlier booking date by the same member at the same club. Return MemberId, ClubId, BookingId and that date as PREVIOUS_VISIT, or NULL for a first visit. Bookings on the same day are peers.",
+        "ordered": false,
+        "marks": 3,
+        "expected": [
+          [
+            [
+              "M1",
+              "S1",
+              "E1",
+              null
+            ],
+            [
+              "M1",
+              "S1",
+              "E2",
+              "2024-02-28"
+            ],
+            [
+              "M3",
+              "S1",
+              "E3",
+              null
+            ],
+            [
+              "M2",
+              "S1",
+              "E4",
+              null
+            ],
+            [
+              "M1",
+              "S1",
+              "E5",
+              "2024-02-29"
+            ],
+            [
+              "M5",
+              "S1",
+              "F2",
+              null
+            ],
+            [
+              "M1",
+              "S2",
+              "E1",
+              null
+            ],
+            [
+              "M2",
+              "S2",
+              "E3",
+              null
+            ],
+            [
+              "M3",
+              "S2",
+              "F1",
+              null
+            ],
+            [
+              "M3",
+              "S3",
+              "E1",
+              null
+            ],
+            [
+              "M1",
+              "S3",
+              "E2",
+              null
+            ],
+            [
+              "M7",
+              "S3",
+              "F1",
+              null
+            ]
+          ],
+          [
+            [
+              "M2",
+              "S2",
+              "E4",
+              null
+            ]
+          ]
+        ],
+        "columns": [
+          "MEMBERID",
+          "CLUBID",
+          "BOOKINGID",
+          "PREVIOUS_VISIT"
+        ],
+        "hiddenCount": 27
+      },
+      {
+        "title": "Difference from the club peak",
+        "prompt": "Display ClubId, BookingId and the difference between the highest hourly rate at that booking's club and its own UnitRate as RATE_GAP. A booking at its club's highest rate has a difference of zero. Sort by ClubId and BookingId ascending.",
         "ordered": true,
         "marks": 3,
         "expected": [
           [
             [
-              "M4",
-              "Surat"
+              "S1",
+              "E1",
+              10.25
             ],
             [
-              "M5",
-              "Pune"
+              "S1",
+              "E2",
+              0
             ],
             [
-              "M6",
+              "S1",
+              "E3",
+              8.5
+            ],
+            [
+              "S1",
+              "E4",
+              0
+            ],
+            [
+              "S1",
+              "E5",
+              10.5
+            ],
+            [
+              "S1",
+              "F2",
+              10.5
+            ],
+            [
+              "S2",
+              "E1",
+              0
+            ],
+            [
+              "S2",
+              "E3",
+              20.5
+            ],
+            [
+              "S2",
+              "F1",
+              0
+            ],
+            [
+              "S3",
+              "E1",
+              29
+            ],
+            [
+              "S3",
+              "E2",
+              20.5
+            ],
+            [
+              "S3",
+              "F1",
+              0
+            ]
+          ],
+          [
+            [
+              "S2",
+              "E4",
+              0
+            ]
+          ]
+        ],
+        "columns": [
+          "CLUBID",
+          "BOOKINGID",
+          "RATE_GAP"
+        ],
+        "hiddenCount": 27
+      },
+      {
+        "title": "Registrations with an away swim",
+        "prompt": "List MemberId and HomeCity for members who have a 'B-Swim' booking at a club outside their home city. Return one row per member. A local swimming booking or an away booking in another category is insufficient.",
+        "ordered": false,
+        "marks": 3,
+        "expected": [
+          [
+            [
+              "M3",
+              "Kochi"
+            ],
+            [
+              "M7",
               "Indore"
             ]
           ],
@@ -9938,59 +11405,55 @@
           "MEMBERID",
           "HOMECITY"
         ],
-        "hiddenCount": 25
+        "hiddenCount": 27
       },
       {
-        "title": "First instalments",
-        "prompt": "For every booking with receipts, find all receipts issued on its earliest payment date. Display ClubId, BookingId, ReceiptId and PaidOn. Use both booking identifiers and keep ties.",
+        "title": "Receipts above all earlier instalments",
+        "prompt": "A receipt sets a new high if its amount exceeds every receipt from a strictly earlier payment date for the same booking. Include only receipts whose booking had an earlier receipt. Display ReceiptId and Amount. Ignore other receipts on the same date.",
         "ordered": false,
         "marks": 3,
         "expected": [
           [
             [
-              "S1",
-              "E1",
-              "R1",
-              "2024-03-01"
+              "R7",
+              15
             ],
             [
-              "S1",
-              "E2",
-              "R3",
-              "2024-02-29"
-            ],
-            [
-              "S3",
-              "E1",
-              "R4",
-              "2024-03-01"
-            ],
-            [
-              "S2",
-              "E1",
-              "R5",
-              "2024-02-28"
-            ],
-            [
-              "S3",
-              "E2",
-              "R8",
-              "2024-03-01"
+              "R9",
+              14
             ]
           ],
           []
         ],
         "columns": [
-          "CLUBID",
-          "BOOKINGID",
           "RECEIPTID",
-          "PAIDON"
+          "AMOUNT"
         ],
-        "hiddenCount": 25
+        "hiddenCount": 27
       },
       {
-        "title": "Largest party per member",
-        "prompt": "List each member's bookings whose Qty equals that member's largest Qty across all clubs. Display MemberId, ClubId, BookingId and Qty. Return every booking tied for largest.",
+        "title": "Missing a second sport",
+        "prompt": "Find active clubs whose bookings are all in a single category. Display ClubId and ClubName. A club with many bookings for just one sport qualifies, but an empty club does not.",
+        "ordered": false,
+        "marks": 3,
+        "expected": [
+          [],
+          [
+            [
+              "S2",
+              "Club Central"
+            ]
+          ]
+        ],
+        "columns": [
+          "CLUBID",
+          "CLUBNAME"
+        ],
+        "hiddenCount": 27
+      },
+      {
+        "title": "Hours at the member's other clubs",
+        "prompt": "For each booking, total the Qty from the same member's bookings at all other clubs. Return MemberId, ClubId, BookingId and this sum as AWAY_HOURS. Show zero if the member booked only at the current club.",
         "ordered": false,
         "marks": 3,
         "expected": [
@@ -9998,14 +11461,44 @@
             [
               "M1",
               "S1",
+              "E1",
+              4
+            ],
+            [
+              "M1",
+              "S1",
               "E2",
               4
+            ],
+            [
+              "M3",
+              "S1",
+              "E3",
+              5
             ],
             [
               "M2",
               "S1",
               "E4",
               2
+            ],
+            [
+              "M1",
+              "S1",
+              "E5",
+              4
+            ],
+            [
+              "M5",
+              "S1",
+              "F2",
+              0
+            ],
+            [
+              "M1",
+              "S2",
+              "E1",
+              8
             ],
             [
               "M2",
@@ -10015,9 +11508,27 @@
             ],
             [
               "M3",
+              "S2",
+              "F1",
+              5
+            ],
+            [
+              "M3",
               "S3",
               "E1",
-              3
+              4
+            ],
+            [
+              "M1",
+              "S3",
+              "E2",
+              8
+            ],
+            [
+              "M7",
+              "S3",
+              "F1",
+              0
             ]
           ],
           [
@@ -10025,7 +11536,7 @@
               "M2",
               "S2",
               "E4",
-              1
+              0
             ]
           ]
         ],
@@ -10033,143 +11544,63 @@
           "MEMBERID",
           "CLUBID",
           "BOOKINGID",
-          "QTY"
+          "AWAY_HOURS"
         ],
-        "hiddenCount": 25
+        "hiddenCount": 27
       },
       {
-        "title": "Bookings paid in full",
-        "prompt": "Identify bookings for which the sum of receipts is at least Qty times UnitRate. Treat missing receipts as zero, so a free booking qualifies. Display ClubId and BookingId once per qualifying booking.",
+        "title": "Another receipt in the same week",
+        "prompt": "List ReceiptId and PaidOn for receipts followed by another receipt for the same booking one to seven calendar days later, inclusive. Ignore same-day payments. Each qualifying earlier receipt appears once.",
         "ordered": false,
         "marks": 3,
         "expected": [
           [
             [
-              "S1",
-              "E1"
+              "R1",
+              "2024-03-01"
             ],
             [
-              "S2",
-              "E3"
+              "R2",
+              "2024-03-02"
             ],
             [
-              "S3",
-              "E1"
+              "R3",
+              "2024-02-29"
             ],
-            [
-              "S3",
-              "E2"
-            ]
-          ],
-          []
-        ],
-        "columns": [
-          "CLUBID",
-          "BOOKINGID"
-        ],
-        "hiddenCount": 25
-      },
-      {
-        "title": "Exclusive local category",
-        "prompt": "Find bookings whose category appears exactly once within that club. The same category can occur at other clubs. Display ClubId, BookingId and Category for each qualifying booking.",
-        "ordered": false,
-        "marks": 3,
-        "expected": [
-          [
-            [
-              "S1",
-              "E3",
-              "Open"
-            ],
-            [
-              "S1",
-              "E5",
-              "B-Swim"
-            ],
-            [
-              "S2",
-              "E1",
-              "A-Tennis"
-            ],
-            [
-              "S2",
-              "E3",
-              "B-Swim"
-            ],
-            [
-              "S3",
-              "E1",
-              "B-Swim"
-            ],
-            [
-              "S3",
-              "E2",
-              "A-Tennis"
-            ]
-          ],
-          [
-            [
-              "S2",
-              "E4",
-              "A-Tennis"
-            ]
-          ]
-        ],
-        "columns": [
-          "CLUBID",
-          "BOOKINGID",
-          "CATEGORY"
-        ],
-        "hiddenCount": 25
-      },
-      {
-        "title": "Receipts above their booking average",
-        "prompt": "For each receipt, compare its amount with the unrounded average of receipts for its own booking. Display ReceiptId, ClubId, BookingId and Amount only when strictly above that average. A lone receipt cannot qualify.",
-        "ordered": false,
-        "marks": 3,
-        "expected": [
-          [
             [
               "R5",
-              "S2",
-              "E1",
-              20.0
-            ],
-            [
-              "R7",
-              "S1",
-              "E2",
-              15
+              "2024-02-28"
             ]
           ],
           []
         ],
         "columns": [
           "RECEIPTID",
-          "CLUBID",
-          "BOOKINGID",
-          "AMOUNT"
+          "PAIDON"
         ],
-        "hiddenCount": 25
+        "hiddenCount": 27
       },
       {
-        "title": "Returning members at a club",
-        "prompt": "Identify bookings made after an earlier booking by the same member at the same club. Earlier means a strictly earlier calendar date. Display ClubId, BookingId, MemberId and BookedOn once per later booking.",
+        "title": "Second price band at a club",
+        "prompt": "Return ClubId, BookingId and UnitRate for bookings at the second-highest distinct rate within their club. Keep ties at that rate. A club with fewer than two price levels contributes no rows.",
         "ordered": false,
         "marks": 3,
         "expected": [
           [
             [
               "S1",
-              "E2",
-              "M1",
-              "2024-02-29"
+              "E3",
+              12
             ],
             [
-              "S1",
-              "E5",
-              "M1",
-              "2024-03-06"
+              "S2",
+              "E3",
+              0
+            ],
+            [
+              "S3",
+              "E2",
+              20.5
             ]
           ],
           []
@@ -10177,32 +11608,81 @@
         "columns": [
           "CLUBID",
           "BOOKINGID",
-          "MEMBERID",
-          "BOOKEDON"
+          "UNITRATE"
         ],
-        "hiddenCount": 25
+        "hiddenCount": 27
       },
       {
-        "title": "Clubs with every booking receipted",
-        "prompt": "Display ClubId and ClubName for active clubs where every booking has at least one receipt. Exclude clubs with no bookings. A zero-amount receipt counts, and a receipt at a different club cannot settle a booking here.",
+        "title": "Local clubs visited on registration day",
+        "prompt": "For every member, count the different clubs in their home city at which they booked on their JoinedOn date. Display MemberId and CLUBS_VISITED. Count repeated bookings at the same club once and return zero if none qualify.",
         "ordered": false,
         "marks": 3,
         "expected": [
           [
             [
-              "S3",
-              "Club Harbour"
+              "M1",
+              1
+            ],
+            [
+              "M2",
+              0
+            ],
+            [
+              "M3",
+              0
+            ],
+            [
+              "M4",
+              0
+            ],
+            [
+              "M5",
+              0
+            ],
+            [
+              "M6",
+              0
+            ],
+            [
+              "M7",
+              0
+            ]
+          ],
+          [
+            [
+              "M2",
+              0
+            ]
+          ]
+        ],
+        "columns": [
+          "MEMBERID",
+          "CLUBS_VISITED"
+        ],
+        "hiddenCount": 27
+      },
+      {
+        "title": "Members with no unpaid bookings",
+        "prompt": "The cashier wants members who have booked at least once and whose every booking has a strictly positive receipt. A booking with only zero-valued receipts fails this condition. Display MemberId and DisplayName once per qualifying member.",
+        "ordered": false,
+        "marks": 3,
+        "expected": [
+          [
+            [
+              "M5",
+              "Asha Rao"
             ]
           ],
           []
         ],
         "columns": [
-          "CLUBID",
-          "CLUBNAME"
+          "MEMBERID",
+          "DISPLAYNAME"
         ],
-        "hiddenCount": 25
+        "hiddenCount": 27
       }
     ],
+    "timedTopic": true,
     "topic": true
   }
 ]
