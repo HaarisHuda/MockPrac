@@ -3,8 +3,8 @@ const $ = id => document.getElementById(id);
 const content = $('content');
 const sampleFocus = $('sample-focus');
 const focusScreen = $('sample-focus-screen');
-const focusCase = $('sample-focus-case');
 const focusEditor = $('sample-focus-editor');
+const focusTests = $('focus-tests-host');
 $('java-link').hidden = !/^\/sql\/(index\.html)?$/.test(location.pathname);
 const hosted = document.body.dataset.hosted === 'true';
 let profile = hosted ? null : localStorage.getItem('practice-profile') || 'default';
@@ -14,6 +14,7 @@ const esc = v => String(v).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'
 const duration = 2 * 60 * 60 * 1000;
 let papers, paper, index, mode, attempt, storageKey, submission, totalQuestions;
 let tab = 'statement';
+let testNotice = '';
 
 function key(p,m) { return hosted?p.id+'-'+m:'sql-practice-v1/'+profile+'/'+p.id+'/'+m; }
 function read(k) { return hosted?accountData[k]?.attempt:JSON.parse(localStorage.getItem(k)||'null'); }
@@ -48,7 +49,11 @@ async function flush(){
 }
 window.addEventListener('beforeunload',e=>{if(hosted&&(writing||pending.size)){e.preventDefault();e.returnValue='';}});
 function fresh() { return {answers:{},results:{},deadline:mode==='set'?Date.now()+duration:null,ended:false}; }
-function stopSubmission() { if(submission) submission.abort(); submission=null; }
+function stopSubmission() {
+  if(submission) submission.abort();
+  submission=null;
+  testNotice='';
+}
 function table(columns,rows) {
   const header = columns.map(c=>`<th scope="col">${esc(c)}</th>`).join('');
   const body = rows.map(row=>'<tr>'+row.map(v=>`<td>${v === null ? '<i>NULL</i>' : esc(v)}</td>`).join('')+'</tr>').join('');
@@ -139,8 +144,7 @@ function sampleInputs(data) {
 }
 function statement(q) {
   return `<h2>${esc(q.title)}</h2><p>${esc(paper.story)}</p><p>${esc(q.prompt)}</p><p>Return the columns in the displayed order. ${q.ordered?'Row order is graded.':'Any row order is accepted.'}</p>
-    <div class="sample-heading"><h3>Sample cases</h3>${button('sample-focus','Focus mode')}</div>`+
-    paper.fixtures.map((data,i)=>`<details class="sql-sample" ${i?'':'open'}><summary>Sample ${i+1}</summary><details><summary>Input tables</summary>${sampleInputs(data)}</details><h3>Expected output</h3>${table(q.columns,q.expected[i])}</details>`).join('');
+    ${button('view-tests','View sample tests')}`;
 }
 function showTab() {
   $('statement').innerHTML=tab==='schema'?schema():statement(paper.questions[index]);
@@ -151,92 +155,109 @@ function sampleOutput(output,missing) {
   if(output) return table(output.columns,output.rows)+(output.truncated?'<small>Showing a limited preview.</small>':'');
   return output===null?'The query could not produce a result table.':missing;
 }
-function resultRow(name,ok,details='') {
-  return `<div class="result-row ${ok?'pass':'fail'}"><span class="result-icon">${ok?'✓':'×'}</span><div><strong class="result-name">${esc(name)}</strong>${details}</div><span class="result-status">${ok?'Passed':'Failed'}</span></div>`;
-}
-function feedback(q,r) {
-  if(!r) return '<div class="results-empty"><span>⌁</span><div><strong>Ready to test your query.</strong><p>Run the samples or submit for the sample and hidden checks.</p></div><span class="shortcut">Ctrl + Enter</span></div>';
-  if(r.error) return `<p class="diagnostics">${esc(r.error)}</p>`;
-  const checks=r.checks, passed=checks.filter(Boolean).length;
-  const legacy=!r.mode;
-  const sampleCount=legacy?1:paper.fixtures.length;
-  const rows=checks.map((ok,i)=>{
-    const sample=i<sampleCount;
-    const name=sample?'Sample '+(i+1):'Hidden test '+(i-sampleCount+1);
-    let details='';
-    if(sample){
-      const output=r.sampleOutputs?.[i];
-      const actual=sampleOutput(output,'Actual output was not saved for this run.');
-      details=`<details class="sql-comparison" ${ok?'':'open'}><summary>Compare outputs</summary><div class="sql-output-pair"><section><h4>${output?.error?'HSQLDB error':'Actual output'}</h4>${actual}</section><section><h4>Expected output</h4>${table(q.columns,q.expected[i])}</section></div></details>`;
-    }
-    return resultRow(name,ok,details);
-  }).join('');
-  const earlierSuite=legacy||(r.mode==='all'&&checks.length!==paper.fixtures.length+q.hiddenCount);
-  const label=!r.engine||earlierSuite?'Previous submission':r.mode==='samples'?'Sample run':'Full submission';
-  return `<div class="result-summary"><strong class="result-total ${passed===checks.length?'good':'bad'}">${label} · ${passed} / ${checks.length} passed</strong></div>${r.sampleOutputs && r.message?`<p class="diagnostics">${esc(r.message)}</p>`:''}<div class="result-list">${rows}</div>`;
-}
 function latest() {
   const slot=answerKey(paper,index);
   return attempt.lastRun?.[slot]==='samples'?attempt.samples?.[slot]:attempt.results[slot];
 }
-function renderFocusSubmission(q) {
-  const result=attempt.results[answerKey(paper,index)];
-  const panel=$('sample-focus-submission');
-  const checks=result?.checks;
-  panel.hidden=!checks?.length;
-  if(panel.hidden){
-    panel.open=false;
-    $('sample-focus-score').textContent='';
-    $('sample-focus-checks').replaceChildren();
-    return;
-  }
-  const sampleCount=result.mode?paper.fixtures.length:1;
-  const earlierSuite=!result.engine || !result.mode || checks.length!==sampleCount+q.hiddenCount;
-  const passed=checks.filter(Boolean).length;
-  const score=$('sample-focus-score');
-  score.textContent=`${earlierSuite?'Previous submission':'Full submission'} · ${passed} / ${checks.length} passed`;
-  score.className=passed===checks.length?'good':'bad';
-  $('sample-focus-checks').innerHTML=checks.map((ok,i)=>
-    resultRow(i<sampleCount?'Sample '+(i+1):'Hidden test '+(i-sampleCount+1),ok)).join('');
+function testPanel(q) {
+  const options=paper.fixtures.map((_,i)=>`<option value="${i}">Sample ${i+1}</option>`).join('');
+  return `<section class="results-panel sql-tests" id="sql-tests-panel" aria-labelledby="sql-tests-title">
+    <div class="results-heading">
+      <h2 id="sql-tests-title">Tests</h2>
+      <span class="muted">${paper.fixtures.length} samples &middot; ${q.hiddenCount} hidden tests</span>
+    </div>
+    <div class="sql-tests-body">
+      <div id="sql-test-status" class="sql-test-status" role="status">
+        <span id="sql-sample-score"></span>
+        <span id="sql-submission-score"></span>
+      </div>
+      <p id="sql-test-notice" class="sql-test-notice" role="status" hidden></p>
+      <div class="sql-sample-toolbar">
+        <select id="sql-sample-case" aria-label="Sample test">${options}</select>
+        <strong id="sql-sample-verdict"></strong>
+      </div>
+      <div id="sql-sample-comparison" class="sql-output-pair"></div>
+      <details class="sql-sample" id="sql-sample-inputs">
+        <summary>Input tables</summary>
+        <div id="sql-sample-tables"></div>
+      </details>
+      <details class="sql-sample" id="sql-hidden-tests" hidden>
+        <summary id="sql-hidden-summary"></summary>
+        <ul id="sql-hidden-verdicts" class="sql-hidden-verdicts"></ul>
+      </details>
+    </div>
+  </section>`;
 }
-function renderSampleFocus(message='') {
-  if(!sampleFocus.open) return;
-  const q=paper.questions[index], i=Number(focusCase.value);
-  const result=latest();
-  const output=result?.sampleOutputs?.[i];
-  const verdict=(result?.mode||i===0)?result?.checks?.[i]:undefined;
-  const status=message || (submission?'Tests are running…':'');
-  const missing=result && verdict!==undefined ? 'Actual output was not saved for this run.' :
-    attempt.ended ? 'No saved output for this sample.' : 'Run Samples to see your query output.';
-  renderFocusSubmission(q);
-  $('sample-focus-body').innerHTML=`<div class="sample-focus-status" role="status">${status?esc(status):
-    verdict===undefined?'':`<strong class="${verdict?'good':'bad'}">${verdict?'Passed':'Failed'}</strong>`}</div>
-    <div class="sql-output-pair">
-      <section><h3>${output?.error?'HSQLDB error':'Actual output'}</h3>${sampleOutput(output,missing)}</section>
-      <section><h3>Expected output</h3>${table(q.columns,q.expected[i])}</section>
-    </div>`;
+function setScore(element,label,checks) {
+  const passed=checks.filter(Boolean).length;
+  element.textContent=label+' '+passed+' / '+checks.length+' passed';
+  element.className=passed===checks.length?'good':'bad';
+}
+function showSample() {
+  const i=Number($('sql-sample-case').value);
+  $('sql-sample-inputs').open=false;
+  $('sql-sample-tables').innerHTML=sampleInputs(paper.fixtures[i]);
+  renderTests();
+}
+function renderTests() {
+  const q=paper.questions[index], i=Number($('sql-sample-case').value);
+  const result=latest(), submitted=attempt.results[answerKey(paper,index)];
+  const sampleCount=result?.mode?paper.fixtures.length:1;
+  const sampleChecks=result?.checks?.slice(0,sampleCount);
+  const sampleScore=$('sql-sample-score'), submissionScore=$('sql-submission-score');
+  sampleScore.textContent='Samples: awaiting run';
+  sampleScore.className='';
+  if(sampleChecks?.length) setScore(sampleScore,'Samples:',sampleChecks);
+
+  submissionScore.textContent='No submission yet';
+  submissionScore.className='';
+  const hidden=$('sql-hidden-tests');
+  const checks=submitted?.checks;
+  hidden.hidden=!checks?.length;
+  if(hidden.hidden){
+    hidden.open=false;
+    $('sql-hidden-verdicts').replaceChildren();
+  } else {
+    const submittedSamples=submitted.mode?paper.fixtures.length:1;
+    const earlierSuite=!submitted.engine || !submitted.mode || checks.length!==submittedSamples+q.hiddenCount;
+    setScore(submissionScore,earlierSuite?'Previous submission:':'Submission:',checks);
+    const hiddenChecks=checks.slice(submittedSamples);
+    const passed=hiddenChecks.filter(Boolean).length;
+    $('sql-hidden-summary').textContent='Hidden tests: '+passed+' / '+hiddenChecks.length+' passed';
+    $('sql-hidden-verdicts').innerHTML=hiddenChecks.map((ok,num)=>
+      `<li><span>Hidden test ${num+1}</span><strong class="${ok?'good':'bad'}">${ok?'Passed':'Failed'}</strong></li>`).join('');
+    hidden.hidden=!hiddenChecks.length;
+  }
+
+  const notice=$('sql-test-notice');
+  notice.textContent=testNotice || result?.error || result?.message || '';
+  notice.hidden=!notice.textContent;
+  const verdict=sampleChecks?.[i], output=result?.sampleOutputs?.[i];
+  const sampleVerdict=$('sql-sample-verdict');
+  sampleVerdict.textContent=verdict===undefined?'':verdict?'Passed':'Failed';
+  sampleVerdict.className=verdict===undefined?'':verdict?'good':'bad';
+  const missing=verdict!==undefined?'Actual output was not saved for this run.':
+    attempt.ended?'No saved output for this sample.':'Run the tests to see your query output.';
+  $('sql-sample-comparison').innerHTML=`<section><h3>Expected output</h3>${table(q.columns,q.expected[i])}</section>
+    <section><h3>${output?.error?'HSQLDB error':'Actual output'}</h3>${sampleOutput(output,missing)}</section>`;
+  $('sql-editor-panel').querySelectorAll('.run-bar button').forEach(button=>{
+    button.disabled=Boolean(submission);
+  });
 }
 let focusTrigger;
-function showFocusCase() {
-  $('sample-focus-inputs').open=false;
-  $('sample-focus-tables').innerHTML=sampleInputs(paper.fixtures[Number(focusCase.value)]);
-  renderSampleFocus();
-}
 function showFocusQuestion() {
   const q=paper.questions[index];
   $('sample-focus-question').textContent=q.title;
   $('sample-focus-prompt').innerHTML=`<p>${esc(paper.story)}</p><p>${esc(q.prompt)}</p><p>Return the columns in the displayed order. ${q.ordered?'Row order is graded.':'Any row order is accepted.'}</p>`;
   $('sample-focus-schema-tables').innerHTML=schema();
-  focusCase.innerHTML=paper.fixtures.map((_,i)=>`<option value="${i}">Sample ${i+1}</option>`).join('');
   $('sample-focus-statement').open=false;
   $('sample-focus-schema').open=false;
-  $('sample-focus-submission').open=false;
-  showFocusCase();
   sampleFocus.querySelector('.sample-focus-scroll').scrollTop=0;
 }
 function openSampleFocus(trigger) {
   focusTrigger=trigger;
   focusEditor.append($('sql-editor-panel'));
+  focusTests.append($('sql-tests-panel'));
   sampleFocus.showModal();
   showFocusQuestion();
   tick();
@@ -244,16 +265,18 @@ function openSampleFocus(trigger) {
   // Some browsers disallow native fullscreen. The dialog still fills the viewport.
   focusScreen.requestFullscreen?.().catch(()=>{});
 }
-focusCase.addEventListener('change',showFocusCase);
 $('sample-focus-exit').addEventListener('click',()=>sampleFocus.close());
 sampleFocus.addEventListener('close',()=>{
   if(document.fullscreenElement===focusScreen) document.exitFullscreen().catch(()=>{});
   const editor=focusEditor.firstElementChild;
   if(editor && $('sql-work-grid')) $('sql-work-grid').append(editor);
   else focusEditor.replaceChildren();
+  const tests=focusTests.firstElementChild;
+  if(tests && $('sql-tests-home')) $('sql-tests-home').append(tests);
+  else focusTests.replaceChildren();
   if(paper && focusTrigger){
     const trigger=focusTrigger.isConnected ? focusTrigger :
-      focusTrigger.id==='focus-results' ? $('focus-results') : content.querySelector('.sample-heading button');
+      content.querySelector('.sql-editor-actions [data-action="sample-focus"]');
     trigger?.focus({preventScroll:true});
   }
   focusTrigger=null;
@@ -276,6 +299,7 @@ function render() {
     : button('question/'+target,label);
   const backToPlaylists=mode==='playlist'&&next===undefined?'<a class="button secondary" href="#">Back to playlists</a>':'';
   focusEditor.replaceChildren();
+  focusTests.replaceChildren();
   sidebar();content.className='workspace';
   content.innerHTML=`<div class="workspace-heading"><div>${button('library','← All SQL sets','text-button')}<h1>${esc(paper.title)}</h1><p id="attempt-summary" class="sql-meta">${barText()}</p></div><div class="workspace-actions">${mode==='set'?(locked?button('again','Start a new attempt'):'<span class="sql-timer" id="timer"></span>'+button('finish','Finish set')):''}</div></div>
     <nav aria-label="Questions" class="sql-question-nav">${order.map((i,pos)=>`<a class="chip" href="#${mode}/${paper.id}/${i}" ${i===index?'aria-current="page"':''}>Q${pos+1}${solved(attempt,answerKey(paper,i))?' ✓':''}</a>`).join('')}${backToPlaylists}</nav>
@@ -287,11 +311,17 @@ function render() {
     <div class="code-editor"><div id="line-numbers" class="line-numbers" aria-hidden="true"></div><div class="code-surface"><pre id="highlight" class="code-highlight" aria-hidden="true"></pre><textarea id="query" aria-label="SQL query" wrap="off" spellcheck="false" autocapitalize="off" ${locked?'readonly':''}></textarea>
     <span id="caret-line" aria-hidden="true"></span><button type="button" class="sql-suggestion" id="suggestion" data-action="complete" hidden><strong id="suggest-word"></strong> <kbd>Enter</kbd></button></div></div>
     <div class="editor-footer"><span id="cursor"></span><span>UTF-8 · 4 spaces</span></div>
-    ${locked?'':`<div class="run-bar"><span>Full submissions earn marks</span>${button('samples','▷ Run Samples')}${button('submit','Submit solution →','button primary')}</div>`}</section></div>
-    <section class="results-panel"><div class="results-heading"><h2>Test results</h2><div class="sql-results-actions"><span class="muted">${paper.fixtures.length} samples · ${q.hiddenCount} hidden tests</span><button class="button secondary" type="button" id="focus-results" data-action="sample-focus">Focus mode</button></div></div><div id="feedback" role="status">${feedback(q,latest())}</div></section>`;
-  if(sampleFocus.open) focusEditor.append($('sql-editor-panel'));
+    ${locked?'':`<div class="run-bar">
+      ${button('run-tests/samples','Execute')}
+      ${button('run-tests/all','Submit','button primary')}
+    </div>`}</section></div>
+    <div id="sql-tests-home">${testPanel(q)}</div>`;
+  if(sampleFocus.open){
+    focusEditor.append($('sql-editor-panel'));
+    focusTests.append($('sql-tests-panel'));
+  }
   $('query').value=attempt.answers[answerKey(paper,index)]||'';
-  showTab();paintEditor();tick();renderSampleFocus();if(hosted)saveStatus();
+  showTab();paintEditor();tick();showSample();if(hosted)saveStatus();
 }
 function paintEditor() {
   const editor=$('query'), lines=editor.value.split('\n');
@@ -369,14 +399,12 @@ async function run(runMode) {
   const slot=answerKey(paper,index);
   const query=attempt.answers[slot]||'';
   if(!query.trim()){
-    const message='Enter a query first.';
-    $('feedback').textContent=message;renderSampleFocus(message);return;
+    testNotice='Enter a query first.';
+    renderTests();return;
   }
   const job=new AbortController(); submission=job;
-  $('sql-editor-panel').querySelectorAll('.run-bar button').forEach(b=>b.disabled=true);
-  const message=runMode==='samples'?'Running sample tests…':'Running sample and hidden tests…';
-  $('feedback').textContent=message;
-  renderSampleFocus(message);
+  testNotice=runMode==='samples'?'Running sample tests…':'Running sample and hidden tests…';
+  renderTests();
   let result;
   try {
     const response=await fetch('/api/sql/run',{method:'POST',signal:job.signal,
@@ -397,16 +425,17 @@ async function run(runMode) {
   save();refreshResults();
 }
 function refreshResults(message='') {
-  const q=paper.questions[index], position=questionOrder().indexOf(index);
+  const position=questionOrder().indexOf(index);
   sidebar();
   $('attempt-summary').textContent=barText();
   content.querySelector('[aria-current="page"]').textContent=
     'Q'+(position+1)+(solved(attempt,answerKey(paper,index))?' ✓':'');
-  if(message) $('feedback').textContent=message;
-  else $('feedback').innerHTML=feedback(q,latest());
-  $('sql-editor-panel').querySelectorAll('.run-bar button').forEach(b=>b.disabled=false);
-  renderSampleFocus(message);
+  testNotice=message;
+  renderTests();
 }
+document.body.addEventListener('change',e=>{
+  if(e.target.id==='sql-sample-case') showSample();
+});
 document.body.addEventListener('input',e=>{
   if(e.target.id!=='query'||attempt.ended||expire())return;
   delete e.target.dataset.dismissed;
@@ -461,6 +490,11 @@ document.body.addEventListener('click',e=>{
   if(!trigger || (!content.contains(trigger) && !focusEditor.contains(trigger)))return;
   const [cmd,id]=trigger.dataset.action.split('/');
   if(cmd==='sample-focus'){openSampleFocus(trigger);return;}
+  if(cmd==='view-tests'){
+    $('sql-tests-title').scrollIntoView({block:'nearest'});
+    $('sql-sample-case').focus({preventScroll:true});
+    return;
+  }
   if(cmd==='question'){location.hash=mode+'/'+paper.id+'/'+id;return;}
   if(cmd==='format'||cmd==='complete'){
     if(attempt.ended||expire())return;
@@ -477,7 +511,11 @@ document.body.addEventListener('click',e=>{
   if(cmd==='library'){location.hash='';return;}
   if(cmd==='set'){location.hash='set/'+id+'/0';return;}
   if(cmd==='schema'||cmd==='statement'){tab=cmd;showTab();return;}
-  if(cmd==='samples'||cmd==='submit'){run(cmd==='samples'?'samples':'all');return;}
+  if(cmd==='run-tests'){
+    run(id);
+    $('sql-tests-title').scrollIntoView({block:'nearest'});
+    return;
+  }
   if(cmd==='finish'&&!expire()&&confirm('Finish this set with your current submission scores?')){
     stopSubmission();attempt.ended=true;save();render();
   }

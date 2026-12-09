@@ -2,7 +2,7 @@
 
 
 
-Choose **SQL practice** for ten generated papers and four distinct supplied papers including the original Har-Ghar Portal paper, covering 108 exam questions in total. Queries run on the bundled HyperSQL (HSQLDB 2.7.4) engine. Each generated paper has four related tables, four 2-mark questions and four 3-mark questions. Start a two-hour practice attempt or pick an individual question for untimed practice. **Run Samples** lets you compare your query's actual output with the expected table for each sample. **Submit solution** includes the same comparison and reports **Passed** or **Failed** for each of the 15–20 hidden tests. A question earns full marks when every check passes.
+Choose **SQL practice** for ten generated papers and four distinct supplied papers including the original Har-Ghar Portal paper, covering 108 exam questions in total. Queries run on the bundled HyperSQL (HSQLDB 2.7.4) engine. Each generated paper has four related tables, four 2-mark questions and four 3-mark questions. Start a two-hour practice attempt or pick an individual question for untimed practice. Select **Execute** to compare your query's actual and expected output, or **Submit** to grade it against the sample and hidden tests. Both buttons report results in the **Tests** panel. Hidden tests show **Passed** or **Failed**. A question earns full marks when every check passes.
 
 Under **Topic playlists**, practice 20 questions each on self joins, outer joins, independent subqueries, and dependent (correlated) subqueries. Open any question directly or start a shuffled playlist. Each subquery playlist also has its own two-hour set.
 
