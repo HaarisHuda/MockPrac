@@ -41,6 +41,10 @@
       <div class="sample-focus-workspace">
         <div id="sample-focus-editor"></div>
         <section class="sample-focus-scroll" aria-labelledby="sample-focus-tests">
+          <details class="sql-sample sample-focus-submission" id="sample-focus-submission" hidden>
+            <summary id="sample-focus-score" aria-live="polite"></summary>
+            <div id="sample-focus-checks" class="result-list"></div>
+          </details>
           <div class="sample-focus-tests-heading">
             <h3 id="sample-focus-tests">Sample tests</h3>
             <select id="sample-focus-case" aria-label="Sample test"></select>
@@ -48,6 +52,10 @@
           <details class="sql-sample" id="sample-focus-statement">
             <summary>Problem statement</summary>
             <div id="sample-focus-prompt"></div>
+          </details>
+          <details class="sql-sample" id="sample-focus-schema">
+            <summary>Table schema</summary>
+            <div id="sample-focus-schema-tables"></div>
           </details>
           <div id="sample-focus-body"></div>
           <details class="sql-sample" id="sample-focus-inputs">

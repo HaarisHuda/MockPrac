@@ -151,6 +151,9 @@ function sampleOutput(output,missing) {
   if(output) return table(output.columns,output.rows)+(output.truncated?'<small>Showing a limited preview.</small>':'');
   return output===null?'The query could not produce a result table.':missing;
 }
+function resultRow(name,ok,details='') {
+  return `<div class="result-row ${ok?'pass':'fail'}"><span class="result-icon">${ok?'✓':'×'}</span><div><strong class="result-name">${esc(name)}</strong>${details}</div><span class="result-status">${ok?'Passed':'Failed'}</span></div>`;
+}
 function feedback(q,r) {
   if(!r) return '<div class="results-empty"><span>⌁</span><div><strong>Ready to test your query.</strong><p>Run the samples or submit for the sample and hidden checks.</p></div><span class="shortcut">Ctrl + Enter</span></div>';
   if(r.error) return `<p class="diagnostics">${esc(r.error)}</p>`;
@@ -166,7 +169,7 @@ function feedback(q,r) {
       const actual=sampleOutput(output,'Actual output was not saved for this run.');
       details=`<details class="sql-comparison" ${ok?'':'open'}><summary>Compare outputs</summary><div class="sql-output-pair"><section><h4>${output?.error?'HSQLDB error':'Actual output'}</h4>${actual}</section><section><h4>Expected output</h4>${table(q.columns,q.expected[i])}</section></div></details>`;
     }
-    return `<div class="result-row ${ok?'pass':'fail'}"><span class="result-icon">${ok?'✓':'×'}</span><div><strong class="result-name">${esc(name)}</strong>${details}</div><span class="result-status">${ok?'Passed':'Failed'}</span></div>`;
+    return resultRow(name,ok,details);
   }).join('');
   const earlierSuite=legacy||(r.mode==='all'&&checks.length!==paper.fixtures.length+q.hiddenCount);
   const label=!r.engine||earlierSuite?'Previous submission':r.mode==='samples'?'Sample run':'Full submission';
@@ -175,6 +178,26 @@ function feedback(q,r) {
 function latest() {
   const slot=answerKey(paper,index);
   return attempt.lastRun?.[slot]==='samples'?attempt.samples?.[slot]:attempt.results[slot];
+}
+function renderFocusSubmission(q) {
+  const result=attempt.results[answerKey(paper,index)];
+  const panel=$('sample-focus-submission');
+  const checks=result?.checks;
+  panel.hidden=!checks?.length;
+  if(panel.hidden){
+    panel.open=false;
+    $('sample-focus-score').textContent='';
+    $('sample-focus-checks').replaceChildren();
+    return;
+  }
+  const sampleCount=result.mode?paper.fixtures.length:1;
+  const earlierSuite=!result.engine || !result.mode || checks.length!==sampleCount+q.hiddenCount;
+  const passed=checks.filter(Boolean).length;
+  const score=$('sample-focus-score');
+  score.textContent=`${earlierSuite?'Previous submission':'Full submission'} · ${passed} / ${checks.length} passed`;
+  score.className=passed===checks.length?'good':'bad';
+  $('sample-focus-checks').innerHTML=checks.map((ok,i)=>
+    resultRow(i<sampleCount?'Sample '+(i+1):'Hidden test '+(i-sampleCount+1),ok)).join('');
 }
 function renderSampleFocus(message='') {
   if(!sampleFocus.open) return;
@@ -185,6 +208,7 @@ function renderSampleFocus(message='') {
   const status=message || (submission?'Tests are running…':'');
   const missing=result && verdict!==undefined ? 'Actual output was not saved for this run.' :
     attempt.ended ? 'No saved output for this sample.' : 'Run Samples to see your query output.';
+  renderFocusSubmission(q);
   $('sample-focus-body').innerHTML=`<div class="sample-focus-status" role="status">${status?esc(status):
     verdict===undefined?'':`<strong class="${verdict?'good':'bad'}">${verdict?'Passed':'Failed'}</strong>`}</div>
     <div class="sql-output-pair">
@@ -201,9 +225,12 @@ function showFocusCase() {
 function showFocusQuestion() {
   const q=paper.questions[index];
   $('sample-focus-question').textContent=q.title;
-  $('sample-focus-prompt').innerHTML=`<p>${esc(paper.story)}</p><p>${esc(q.prompt)}</p><p>${q.ordered?'Row order is graded.':'Any row order is accepted.'}</p>`;
+  $('sample-focus-prompt').innerHTML=`<p>${esc(paper.story)}</p><p>${esc(q.prompt)}</p><p>Return the columns in the displayed order. ${q.ordered?'Row order is graded.':'Any row order is accepted.'}</p>`;
+  $('sample-focus-schema-tables').innerHTML=schema();
   focusCase.innerHTML=paper.fixtures.map((_,i)=>`<option value="${i}">Sample ${i+1}</option>`).join('');
   $('sample-focus-statement').open=false;
+  $('sample-focus-schema').open=false;
+  $('sample-focus-submission').open=false;
   showFocusCase();
   sampleFocus.querySelector('.sample-focus-scroll').scrollTop=0;
 }
@@ -347,8 +374,9 @@ async function run(runMode) {
   }
   const job=new AbortController(); submission=job;
   $('sql-editor-panel').querySelectorAll('.run-bar button').forEach(b=>b.disabled=true);
-  $('feedback').textContent=runMode==='samples'?'Running sample tests…':'Running sample and hidden tests…';
-  renderSampleFocus();
+  const message=runMode==='samples'?'Running sample tests…':'Running sample and hidden tests…';
+  $('feedback').textContent=message;
+  renderSampleFocus(message);
   let result;
   try {
     const response=await fetch('/api/sql/run',{method:'POST',signal:job.signal,
