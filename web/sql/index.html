@@ -26,5 +26,37 @@
     <p id="sync-error" role="alert" hidden></p>
     <div id="content" class="loading">Loading SQL sets…</div>
   </main>
+  <dialog class="sample-focus" id="sample-focus" aria-labelledby="sample-focus-title">
+    <div class="sample-focus-screen" id="sample-focus-screen">
+      <header class="sample-focus-header">
+        <div>
+          <h2 id="sample-focus-title">SQL focus mode</h2>
+          <p id="sample-focus-question"></p>
+        </div>
+        <div class="sample-focus-actions">
+          <span class="sql-timer" id="sample-focus-timer" hidden></span>
+          <button class="button secondary" id="sample-focus-exit" type="button">Exit focus mode</button>
+        </div>
+      </header>
+      <div class="sample-focus-workspace">
+        <div id="sample-focus-editor"></div>
+        <section class="sample-focus-scroll" aria-labelledby="sample-focus-tests">
+          <div class="sample-focus-tests-heading">
+            <h3 id="sample-focus-tests">Sample tests</h3>
+            <select id="sample-focus-case" aria-label="Sample test"></select>
+          </div>
+          <details class="sql-sample" id="sample-focus-statement">
+            <summary>Problem statement</summary>
+            <div id="sample-focus-prompt"></div>
+          </details>
+          <div id="sample-focus-body"></div>
+          <details class="sql-sample" id="sample-focus-inputs">
+            <summary>Input tables</summary>
+            <div id="sample-focus-tables"></div>
+          </details>
+        </section>
+      </div>
+    </div>
+  </dialog>
 </body>
 </html>

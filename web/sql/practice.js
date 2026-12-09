@@ -1,6 +1,10 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const content = $('content');
+const sampleFocus = $('sample-focus');
+const focusScreen = $('sample-focus-screen');
+const focusCase = $('sample-focus-case');
+const focusEditor = $('sample-focus-editor');
 $('java-link').hidden = !/^\/sql\/(index\.html)?$/.test(location.pathname);
 const hosted = document.body.dataset.hosted === 'true';
 let profile = hosted ? null : localStorage.getItem('practice-profile') || 'default';
@@ -124,18 +128,28 @@ function open(p,m,i,reshuffle=false) {
   }
   if(mode==='set' && !attempt.ended && Date.now()>=attempt.deadline){attempt.ended=true;save();}
   else if(!saved)save();
+  if(sampleFocus.open) showFocusQuestion();
   render();
 }
 function schema() {
   return paper.tables.map((name,i)=>`<section><h2>${esc(name)}</h2>${table(['Column','Type and constraints','Description'],paper.structure[i])}<p><code>${esc(paper.keys[i].join(' · '))}</code></p></section>`).join('');
 }
+function sampleInputs(data) {
+  return data.map((rows,j)=>`<h3>${esc(paper.tables[j])}</h3>${table(paper.structure[j].map(c=>c[0]),rows)}`).join('');
+}
 function statement(q) {
-  return `<h2>${esc(q.title)}</h2><p>${esc(paper.story)}</p><p>${esc(q.prompt)}</p><p>Return the columns in the displayed order. ${q.ordered?'Row order is graded.':'Any row order is accepted.'}</p><h3>Sample cases</h3>`+
-    paper.fixtures.map((data,i)=>`<details class="sql-sample" ${i?'':'open'}><summary>Sample ${i+1}</summary><details><summary>Input tables</summary>${data.map((rows,j)=>`<h3>${esc(paper.tables[j])}</h3>${table(paper.structure[j].map(c=>c[0]),rows)}`).join('')}</details><h3>Expected output</h3>${table(q.columns,q.expected[i])}</details>`).join('');
+  return `<h2>${esc(q.title)}</h2><p>${esc(paper.story)}</p><p>${esc(q.prompt)}</p><p>Return the columns in the displayed order. ${q.ordered?'Row order is graded.':'Any row order is accepted.'}</p>
+    <div class="sample-heading"><h3>Sample cases</h3>${button('sample-focus','Focus mode')}</div>`+
+    paper.fixtures.map((data,i)=>`<details class="sql-sample" ${i?'':'open'}><summary>Sample ${i+1}</summary><details><summary>Input tables</summary>${sampleInputs(data)}</details><h3>Expected output</h3>${table(q.columns,q.expected[i])}</details>`).join('');
 }
 function showTab() {
   $('statement').innerHTML=tab==='schema'?schema():statement(paper.questions[index]);
   content.querySelectorAll('.panel-tab').forEach(b=>{b.classList.toggle('active',b.dataset.action===tab);b.setAttribute('aria-pressed',b.dataset.action===tab);});
+}
+function sampleOutput(output,missing) {
+  if(output?.error) return `<pre class="diagnostics">${esc(output.error)}</pre>`;
+  if(output) return table(output.columns,output.rows)+(output.truncated?'<small>Showing a limited preview.</small>':'');
+  return output===null?'The query could not produce a result table.':missing;
 }
 function feedback(q,r) {
   if(!r) return '<div class="results-empty"><span>⌁</span><div><strong>Ready to test your query.</strong><p>Run the samples or submit for the sample and hidden checks.</p></div><span class="shortcut">Ctrl + Enter</span></div>';
@@ -149,9 +163,7 @@ function feedback(q,r) {
     let details='';
     if(sample){
       const output=r.sampleOutputs?.[i];
-      const actual=output?.error ? `<pre class="diagnostics">${esc(output.error)}</pre>` :
-        output?table(output.columns,output.rows)+(output.truncated?'<small>Showing a limited preview.</small>':''):
-        output===null?'The query could not produce a result table.':'Actual output was not saved for this run.';
+      const actual=sampleOutput(output,'Actual output was not saved for this run.');
       details=`<details class="sql-comparison" ${ok?'':'open'}><summary>Compare outputs</summary><div class="sql-output-pair"><section><h4>${output?.error?'HSQLDB error':'Actual output'}</h4>${actual}</section><section><h4>Expected output</h4>${table(q.columns,q.expected[i])}</section></div></details>`;
     }
     return `<div class="result-row ${ok?'pass':'fail'}"><span class="result-icon">${ok?'✓':'×'}</span><div><strong class="result-name">${esc(name)}</strong>${details}</div><span class="result-status">${ok?'Passed':'Failed'}</span></div>`;
@@ -164,6 +176,65 @@ function latest() {
   const slot=answerKey(paper,index);
   return attempt.lastRun?.[slot]==='samples'?attempt.samples?.[slot]:attempt.results[slot];
 }
+function renderSampleFocus(message='') {
+  if(!sampleFocus.open) return;
+  const q=paper.questions[index], i=Number(focusCase.value);
+  const result=latest();
+  const output=result?.sampleOutputs?.[i];
+  const verdict=(result?.mode||i===0)?result?.checks?.[i]:undefined;
+  const status=message || (submission?'Tests are running…':'');
+  const missing=result && verdict!==undefined ? 'Actual output was not saved for this run.' :
+    attempt.ended ? 'No saved output for this sample.' : 'Run Samples to see your query output.';
+  $('sample-focus-body').innerHTML=`<div class="sample-focus-status" role="status">${status?esc(status):
+    verdict===undefined?'':`<strong class="${verdict?'good':'bad'}">${verdict?'Passed':'Failed'}</strong>`}</div>
+    <div class="sql-output-pair">
+      <section><h3>${output?.error?'HSQLDB error':'Actual output'}</h3>${sampleOutput(output,missing)}</section>
+      <section><h3>Expected output</h3>${table(q.columns,q.expected[i])}</section>
+    </div>`;
+}
+let focusTrigger;
+function showFocusCase() {
+  $('sample-focus-inputs').open=false;
+  $('sample-focus-tables').innerHTML=sampleInputs(paper.fixtures[Number(focusCase.value)]);
+  renderSampleFocus();
+}
+function showFocusQuestion() {
+  const q=paper.questions[index];
+  $('sample-focus-question').textContent=q.title;
+  $('sample-focus-prompt').innerHTML=`<p>${esc(paper.story)}</p><p>${esc(q.prompt)}</p><p>${q.ordered?'Row order is graded.':'Any row order is accepted.'}</p>`;
+  focusCase.innerHTML=paper.fixtures.map((_,i)=>`<option value="${i}">Sample ${i+1}</option>`).join('');
+  $('sample-focus-statement').open=false;
+  showFocusCase();
+  sampleFocus.querySelector('.sample-focus-scroll').scrollTop=0;
+}
+function openSampleFocus(trigger) {
+  focusTrigger=trigger;
+  focusEditor.append($('sql-editor-panel'));
+  sampleFocus.showModal();
+  showFocusQuestion();
+  tick();
+  $('query').focus({preventScroll:true});
+  // Some browsers disallow native fullscreen. The dialog still fills the viewport.
+  focusScreen.requestFullscreen?.().catch(()=>{});
+}
+focusCase.addEventListener('change',showFocusCase);
+$('sample-focus-exit').addEventListener('click',()=>sampleFocus.close());
+sampleFocus.addEventListener('close',()=>{
+  if(document.fullscreenElement===focusScreen) document.exitFullscreen().catch(()=>{});
+  const editor=focusEditor.firstElementChild;
+  if(editor && $('sql-work-grid')) $('sql-work-grid').append(editor);
+  else focusEditor.replaceChildren();
+  if(paper && focusTrigger){
+    const trigger=focusTrigger.isConnected ? focusTrigger :
+      focusTrigger.id==='focus-results' ? $('focus-results') : content.querySelector('.sample-heading button');
+    trigger?.focus({preventScroll:true});
+  }
+  focusTrigger=null;
+});
+document.addEventListener('fullscreenchange',()=>{
+  if(document.fullscreenElement===focusScreen && !sampleFocus.open) document.exitFullscreen().catch(()=>{});
+  else if(!document.fullscreenElement && sampleFocus.open) sampleFocus.close();
+});
 function barText() {
   if(mode==='playlist')return `Shuffled playlist · Question ${attempt.order.indexOf(index)+1} of ${attempt.order.length}`;
   const marks=paper.questions.reduce((total,q)=>total+q.marks,0);
@@ -171,20 +242,29 @@ function barText() {
 }
 function render() {
   const q=paper.questions[index], locked=attempt.ended;
-  const order=questionOrder(), next=order[order.indexOf(index)+1];
-  const advance=mode==='playlist'?`<a class="button secondary" href="${next===undefined?'#':'#playlist/'+paper.id+'/'+next}">${next===undefined?'Back to playlists':'Next question →'}</a>`:'';
+  const order=questionOrder(), position=order.indexOf(index);
+  const previous=order[position-1], next=order[position+1];
+  const questionButton=(target,label)=>target===undefined
+    ? `<button class="button secondary" type="button" disabled>${label}</button>`
+    : button('question/'+target,label);
+  const backToPlaylists=mode==='playlist'&&next===undefined?'<a class="button secondary" href="#">Back to playlists</a>':'';
+  focusEditor.replaceChildren();
   sidebar();content.className='workspace';
   content.innerHTML=`<div class="workspace-heading"><div>${button('library','← All SQL sets','text-button')}<h1>${esc(paper.title)}</h1><p id="attempt-summary" class="sql-meta">${barText()}</p></div><div class="workspace-actions">${mode==='set'?(locked?button('again','Start a new attempt'):'<span class="sql-timer" id="timer"></span>'+button('finish','Finish set')):''}</div></div>
-    <nav aria-label="Questions" class="sql-question-nav">${order.map((i,pos)=>`<a class="chip" href="#${mode}/${paper.id}/${i}" ${i===index?'aria-current="page"':''}>Q${pos+1}${solved(attempt,answerKey(paper,i))?' ✓':''}</a>`).join('')}${advance}</nav>
-    <div class="work-grid"><section class="statement-panel"><div class="panel-tabs">${button('statement','Problem statement','panel-tab')}${button('schema','Table schema','panel-tab')}<span>${q.marks} marks</span></div><article id="statement" class="statement"></article></section>
-    <div class="splitter" id="splitter" role="separator" aria-label="Resize statement and editor" aria-orientation="vertical" tabindex="0"></div><section class="coding-panel"><div class="editor-heading"><div><span class="java-badge">SQL</span> HSQLDB</div>${locked?'':button('format','🪄 Format SQL')}</div><div class="file-tabs"><span class="file-tab active">query.sql</span></div><div class="file-info"><span>${locked?'Read-only review':'Query editor'}</span><span id="sql-save">Draft saved locally</span></div>
+    <nav aria-label="Questions" class="sql-question-nav">${order.map((i,pos)=>`<a class="chip" href="#${mode}/${paper.id}/${i}" ${i===index?'aria-current="page"':''}>Q${pos+1}${solved(attempt,answerKey(paper,i))?' ✓':''}</a>`).join('')}${backToPlaylists}</nav>
+    <div class="work-grid" id="sql-work-grid"><section class="statement-panel"><div class="panel-tabs">${button('statement','Problem statement','panel-tab')}${button('schema','Table schema','panel-tab')}<span>${q.marks} marks</span></div><article id="statement" class="statement"></article></section>
+    <div class="splitter" id="splitter" role="separator" aria-label="Resize statement and editor" aria-orientation="vertical" tabindex="0"></div><section class="coding-panel" id="sql-editor-panel" aria-label="Query editor">
+    <div class="sql-question-steps" role="group" aria-label="Question navigation">${questionButton(previous,'← Previous')}<span>Question ${position+1} of ${order.length}</span>${questionButton(next,'Next →')}</div>
+    <div class="editor-heading"><div><span class="java-badge">SQL</span> HSQLDB</div><div class="sql-editor-actions">${button('sample-focus','Focus mode')}${locked?'':button('format','🪄 Format SQL')}</div></div>
+    <div class="file-tabs"><span class="file-tab active">query.sql</span></div><div class="file-info"><span>${locked?'Read-only review':'Query editor'}</span><span id="sql-save">Draft saved locally</span></div>
     <div class="code-editor"><div id="line-numbers" class="line-numbers" aria-hidden="true"></div><div class="code-surface"><pre id="highlight" class="code-highlight" aria-hidden="true"></pre><textarea id="query" aria-label="SQL query" wrap="off" spellcheck="false" autocapitalize="off" ${locked?'readonly':''}></textarea>
-    <span id="caret-line" aria-hidden="true"></span><button type="button" class="sql-suggestion" id="suggestion" data-action="complete" hidden><strong id="suggest-word"></strong> <kbd>Tab</kbd></button></div></div>
+    <span id="caret-line" aria-hidden="true"></span><button type="button" class="sql-suggestion" id="suggestion" data-action="complete" hidden><strong id="suggest-word"></strong> <kbd>Enter</kbd></button></div></div>
     <div class="editor-footer"><span id="cursor"></span><span>UTF-8 · 4 spaces</span></div>
     ${locked?'':`<div class="run-bar"><span>Full submissions earn marks</span>${button('samples','▷ Run Samples')}${button('submit','Submit solution →','button primary')}</div>`}</section></div>
-    <section class="results-panel"><div class="results-heading"><h2>Test results</h2><span class="muted">${paper.fixtures.length} samples · ${q.hiddenCount} hidden tests</span></div><div id="feedback" role="status">${feedback(q,latest())}</div></section>`;
+    <section class="results-panel"><div class="results-heading"><h2>Test results</h2><div class="sql-results-actions"><span class="muted">${paper.fixtures.length} samples · ${q.hiddenCount} hidden tests</span><button class="button secondary" type="button" id="focus-results" data-action="sample-focus">Focus mode</button></div></div><div id="feedback" role="status">${feedback(q,latest())}</div></section>`;
+  if(sampleFocus.open) focusEditor.append($('sql-editor-panel'));
   $('query').value=attempt.answers[answerKey(paper,index)]||'';
-  showTab();paintEditor();tick();if(hosted)saveStatus();
+  showTab();paintEditor();tick();renderSampleFocus();if(hosted)saveStatus();
 }
 function paintEditor() {
   const editor=$('query'), lines=editor.value.split('\n');
@@ -250,18 +330,25 @@ function expire() {
   stopSubmission();attempt.ended=true;save();render();return true;
 }
 function tick() {
+  $('sample-focus-timer').hidden=!sampleFocus.open || mode!=='set' || attempt.ended;
   if(!paper||mode!=='set'||attempt.ended||expire())return;
   const seconds=Math.ceil((attempt.deadline-Date.now())/1000);
-  $('timer').textContent=[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
+  const remaining=[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
+  $('timer').textContent=remaining;
+  if(sampleFocus.open) $('sample-focus-timer').textContent=remaining;
 }
 async function run(runMode) {
   if(submission||attempt.ended||expire())return;
   const slot=answerKey(paper,index);
   const query=attempt.answers[slot]||'';
-  if(!query.trim()){$('feedback').textContent='Enter a query first.';return;}
+  if(!query.trim()){
+    const message='Enter a query first.';
+    $('feedback').textContent=message;renderSampleFocus(message);return;
+  }
   const job=new AbortController(); submission=job;
-  content.querySelectorAll('.run-bar button').forEach(b=>b.disabled=true);
+  $('sql-editor-panel').querySelectorAll('.run-bar button').forEach(b=>b.disabled=true);
   $('feedback').textContent=runMode==='samples'?'Running sample tests…':'Running sample and hidden tests…';
+  renderSampleFocus();
   let result;
   try {
     const response=await fetch('/api/sql/run',{method:'POST',signal:job.signal,
@@ -275,29 +362,36 @@ async function run(runMode) {
   submission=null;
   if(expire())return;
   if(result.error){
-    render();$('feedback').textContent=result.error;return;
+    refreshResults(result.error);return;
   }
   const results=runMode==='all'?attempt.results:(attempt.samples??={});
   results[slot]={...result,mode:runMode,engine:'HSQLDB'}; (attempt.lastRun??={})[slot]=runMode;
-  save();render();
+  save();refreshResults();
 }
-content.addEventListener('input',e=>{
+function refreshResults(message='') {
+  const q=paper.questions[index], position=questionOrder().indexOf(index);
+  sidebar();
+  $('attempt-summary').textContent=barText();
+  content.querySelector('[aria-current="page"]').textContent=
+    'Q'+(position+1)+(solved(attempt,answerKey(paper,index))?' ✓':'');
+  if(message) $('feedback').textContent=message;
+  else $('feedback').innerHTML=feedback(q,latest());
+  $('sql-editor-panel').querySelectorAll('.run-bar button').forEach(b=>b.disabled=false);
+  renderSampleFocus(message);
+}
+document.body.addEventListener('input',e=>{
   if(e.target.id!=='query'||attempt.ended||expire())return;
   delete e.target.dataset.dismissed;
   const slot=answerKey(paper,index);
   stopSubmission();attempt.answers[slot]=e.target.value;
   delete attempt.results[slot]; if(attempt.samples)delete attempt.samples[slot];
-  paintEditor(); save(); sidebar();
-  $('attempt-summary').textContent=barText();
-  content.querySelector('[aria-current="page"]').textContent='Q'+(questionOrder().indexOf(index)+1);
-  $('feedback').innerHTML=feedback(paper.questions[index],null);
-  content.querySelectorAll('.run-bar button').forEach(b=>b.disabled=false);
+  paintEditor();save();refreshResults();
 });
-content.addEventListener('scroll',e=>{if(e.target.id==='query'){syncScroll();updateCursor();}},true);
-content.addEventListener('focusin',e=>{if(e.target.id==='query')updateCursor();});
+document.body.addEventListener('scroll',e=>{if(e.target.id==='query'){syncScroll();updateCursor();}},true);
+document.body.addEventListener('focusin',e=>{if(e.target.id==='query')updateCursor();});
 window.addEventListener('resize',()=>{if(paper&&document.activeElement===$('query'))updateCursor();});
 document.addEventListener('selectionchange',()=>{if(paper&&document.activeElement===$('query'))updateCursor();});
-content.addEventListener('focusout',e=>{
+document.body.addEventListener('focusout',e=>{
   if(e.target.id==='query' && e.relatedTarget!==$('suggestion'))$('suggestion').hidden=true;
 });
 function resize(splitter, x) {
@@ -305,14 +399,14 @@ function resize(splitter, x) {
   const percent=Math.max(30,Math.min(65,100*(x-bounds.left)/bounds.width));
   grid.style.gridTemplateColumns='minmax(270px,'+percent+'fr) 9px minmax(290px,'+(100-percent)+'fr)';
 }
-content.addEventListener('pointerdown',e=>{
+document.body.addEventListener('pointerdown',e=>{
   if(e.target.closest('[data-action="complete"]'))e.preventDefault();
   if(e.target.id==='splitter'){e.target.setPointerCapture(e.pointerId);e.preventDefault();}
 });
 content.addEventListener('pointermove',e=>{
   if(e.target.id==='splitter'&&e.target.hasPointerCapture(e.pointerId))resize(e.target,e.clientX);
 });
-content.addEventListener('keydown',e=>{
+document.body.addEventListener('keydown',e=>{
   if(e.target.id==='splitter'&&['ArrowLeft','ArrowRight'].includes(e.key)){
     e.preventDefault();resize(e.target,e.target.getBoundingClientRect().left+(e.key==='ArrowRight'?24:-24));return;
   }
@@ -321,13 +415,25 @@ content.addEventListener('keydown',e=>{
     e.target.dataset.dismissed=String(e.target.selectionStart);
     $('suggestion').hidden=true;
   }
-  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();run('samples');}
-  if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();if(!acceptKeyword(e.target))replaceQuery(e.target,e.target.selectionStart,e.target.selectionEnd,'    ');}
+  if(e.key==='Enter'){
+    if(e.ctrlKey||e.metaKey){
+      e.preventDefault();
+      run('samples');
+    } else if(!e.shiftKey&&!e.altKey&&acceptKeyword(e.target)){
+      e.preventDefault();
+    }
+  }
+  if(e.key==='Tab'&&!e.shiftKey){
+    e.preventDefault();
+    replaceQuery(e.target,e.target.selectionStart,e.target.selectionEnd,'    ');
+  }
 });
-content.addEventListener('click',e=>{
-  const action=e.target.closest('[data-action]')?.dataset.action;
-  if(!action)return;
-  const [cmd,id]=action.split('/');
+document.body.addEventListener('click',e=>{
+  const trigger=e.target.closest('[data-action]');
+  if(!trigger || (!content.contains(trigger) && !focusEditor.contains(trigger)))return;
+  const [cmd,id]=trigger.dataset.action.split('/');
+  if(cmd==='sample-focus'){openSampleFocus(trigger);return;}
+  if(cmd==='question'){location.hash=mode+'/'+paper.id+'/'+id;return;}
   if(cmd==='format'||cmd==='complete'){
     if(attempt.ended||expire())return;
     const editor=$('query');
@@ -353,11 +459,19 @@ content.addEventListener('click',e=>{
 });
 function route() {
   const [m,id,i]=location.hash.slice(1).split('/'), p=papers.find(p=>p.id===id);
-  if(!p||!/^\d+$/.test(i)||Number(i)>=p.questions.length){library();return;}
+  const validQuestion=p && /^\d+$/.test(i) && Number(i)<p.questions.length;
+  if(sampleFocus.open && (!validQuestion || p!==paper || m!==mode)) sampleFocus.close();
+  if(!validQuestion){library();return;}
   const modes=p.topic?['practice','playlist']:['practice','set'];
   if(p.timedTopic)modes.push('set');
   if(!modes.includes(m)){library();return;}
+  const activeStep=Array.from(document.querySelectorAll('.sql-question-steps button')).indexOf(document.activeElement);
   open(p,m,Number(i));
+  if(activeStep!==-1){
+    const steps=document.querySelectorAll('.sql-question-steps button');
+    const step=steps[activeStep].disabled ? steps[1-activeStep] : steps[activeStep];
+    step.focus({preventScroll:true});
+  }
 }
 window.addEventListener('hashchange',()=>{if(papers)route();});
 window.addEventListener('storage',e=>{
