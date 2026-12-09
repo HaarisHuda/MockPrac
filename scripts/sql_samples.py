@@ -1,9 +1,11 @@
-"""Author the three distinct SQL papers in the five supplied sample scans."""
+"""Author the distinct supplied SQL papers."""
 from copy import deepcopy
 from pathlib import Path
+import sql_housing
 
 
 SAMPLES = {
+    "housing": ("Har-Ghar Portal", "Original sample paper", "The portal records housing projects, unit allotments and installment payments. Unit numbers are local to each project. The scan cuts off the Project table, so Sample 1 uses reconstructed details for P006.", [2,2,2,2,3,3,3,3]),
     "gift-shop": ("Gift-on-Click", "Sample sets 1, 4 and 5", "A gift shop records its catalogue, customer registrations and shipments.", [2, 2, 2, 2, 3, 3, 3, 3]),
     "gift-mock": ("Gift-order mock", "Sample set 2", "This four-question mock uses US cities. Questions follow the PDF page order (C, A, B, D). C uses two practice marks because its mark is not visible in the scan.", [2, 1, 2, 3]),
     "pizza-corner": ("Finch Street Pizza Corner", "Sample set 3", "Customers order pizzas with toppings for dine-in, takeaway or home delivery. Amount is the recorded order total.", [2, 2, 2, 2, 3, 3, 3, 3]),
@@ -129,9 +131,9 @@ def scenarios(key):
 
 def build_sample(key, database):
     title,source,story,marks = SAMPLES[key]
-    schema = PIZZA_SCHEMA if key == "pizza-corner" else GIFT_SCHEMA
+    schema = {"housing":sql_housing.SCHEMA, "pizza-corner":PIZZA_SCHEMA}.get(key,GIFT_SCHEMA)
     tables = list(schema)
-    unique = {"Pizza":["UNIQUE (PizzaName,PizzaSize)"], "Topping":["UNIQUE (ToppingName,Type)"]}
+    unique = {**sql_housing.KEYS, "Pizza":["UNIQUE (PizzaName,PizzaSize)"], "Topping":["UNIQUE (ToppingName,Type)"]}
     keys = [unique.get(name,[]) for name in tables]
     ddl = []
     for (name,columns),constraints in zip(schema.items(),keys,strict=True):
@@ -142,8 +144,8 @@ def build_sample(key, database):
     questions = []
     for block,weight in zip(section.split("\n\n"),marks,strict=True):
         heading,prompt,sql = block.splitlines()
-        questions.append(dict(title=heading,prompt=prompt,sql=sql,marks=weight,ordered=False,expected=[]))
-    cases = scenarios(key)
+        questions.append(dict(title=heading,prompt=prompt,sql=sql,marks=weight,ordered=" ORDER BY " in sql.upper(),expected=[]))
+    cases = sql_housing.cases() if key == "housing" else scenarios(key)
     for _,rows in cases:
         db = database(ddl,tables,rows)
         for q in questions:

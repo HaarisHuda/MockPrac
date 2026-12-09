@@ -1,3 +1,36 @@
+## housing
+Matching allottee registrations
+Identify allottees who share both their name and their type of identity proof with at least one other registered allottee. Display AllotteeId, AllotteeName and IdProof once for each qualifying person. Include registrations even if no unit has been allotted.
+SELECT a.AllotteeId,a.AllotteeName,a.IdProof FROM Allottee a WHERE EXISTS (SELECT 1 FROM Allottee b WHERE b.AllotteeId<>a.AllotteeId AND b.AllotteeName=a.AllotteeName AND b.IdProof=a.IdProof)
+
+Project occupancy
+Classify every housing project using its planned number of units. Assign 'High Occupancy' for 500 or more units, 'Medium Occupancy' for 300 through 499 units and 'Low Occupancy' otherwise. Display ProjectId, ProjectName, TotalUnits and the classification as PROJECTTYPE.
+SELECT ProjectId,ProjectName,TotalUnits,CASE WHEN TotalUnits>=500 THEN 'High Occupancy' WHEN TotalUnits>=300 THEN 'Medium Occupancy' ELSE 'Low Occupancy' END AS PROJECTTYPE FROM Project
+
+Bedroom and kitchen details
+Exclude Studio units. Select units whose price per square foot, rounded up to the next whole number or left unchanged if already whole, is at least 3000. Display ProjectId, UnitId, the first character of UnitType as "BEDROOM(s)", the text 'Hall With Kitchen' as OTHERS and the original PricePerSqft. Use double quotes around the bedroom alias.
+SELECT ProjectId,UnitId,substring(UnitType FROM 1 FOR 1) AS "BEDROOM(s)",'Hall With Kitchen' AS OTHERS,PricePerSqft FROM Unit WHERE UnitType<>'Studio' AND ceiling(PricePerSqft)>=3000
+
+Moratorium period
+For each installment, calculate the number of calendar days elapsed between the project's launch date and the payment date. A payment on launch day has a period of zero days. Display PaymentId, ProjectId, UnitId and the number of days as MORATORIUM_PERIOD. Sort by PaymentId in ascending order.
+SELECT b.PaymentId,b.ProjectId,b.UnitId,datediff('day',p.LaunchDate,b.PaymentDate) AS MORATORIUM_PERIOD FROM Payment b JOIN Project p ON p.ProjectId=b.ProjectId ORDER BY b.PaymentId
+
+Busiest launch year
+Consider only projects with at least 250 planned units. Identify the year in which the largest number of these projects were launched. Include all years tied for first place. Display the four-digit year as text under LAUNCHYEAR and the number of qualifying projects as PROJECTS.
+SELECT to_char(LaunchDate,'YYYY') AS LAUNCHYEAR,count(*) AS PROJECTS FROM Project WHERE TotalUnits>=250 GROUP BY to_char(LaunchDate,'YYYY') HAVING count(*)>=ALL (SELECT count(*) FROM Project WHERE TotalUnits>=250 GROUP BY year(LaunchDate))
+
+Latest registrations with allotments
+Find the most recent registration year across all allottees. For people registered that year whose contact number begins with 9, identify each project in which they have received a unit. Display AllotteeId, AllotteeName, RegistrationYear and ProjectId once per person and project. Sort by AllotteeId ascending, breaking ties by ProjectId ascending.
+SELECT DISTINCT a.AllotteeId,a.AllotteeName,a.RegistrationYear,u.ProjectId FROM Allottee a JOIN Unit u ON u.AllotteeId=a.AllotteeId WHERE a.ContactNo LIKE '9%' AND a.RegistrationYear=(SELECT max(RegistrationYear) FROM Allottee) ORDER BY a.AllotteeId,u.ProjectId
+
+Outstanding unit payments
+Identify units for which the total installments received are less than the unit price. Calculate the price by multiplying AreaSqft by PricePerSqft. Treat an unpaid unit as having received zero. Display AllotteeId, ProjectId, UnitId and the outstanding balance as DUEPAYMENT. Sort by AllotteeId and then ProjectId, both ascending. Break any remaining ties by UnitId ascending.
+SELECT u.AllotteeId,u.ProjectId,u.UnitId,u.AreaSqft*u.PricePerSqft-coalesce(sum(b.Installment),0) AS DUEPAYMENT FROM Unit u LEFT JOIN Payment b ON b.ProjectId=u.ProjectId AND b.UnitId=u.UnitId GROUP BY u.AllotteeId,u.ProjectId,u.UnitId,u.AreaSqft,u.PricePerSqft HAVING u.AreaSqft*u.PricePerSqft>coalesce(sum(b.Installment),0) ORDER BY u.AllotteeId,u.ProjectId,u.UnitId
+
+Gurgaon project payment register
+List every housing project in Gurgaon with its units and payments. Display ProjectId, UnitId as UID, PaymentId as PID and PaymentDate as PDATE in YYYY-MM-DD format. Show each payment separately. Keep unpaid units with 'NA' for PID and PDATE. For projects with no units, show 'NA' in all three aliased columns. Sort in ascending order by ProjectId, UID and PID.
+SELECT p.ProjectId,coalesce(u.UnitId,'NA') AS UID,coalesce(b.PaymentId,'NA') AS PID,coalesce(to_char(b.PaymentDate,'YYYY-MM-DD'),'NA') AS PDATE FROM Project p LEFT JOIN Unit u ON p.ProjectId=u.ProjectId LEFT JOIN Payment b ON b.ProjectId=u.ProjectId AND b.UnitId=u.UnitId WHERE p.Location='Gurgaon' ORDER BY p.ProjectId,UID,PID
+
 ## gift-shop
 Utility gift discounts
 For each gift in the Utilities category, display the digits following the G in GiftId as GIFTNUM, followed by GiftName and the price reduction for one unit as PRICEREDUCTION. Apply Discount as a percentage of Price and round the reduction to the nearest whole rupee.

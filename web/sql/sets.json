@@ -11815,6 +11815,1059 @@
     "topic": true
   },
   {
+    "id": "housing",
+    "title": "Har-Ghar Portal",
+    "source": "Original sample paper",
+    "story": "The portal records housing projects, unit allotments and installment payments. Unit numbers are local to each project. The scan cuts off the Project table, so Sample 1 uses reconstructed details for P006.",
+    "tables": [
+      "Allottee",
+      "Project",
+      "Unit",
+      "Payment"
+    ],
+    "structure": [
+      [
+        [
+          "AllotteeId",
+          "VARCHAR(10) PRIMARY KEY",
+          "Registration identifier"
+        ],
+        [
+          "AllotteeName",
+          "VARCHAR(80) NOT NULL",
+          "Full name, possibly shared"
+        ],
+        [
+          "RegistrationYear",
+          "INTEGER NOT NULL",
+          "Year of registration"
+        ],
+        [
+          "IdProof",
+          "VARCHAR(30) NOT NULL",
+          "Identity document type"
+        ],
+        [
+          "ContactNo",
+          "VARCHAR(10) NOT NULL",
+          "Contact number"
+        ]
+      ],
+      [
+        [
+          "ProjectId",
+          "VARCHAR(10) PRIMARY KEY",
+          "Housing project identifier"
+        ],
+        [
+          "ProjectName",
+          "VARCHAR(100) NOT NULL",
+          "Scheme name"
+        ],
+        [
+          "Location",
+          "VARCHAR(50) NOT NULL",
+          "City"
+        ],
+        [
+          "TotalUnits",
+          "INTEGER NOT NULL",
+          "Planned housing capacity"
+        ],
+        [
+          "LaunchDate",
+          "DATE NOT NULL",
+          "Project launch date"
+        ]
+      ],
+      [
+        [
+          "ProjectId",
+          "VARCHAR(10) REFERENCES Project(ProjectId)",
+          "Parent project"
+        ],
+        [
+          "UnitId",
+          "VARCHAR(10)",
+          "Unit number within a project"
+        ],
+        [
+          "UnitType",
+          "VARCHAR(10) NOT NULL",
+          "Studio, 1BHK, 2BHK or 3BHK"
+        ],
+        [
+          "AreaSqft",
+          "INTEGER NOT NULL",
+          "Area in square feet"
+        ],
+        [
+          "PricePerSqft",
+          "DECIMAL(12,2) NOT NULL",
+          "Rate per square foot"
+        ],
+        [
+          "AllotteeId",
+          "VARCHAR(10) REFERENCES Allottee(AllotteeId)",
+          "Registered allottee"
+        ]
+      ],
+      [
+        [
+          "PaymentId",
+          "VARCHAR(10) PRIMARY KEY",
+          "Receipt identifier"
+        ],
+        [
+          "ProjectId",
+          "VARCHAR(10) NOT NULL",
+          "Project of the paid unit"
+        ],
+        [
+          "UnitId",
+          "VARCHAR(10) NOT NULL",
+          "Unit receiving payment"
+        ],
+        [
+          "Installment",
+          "DECIMAL(15,2) NOT NULL",
+          "Amount received"
+        ],
+        [
+          "PaymentDate",
+          "DATE NOT NULL",
+          "Receipt date"
+        ]
+      ]
+    ],
+    "keys": [
+      [],
+      [],
+      [
+        "PRIMARY KEY (ProjectId,UnitId)"
+      ],
+      [
+        "FOREIGN KEY (ProjectId,UnitId) REFERENCES Unit(ProjectId,UnitId)"
+      ]
+    ],
+    "ddl": [
+      "CREATE TABLE Allottee (AllotteeId VARCHAR(10) PRIMARY KEY, AllotteeName VARCHAR(80) NOT NULL, RegistrationYear INTEGER NOT NULL, IdProof VARCHAR(30) NOT NULL, ContactNo VARCHAR(10) NOT NULL)",
+      "CREATE TABLE Project (ProjectId VARCHAR(10) PRIMARY KEY, ProjectName VARCHAR(100) NOT NULL, Location VARCHAR(50) NOT NULL, TotalUnits INTEGER NOT NULL, LaunchDate DATE NOT NULL)",
+      "CREATE TABLE Unit (ProjectId VARCHAR(10) REFERENCES Project(ProjectId), UnitId VARCHAR(10), UnitType VARCHAR(10) NOT NULL, AreaSqft INTEGER NOT NULL, PricePerSqft DECIMAL(12,2) NOT NULL, AllotteeId VARCHAR(10) REFERENCES Allottee(AllotteeId), PRIMARY KEY (ProjectId,UnitId))",
+      "CREATE TABLE Payment (PaymentId VARCHAR(10) PRIMARY KEY, ProjectId VARCHAR(10) NOT NULL, UnitId VARCHAR(10) NOT NULL, Installment DECIMAL(15,2) NOT NULL, PaymentDate DATE NOT NULL, FOREIGN KEY (ProjectId,UnitId) REFERENCES Unit(ProjectId,UnitId))"
+    ],
+    "questions": [
+      {
+        "title": "Matching allottee registrations",
+        "prompt": "Identify allottees who share both their name and their type of identity proof with at least one other registered allottee. Display AllotteeId, AllotteeName and IdProof once for each qualifying person. Include registrations even if no unit has been allotted.",
+        "marks": 2,
+        "ordered": false,
+        "expected": [
+          [
+            [
+              "A001",
+              "Rajesh Kumar",
+              "Passport"
+            ],
+            [
+              "A005",
+              "Rajesh Kumar",
+              "Passport"
+            ]
+          ],
+          [
+            [
+              "A001",
+              "Rajesh Kumar",
+              "Passport"
+            ],
+            [
+              "A002",
+              "Rajesh Kumar",
+              "Passport"
+            ],
+            [
+              "A005",
+              "Rajesh Kumar",
+              "Passport"
+            ]
+          ]
+        ],
+        "columns": [
+          "ALLOTTEEID",
+          "ALLOTTEENAME",
+          "IDPROOF"
+        ],
+        "hiddenCount": 20
+      },
+      {
+        "title": "Project occupancy",
+        "prompt": "Classify every housing project using its planned number of units. Assign 'High Occupancy' for 500 or more units, 'Medium Occupancy' for 300 through 499 units and 'Low Occupancy' otherwise. Display ProjectId, ProjectName, TotalUnits and the classification as PROJECTTYPE.",
+        "marks": 2,
+        "ordered": false,
+        "expected": [
+          [
+            [
+              "P001",
+              "Haryana Awas Yojana Phase-I",
+              500.0,
+              "High Occupancy"
+            ],
+            [
+              "P002",
+              "Pradhan Mantri Awas Yojana",
+              300.0,
+              "Medium Occupancy"
+            ],
+            [
+              "P003",
+              "Affordable Housing Scheme",
+              400.0,
+              "Medium Occupancy"
+            ],
+            [
+              "P004",
+              "EWS Housing Project",
+              250.0,
+              "Low Occupancy"
+            ],
+            [
+              "P005",
+              "Smart City Housing",
+              350.0,
+              "Medium Occupancy"
+            ],
+            [
+              "P006",
+              "Project P006",
+              200.0,
+              "Low Occupancy"
+            ]
+          ],
+          [
+            [
+              "P001",
+              "Haryana Awas Yojana Phase-I",
+              500.0,
+              "High Occupancy"
+            ],
+            [
+              "P002",
+              "Pradhan Mantri Awas Yojana",
+              300.0,
+              "Medium Occupancy"
+            ],
+            [
+              "P003",
+              "Affordable Housing Scheme",
+              400.0,
+              "Medium Occupancy"
+            ],
+            [
+              "P004",
+              "EWS Housing Project",
+              250.0,
+              "Low Occupancy"
+            ],
+            [
+              "P005",
+              "Smart City Housing",
+              350.0,
+              "Medium Occupancy"
+            ],
+            [
+              "P006",
+              "Project P006",
+              299,
+              "Low Occupancy"
+            ]
+          ]
+        ],
+        "columns": [
+          "PROJECTID",
+          "PROJECTNAME",
+          "TOTALUNITS",
+          "PROJECTTYPE"
+        ],
+        "hiddenCount": 20
+      },
+      {
+        "title": "Bedroom and kitchen details",
+        "prompt": "Exclude Studio units. Select units whose price per square foot, rounded up to the next whole number or left unchanged if already whole, is at least 3000. Display ProjectId, UnitId, the first character of UnitType as \"BEDROOM(s)\", the text 'Hall With Kitchen' as OTHERS and the original PricePerSqft. Use double quotes around the bedroom alias.",
+        "marks": 2,
+        "ordered": false,
+        "expected": [
+          [
+            [
+              "P001",
+              "U001",
+              "1",
+              "Hall With Kitchen",
+              3500.5
+            ],
+            [
+              "P001",
+              "U002",
+              "2",
+              "Hall With Kitchen",
+              3200.0
+            ],
+            [
+              "P005",
+              "U001",
+              "2",
+              "Hall With Kitchen",
+              3100.2
+            ]
+          ],
+          [
+            [
+              "P001",
+              "U001",
+              "1",
+              "Hall With Kitchen",
+              2999.01
+            ],
+            [
+              "P001",
+              "U002",
+              "2",
+              "Hall With Kitchen",
+              3200.0
+            ],
+            [
+              "P005",
+              "U001",
+              "2",
+              "Hall With Kitchen",
+              3100.2
+            ]
+          ]
+        ],
+        "columns": [
+          "PROJECTID",
+          "UNITID",
+          "BEDROOM(s)",
+          "OTHERS",
+          "PRICEPERSQFT"
+        ],
+        "hiddenCount": 20
+      },
+      {
+        "title": "Moratorium period",
+        "prompt": "For each installment, calculate the number of calendar days elapsed between the project's launch date and the payment date. A payment on launch day has a period of zero days. Display PaymentId, ProjectId, UnitId and the number of days as MORATORIUM_PERIOD. Sort by PaymentId in ascending order.",
+        "marks": 2,
+        "ordered": true,
+        "expected": [
+          [
+            [
+              "PAY001",
+              "P001",
+              "U001",
+              482
+            ],
+            [
+              "PAY002",
+              "P004",
+              "U001",
+              172
+            ],
+            [
+              "PAY003",
+              "P006",
+              "U001",
+              164
+            ],
+            [
+              "PAY004",
+              "P005",
+              "U001",
+              185
+            ],
+            [
+              "PAY005",
+              "P001",
+              "U002",
+              547
+            ],
+            [
+              "PAY006",
+              "P003",
+              "U001",
+              416
+            ],
+            [
+              "PAY007",
+              "P001",
+              "U001",
+              549
+            ],
+            [
+              "PAY008",
+              "P006",
+              "U001",
+              199
+            ],
+            [
+              "PAY009",
+              "P006",
+              "U001",
+              199
+            ]
+          ],
+          []
+        ],
+        "columns": [
+          "PAYMENTID",
+          "PROJECTID",
+          "UNITID",
+          "MORATORIUM_PERIOD"
+        ],
+        "hiddenCount": 20
+      },
+      {
+        "title": "Busiest launch year",
+        "prompt": "Consider only projects with at least 250 planned units. Identify the year in which the largest number of these projects were launched. Include all years tied for first place. Display the four-digit year as text under LAUNCHYEAR and the number of qualifying projects as PROJECTS.",
+        "marks": 3,
+        "ordered": false,
+        "expected": [
+          [
+            [
+              "2024",
+              3
+            ]
+          ],
+          [
+            [
+              "2024",
+              3
+            ],
+            [
+              "2025",
+              3
+            ]
+          ]
+        ],
+        "columns": [
+          "LAUNCHYEAR",
+          "PROJECTS"
+        ],
+        "hiddenCount": 20
+      },
+      {
+        "title": "Latest registrations with allotments",
+        "prompt": "Find the most recent registration year across all allottees. For people registered that year whose contact number begins with 9, identify each project in which they have received a unit. Display AllotteeId, AllotteeName, RegistrationYear and ProjectId once per person and project. Sort by AllotteeId ascending, breaking ties by ProjectId ascending.",
+        "marks": 3,
+        "ordered": true,
+        "expected": [
+          [
+            [
+              "A004",
+              "Kavita Devi",
+              2023,
+              "P003"
+            ],
+            [
+              "A004",
+              "Kavita Devi",
+              2023,
+              "P004"
+            ]
+          ],
+          [
+            [
+              "A004",
+              "Kavita Devi",
+              2023,
+              "P003"
+            ],
+            [
+              "A004",
+              "Kavita Devi",
+              2023,
+              "P004"
+            ]
+          ]
+        ],
+        "columns": [
+          "ALLOTTEEID",
+          "ALLOTTEENAME",
+          "REGISTRATIONYEAR",
+          "PROJECTID"
+        ],
+        "hiddenCount": 20
+      },
+      {
+        "title": "Outstanding unit payments",
+        "prompt": "Identify units for which the total installments received are less than the unit price. Calculate the price by multiplying AreaSqft by PricePerSqft. Treat an unpaid unit as having received zero. Display AllotteeId, ProjectId, UnitId and the outstanding balance as DUEPAYMENT. Sort by AllotteeId and then ProjectId, both ascending. Break any remaining ties by UnitId ascending.",
+        "marks": 3,
+        "ordered": true,
+        "expected": [
+          [
+            [
+              "A001",
+              "P001",
+              "U001",
+              1312102.5
+            ],
+            [
+              "A002",
+              "P001",
+              "U002",
+              1872000.0
+            ],
+            [
+              "A002",
+              "P005",
+              "U001",
+              2019644
+            ],
+            [
+              "A003",
+              "P003",
+              "U001",
+              1177006
+            ],
+            [
+              "A003",
+              "P006",
+              "U001",
+              618367.5
+            ],
+            [
+              "A004",
+              "P003",
+              "U002",
+              2125000.0
+            ],
+            [
+              "A005",
+              "P006",
+              "U002",
+              1056240.0
+            ]
+          ],
+          [
+            [
+              "A001",
+              "P001",
+              "U001",
+              1349554.5
+            ],
+            [
+              "A002",
+              "P001",
+              "U002",
+              2080000.0
+            ],
+            [
+              "A002",
+              "P005",
+              "U001",
+              2232144
+            ],
+            [
+              "A003",
+              "P003",
+              "U001",
+              1400350.0
+            ],
+            [
+              "A003",
+              "P006",
+              "U001",
+              1056240.0
+            ],
+            [
+              "A004",
+              "P003",
+              "U002",
+              2125000.0
+            ],
+            [
+              "A004",
+              "P004",
+              "U001",
+              1400000.0
+            ],
+            [
+              "A005",
+              "P006",
+              "U002",
+              1056240.0
+            ]
+          ]
+        ],
+        "columns": [
+          "ALLOTTEEID",
+          "PROJECTID",
+          "UNITID",
+          "DUEPAYMENT"
+        ],
+        "hiddenCount": 20
+      },
+      {
+        "title": "Gurgaon project payment register",
+        "prompt": "List every housing project in Gurgaon with its units and payments. Display ProjectId, UnitId as UID, PaymentId as PID and PaymentDate as PDATE in YYYY-MM-DD format. Show each payment separately. Keep unpaid units with 'NA' for PID and PDATE. For projects with no units, show 'NA' in all three aliased columns. Sort in ascending order by ProjectId, UID and PID.",
+        "marks": 3,
+        "ordered": true,
+        "expected": [
+          [
+            [
+              "P001",
+              "U001",
+              "PAY001",
+              "2025-08-10"
+            ],
+            [
+              "P001",
+              "U001",
+              "PAY007",
+              "2025-10-16"
+            ],
+            [
+              "P001",
+              "U002",
+              "PAY005",
+              "2025-10-14"
+            ],
+            [
+              "P003",
+              "U001",
+              "PAY006",
+              "2025-10-15"
+            ],
+            [
+              "P003",
+              "U002",
+              "NA",
+              "NA"
+            ]
+          ],
+          [
+            [
+              "P001",
+              "U001",
+              "NA",
+              "NA"
+            ],
+            [
+              "P001",
+              "U002",
+              "NA",
+              "NA"
+            ],
+            [
+              "P002",
+              "NA",
+              "NA",
+              "NA"
+            ],
+            [
+              "P003",
+              "U001",
+              "NA",
+              "NA"
+            ],
+            [
+              "P003",
+              "U002",
+              "NA",
+              "NA"
+            ]
+          ]
+        ],
+        "columns": [
+          "PROJECTID",
+          "UID",
+          "PID",
+          "PDATE"
+        ],
+        "hiddenCount": 20
+      }
+    ],
+    "fixtures": [
+      [
+        [
+          [
+            "A001",
+            "Rajesh Kumar",
+            2021,
+            "Passport",
+            "9876543210"
+          ],
+          [
+            "A002",
+            "Sunita Devi",
+            2022,
+            "PAN Card",
+            "8123456789"
+          ],
+          [
+            "A003",
+            "Mohit Sharma",
+            2022,
+            "Voter ID",
+            "9988776659"
+          ],
+          [
+            "A004",
+            "Kavita Devi",
+            2023,
+            "Passport",
+            "9090909090"
+          ],
+          [
+            "A005",
+            "Rajesh Kumar",
+            2023,
+            "Passport",
+            "8088888888"
+          ],
+          [
+            "A006",
+            "Anita Jain",
+            2023,
+            "Passport",
+            "9777777779"
+          ]
+        ],
+        [
+          [
+            "P001",
+            "Haryana Awas Yojana Phase-I",
+            "Gurgaon",
+            500,
+            "2024-04-15"
+          ],
+          [
+            "P002",
+            "Pradhan Mantri Awas Yojana",
+            "Panipat",
+            300,
+            "2024-06-10"
+          ],
+          [
+            "P003",
+            "Affordable Housing Scheme",
+            "Gurgaon",
+            400,
+            "2024-08-25"
+          ],
+          [
+            "P004",
+            "EWS Housing Project",
+            "Panipat",
+            250,
+            "2025-02-20"
+          ],
+          [
+            "P005",
+            "Smart City Housing",
+            "Panipat",
+            350,
+            "2025-03-12"
+          ],
+          [
+            "P006",
+            "Project P006",
+            "Panipat",
+            200,
+            "2025-04-01"
+          ]
+        ],
+        [
+          [
+            "P001",
+            "U001",
+            "1BHK",
+            450,
+            3500.5,
+            "A001"
+          ],
+          [
+            "P001",
+            "U002",
+            "2BHK",
+            650,
+            3200,
+            "A002"
+          ],
+          [
+            "P003",
+            "U001",
+            "1BHK",
+            500,
+            2800.7,
+            "A003"
+          ],
+          [
+            "P003",
+            "U002",
+            "3BHK",
+            850,
+            2500,
+            "A004"
+          ],
+          [
+            "P004",
+            "U001",
+            "Studio",
+            350,
+            4000,
+            "A004"
+          ],
+          [
+            "P005",
+            "U001",
+            "2BHK",
+            720,
+            3100.2,
+            "A002"
+          ],
+          [
+            "P006",
+            "U001",
+            "1BHK",
+            480,
+            2200.5,
+            "A003"
+          ],
+          [
+            "P006",
+            "U002",
+            "1BHK",
+            480,
+            2200.5,
+            "A005"
+          ]
+        ],
+        [
+          [
+            "PAY001",
+            "P001",
+            "U001",
+            157522.5,
+            "2025-08-10"
+          ],
+          [
+            "PAY002",
+            "P004",
+            "U001",
+            1400000,
+            "2025-08-11"
+          ],
+          [
+            "PAY003",
+            "P006",
+            "U001",
+            140000,
+            "2025-09-12"
+          ],
+          [
+            "PAY004",
+            "P005",
+            "U001",
+            212500,
+            "2025-09-13"
+          ],
+          [
+            "PAY005",
+            "P001",
+            "U002",
+            208000,
+            "2025-10-14"
+          ],
+          [
+            "PAY006",
+            "P003",
+            "U001",
+            223344,
+            "2025-10-15"
+          ],
+          [
+            "PAY007",
+            "P001",
+            "U001",
+            105600,
+            "2025-10-16"
+          ],
+          [
+            "PAY008",
+            "P006",
+            "U001",
+            140350,
+            "2025-10-17"
+          ],
+          [
+            "PAY009",
+            "P006",
+            "U001",
+            157522.5,
+            "2025-10-17"
+          ]
+        ]
+      ],
+      [
+        [
+          [
+            "A001",
+            "Rajesh Kumar",
+            2021,
+            "Passport",
+            "9876543210"
+          ],
+          [
+            "A002",
+            "Rajesh Kumar",
+            2023,
+            "Passport",
+            "8123456789"
+          ],
+          [
+            "A003",
+            "Mohit Sharma",
+            2022,
+            "Voter ID",
+            "9988776659"
+          ],
+          [
+            "A004",
+            "Kavita Devi",
+            2023,
+            "Passport",
+            "9090909090"
+          ],
+          [
+            "A005",
+            "Rajesh Kumar",
+            2023,
+            "Passport",
+            "8088888888"
+          ],
+          [
+            "A006",
+            "Anita Jain",
+            2023,
+            "Passport",
+            "9777777779"
+          ]
+        ],
+        [
+          [
+            "P001",
+            "Haryana Awas Yojana Phase-I",
+            "Gurgaon",
+            500,
+            "2024-04-15"
+          ],
+          [
+            "P002",
+            "Pradhan Mantri Awas Yojana",
+            "Gurgaon",
+            300,
+            "2024-06-10"
+          ],
+          [
+            "P003",
+            "Affordable Housing Scheme",
+            "Gurgaon",
+            400,
+            "2024-08-25"
+          ],
+          [
+            "P004",
+            "EWS Housing Project",
+            "Panipat",
+            250,
+            "2025-02-20"
+          ],
+          [
+            "P005",
+            "Smart City Housing",
+            "Panipat",
+            350,
+            "2025-03-12"
+          ],
+          [
+            "P006",
+            "Project P006",
+            "Panipat",
+            299,
+            "2025-04-01"
+          ]
+        ],
+        [
+          [
+            "P001",
+            "U001",
+            "1BHK",
+            450,
+            2999.01,
+            "A001"
+          ],
+          [
+            "P001",
+            "U002",
+            "2BHK",
+            650,
+            3200,
+            "A002"
+          ],
+          [
+            "P003",
+            "U001",
+            "1BHK",
+            500,
+            2800.7,
+            "A003"
+          ],
+          [
+            "P003",
+            "U002",
+            "3BHK",
+            850,
+            2500,
+            "A004"
+          ],
+          [
+            "P004",
+            "U001",
+            "Studio",
+            350,
+            4000,
+            "A004"
+          ],
+          [
+            "P005",
+            "U001",
+            "2BHK",
+            720,
+            3100.2,
+            "A002"
+          ],
+          [
+            "P006",
+            "U001",
+            "1BHK",
+            480,
+            2200.5,
+            "A003"
+          ],
+          [
+            "P006",
+            "U002",
+            "1BHK",
+            480,
+            2200.5,
+            "A005"
+          ]
+        ],
+        []
+      ]
+    ]
+  },
+  {
     "id": "gift-shop",
     "title": "Gift-on-Click",
     "source": "Sample sets 1, 4 and 5",

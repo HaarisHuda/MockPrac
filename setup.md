@@ -488,7 +488,7 @@ No hosted compiler or external API is used. After initial installation, all norm
 
 ## 15. SQL practice with HSQLDB
 
-Start the app as usual and select **SQL practice** in the top bar, or open [the SQL library](http://localhost:8765/sql/). All ten generated papers, three supplied papers, the four topic playlists, and the HSQLDB 2.7.4 driver ship with the project. The launcher starts the SQL judge alongside Java practice. Friends can use their own copy without sharing a database, credentials or a `.env` file.
+Start the app as usual and select **SQL practice** in the top bar, or open [the SQL library](http://localhost:8765/sql/). All ten generated papers, four supplied papers, the four topic playlists, and the HSQLDB 2.7.4 driver ship with the project. The launcher starts the SQL judge alongside Java practice. Friends can use their own copy without sharing a database, credentials or a `.env` file.
 
 1. Pick **Start two-hour set** for a 120-minute practice attempt worth the marks shown on the card. The timer starts immediately and continues while the page is closed. Pick a question title instead for untimed practice with separate drafts.
 2. Open **Table schema** for the column types and keys. In **Problem statement**, expand each sample to inspect its input tables and expected output.
@@ -500,7 +500,7 @@ The server runs each query against a fresh in-memory HyperSQL database with a re
 
 ### Supplied sample papers
 
-The **Supplied sample papers** section contains Gift-on-Click (sets 1, 4 and 5), the four-question gift-order mock (set 2), and Finch Street Pizza Corner (set 3). Sample 1 uses the rows from the corresponding paper. Sample 2 and the hidden cases use additional practice data. Both full papers ask for a correlated subquery in the final question. The HSQLDB judge checks the resulting columns and rows, so an equivalent query can also pass.
+The **Supplied sample papers** section starts with the original **Har-Ghar Portal** housing paper. The scan cuts off the Project table, so Sample 1 uses placeholder details for P006. The other papers are Gift-on-Click (sets 1, 4 and 5), the four-question gift-order mock (set 2), and Finch Street Pizza Corner (set 3). Sample 1 uses the rows from the corresponding paper. Sample 2 and the hidden cases use additional practice data. Gift-on-Click and Finch Street Pizza Corner ask for a correlated subquery in the final question. The HSQLDB judge checks the resulting columns and rows, so an equivalent query can also pass.
 
 ### Practice joins or subqueries
 

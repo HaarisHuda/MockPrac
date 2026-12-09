@@ -54,6 +54,8 @@ function wrongQueries(paper,index,sql) {
     return ['SELECT * FROM ('+sql+') WHERE 1=0'];
   }
   const extraEdits={
+    housing:[['b.AllotteeId<>','b.AllotteeId='],['>=500','>500'],['ceiling(','floor('],
+      ["datediff('day'","datediff('month'"],['>=ALL','<=ALL'],['max(','min('],['LEFT JOIN','JOIN'],['LEFT JOIN','JOIN']],
     'gift-shop':[['substring(GiftId FROM 2)','GiftId'],["Category<>","Category="],['LEFT JOIN','JOIN'],
       ['Availability>40','Availability>=40'],['FULL OUTER JOIN','LEFT JOIN'],['x.OrderId<>o.OrderId','1=1'],
       ['max(paid)','min(paid)'],["Category<>'Showpiece'","Category='Showpiece'"]],
@@ -176,9 +178,12 @@ async function main() {
       assert.deepEqual(comparable(expectedFor(id,i+2,'shared names and local numbers')),comparable(rows),id+' Q'+(i+3));
     });
   }
-  assert.deepEqual(papers.filter(p=>p.source).map(p=>p.id),['gift-shop','gift-mock','pizza-corner']);
+  assert.deepEqual(papers.filter(p=>p.source).map(p=>p.id),['housing','gift-shop','gift-mock','pizza-corner']);
   // The PDFs show selected rows on some questions and the entire answer on others.
   const printedRows={
+    housing:[['A001','Rajesh Kumar','Passport'],['P001','Haryana Awas Yojana Phase-I',500,'High Occupancy'],
+      ['P001','U001','1','Hall With Kitchen',3500.5],['PAY001','P001','U001',482],['2024',3],
+      ['A004','Kavita Devi',2023,'P003'],['A003','P003','U001',1177006],['P003','U002','NA','NA']],
     'gift-shop':[['103','Watch Box',400],['C105','G106'],['G105','1010'],['G101','Dream Catcher',63,2],
       ['1010','N'],[1004,'C102','G104'],['C106','Maria',16734],[1008,'G107','C105']],
     'gift-mock':[[1006,'C102','G101'],['G103','Watch Box',400],['Chicago',1],[1010,'G105']],
