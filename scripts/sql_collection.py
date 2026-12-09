@@ -148,6 +148,25 @@ def datasets(categories, title):
     return cases
 
 
+def two_mark_cases(categories):
+    a,b = categories.split()
+    rows = [
+        [["X9","Mira","Pune",None,"2024-02-29",None],["X2","Mira","Pune","Plus","2024-03-01",None],
+         ["X7","Dev","Kochi",None,"2024-03-01",None]],
+        [["V7","Central","Pune",60,"2024-02-28"],["V2","Central","Surat",59,"2024-02-29"],
+         ["V3","Annex","Kochi",80,"2024-03-01"]],
+        [["V7","L1","X9",a,4,2.345,"2024-02-29"],["V2","L1","X2",b,3,1,"2024-03-02"],
+         ["V7","L2","X9",a,1,0,"2024-02-28"],["V7","L3","X2",b,1,1,"2024-02-29"],
+         ["V7","L4","X2",b,1,1,"2024-03-02"]],
+        [["R9","V7","L1",8.25,"2024-02-28"],["R2","V2","L1",0,"2024-03-01"],
+         ["R4","V7","L1",8.25,"2024-03-01"],["R7","V7","L2",7.25,"2024-03-02"]]
+    ]
+    single = copy.deepcopy(rows)
+    single[2] = [["V2","L1","X7",b,3,2.345,"2024-02-29"]]
+    single[3] = [["R1","V2","L1",0,"2024-02-29"]]
+    return [("shared names and local numbers",rows),("one booking and a zero receipt",single)]
+
+
 def build_extra(key, database):
     topic = key in TOPICS
     if topic:
@@ -195,6 +214,8 @@ def build_extra(key, database):
         sql = expand(sql)
         questions.append(dict(title=heading,prompt=expand(prompt),sql=sql,ordered=" ORDER BY " in sql,
                               marks=2 if index < (10 if topic else 4) else 3,expected=[]))
+        if key in CATALOG and index in (2,3):
+            questions[-1]["answerKey"] = f"{index}-v2"
     fixtures = datasets(categories,tables[1])
     if topic:
         fixtures = topic_fixtures(fixtures)

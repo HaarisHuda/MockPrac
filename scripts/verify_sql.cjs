@@ -9,7 +9,7 @@ const root = path.resolve(__dirname, '..');
 const sqlDir = path.join(root, 'web', 'sql');
 const editor = vm.runInNewContext(fs.readFileSync(path.join(sqlDir,'editor.js'),'utf8')+'\nsqlEditor');
 const papers = JSON.parse(fs.readFileSync(path.join(sqlDir, 'sets.json'), 'utf8'));
-const authoring = 'import json,sys;sys.path.insert(0,"scripts");from build_sql import generate,PAPERS,build_extra,CATALOG,TOPICS,fixture_database;papers=[generate(s) for s in PAPERS]+[build_extra(k,fixture_database)[0] for k in [*CATALOG,*TOPICS]];print(json.dumps([[q["sql"] for q in p["questions"]] for p in papers]))';
+const authoring = 'import json,sys;sys.path.insert(0,"scripts");from build_sql import generate,PAPERS,build_extra,CATALOG,TOPICS,fixture_database,SAMPLES,build_sample;papers=[generate(s) for s in PAPERS]+[build_extra(k,fixture_database)[0] for k in [*CATALOG,*TOPICS]]+[build_sample(k,fixture_database)[0] for k in SAMPLES];print(json.dumps([[q["sql"] for q in p["questions"]] for p in papers]))';
 const queries = JSON.parse(execFileSync(process.platform === 'win32' ? 'python' : 'python3', ['-c', authoring], {cwd:root}));
 const hidden = JSON.parse(fs.readFileSync(path.join(root,'sql-data','hidden.json'),'utf8'));
 const child=spawn('java',['-Xmx192m','-Dfile.encoding=UTF-8','-cp',['build','lib/*'].join(path.delimiter),'HsqlFixtures'],{cwd:root,stdio:['pipe','pipe','inherit']});
@@ -54,13 +54,22 @@ function wrongQueries(paper,index,sql) {
     return ['SELECT * FROM ('+sql+') WHERE 1=0'];
   }
   const extraEdits={
-    library:[['trim(DisplayName)','DisplayName'],['DISTINCT','ALL'],['Category,3','Category,2'],['>=2','>2'],['<>','='],['NOT EXISTS','EXISTS'],['Category,Amount','Category,0 AS Amount'],['max(','min(']],
-    rail:[["'Standard'","'Unknown'"],['Qty<=3','Qty<3'],['<>','='],["'YYYY-MM'","'MM'"],['Qty>=2','Qty>2'],['NOT EXISTS','EXISTS'],['count(DISTINCT','count('],['>(', '>=(']],
-    museum:[['upper(','lower('],['2024-02-29','2024-02-28'],["'DD/MM/YYYY'","'MM/DD/YYYY'"],['count(DISTINCT','count('],['BookedOn=Opened','BookedOn>Opened'],['max(','min('],['PaidOn>BookedOn','PaidOn>=BookedOn'],['Qty>=3','Qty>3']],
-    studio:[['upper(','lower('],['min(UnitRate)','max(UnitRate)'],["='02'","='03'"],['Qty>=4','Qty>4'],['>=2','>2'],['NOT EXISTS','EXISTS'],['sum(Amount)','sum(DISTINCT Amount)'],['Capacity>(','Capacity>=(']],
-    clinic:[['right(Phone,4)','left(Phone,4)'],['>=100','>100'],['2024-03-01','2024-02-29'],['Qty>1','Qty>=1'],['IS NULL','IS NOT NULL'],['s.City<>','s.City='],['max(','min('],['HAVING sum(Amount)>','HAVING sum(Amount)>=']],
-    freight:[["instr(Category,'-')-1","instr(Category,'-')"],['/3+1','/4+1'],['max(UnitRate)-min','max(UnitRate)+min'],['UnitRate>0','UnitRate>=0'],['min(','max('],['count(DISTINCT','count('],['>=2','>2'],['NOT EXISTS','EXISTS']],
-    observatory:[["'Standard'","'Unspecified'"],['last_day(BookedOn)',"dateadd('day',-1,last_day(BookedOn))"],['sum(Qty*UnitRate)/sum(Qty)','avg(UnitRate)'],['HAVING count(DISTINCT PaidOn)','HAVING count(PaidOn)'],['f.Category=e.Category','1=1'],['max(','min('],['SELECT DISTINCT','SELECT'],['min(received-charge)','max(received-charge)']],
+    'gift-shop':[['substring(GiftId FROM 2)','GiftId'],["Category<>","Category="],['LEFT JOIN','JOIN'],
+      ['Availability>40','Availability>=40'],['FULL OUTER JOIN','LEFT JOIN'],['x.OrderId<>o.OrderId','1=1'],
+      ['max(paid)','min(paid)'],["Category<>'Showpiece'","Category='Showpiece'"]],
+    'gift-mock':[['x.OrderId<>o.OrderId','1=1'],['Availability>10','Availability>=10'],
+      ['char_length(CustomerName)>4','char_length(CustomerName)>=4'],['Quantity>(','Quantity>=(']],
+    'pizza-corner':[['PizzaRate>200','PizzaRate>=200'],["LIKE '_a%'","LIKE 'a%'"],['Amount>(','Amount>=('],
+      ['a.DeliveryMode<>b.DeliveryMode','a.DeliveryMode=b.DeliveryMode'],["t.Type='V'","t.Type='NV'"],
+      ['count(DISTINCT DeliveryMode)','count(*)'],["THEN 1 ELSE 0 END)>","THEN 1 ELSE 0 END)>="],
+      ['ToppingRate<200','ToppingRate<=200']],
+    library:[['trim(DisplayName)','DisplayName'],['DISTINCT','ALL'],['Category,3','Category,2'],["Category='B-History'","Category<>'B-History'"],['<>','='],['NOT EXISTS','EXISTS'],['Category,Amount','Category,0 AS Amount'],['max(','min(']],
+    rail:[["'Standard'","'Unknown'"],['Qty<=3','Qty<3'],['Opened,PaidOn','PaidOn,Opened'],['LEFT JOIN','JOIN'],['Qty>=2','Qty>2'],['NOT EXISTS','EXISTS'],['count(DISTINCT','count('],['>(', '>=(']],
+    museum:[['upper(','lower('],['2024-02-29','2024-02-28'],["'DD/MM/YYYY'","'MM/DD/YYYY'"],['Capacity>=60','Capacity>60'],['BookedOn=Opened','BookedOn>Opened'],['max(','min('],['PaidOn>BookedOn','PaidOn>=BookedOn'],['Qty>=3','Qty>3']],
+    studio:[['upper(','lower('],['min(UnitRate)','max(UnitRate)'],["Category='A-Audio'","Category<>'A-Audio'"],['Qty>=4','Qty>4'],['>=2','>2'],['NOT EXISTS','EXISTS'],['sum(Amount)','sum(DISTINCT Amount)'],['Capacity>(','Capacity>=(']],
+    clinic:[['right(Phone,4)','left(Phone,4)'],['>=100','>100'],['2024-03-01','2024-02-29'],['count(e.AppointmentId)','count(*)'],['IS NULL','IS NOT NULL'],['s.City<>','s.City='],['max(','min('],['HAVING sum(Amount)>','HAVING sum(Amount)>=']],
+    freight:[["instr(Category,'-')-1","instr(Category,'-')"],['/3+1','/4+1'],['USING(DepotId,ShipmentId)','USING(ShipmentId)'],['City IN','City NOT IN'],['min(','max('],['count(DISTINCT','count('],['>=2','>2'],['NOT EXISTS','EXISTS']],
+    observatory:[["'Standard'","'Unspecified'"],['last_day(BookedOn)',"dateadd('day',-1,last_day(BookedOn))"],['BookedOn>=JoinedOn','BookedOn>JoinedOn'],['LEFT JOIN','JOIN'],['f.Category=e.Category','1=1'],['max(','min('],['SELECT DISTINCT','SELECT'],['min(received-charge)','max(received-charge)']],
   };
   if(extraEdits[paper.id]){
     const [from,to]=extraEdits[paper.id][index];
@@ -137,7 +146,7 @@ async function main() {
   const literal="'where  it''s FROM'";
   const withComment="select "+literal+" as note -- from\nfrom (select 1)";
   assert.equal(editor.format(withComment),"SELECT "+literal+" AS note -- from\nFROM (\n    SELECT 1\n)");
-  assert.equal(papers.filter(p=>!p.topic).length,10);
+  assert.equal(papers.filter(p=>!p.topic && !p.source).length,10);
   assert.deepEqual(papers.filter(p=>p.topic).map(p=>p.id),['self-joins','outer-joins','independent-subqueries','correlated-subqueries']);
   // Hand-calculated examples guard against the authoring query encoding a wrong rule.
   function expectedFor(set,index,name) {
@@ -147,10 +156,43 @@ async function main() {
   assert.deepEqual(expectedFor('marina',6,'credit cannot offset another invoice'),[['A',10]]);
   assert.deepEqual(expectedFor('festival',7,'round aggregate once'),[['S',1,2,2.01]]);
   assert.deepEqual(expectedFor('academy',3,'2024-02-28 to 2024-03-01'),[['P','S','U',2]]);
+  // Independently calculated results for the revised two-table questions.
+  const joinedAnswers={
+    library: [[['Central','V7','L1','Fiction'],['Central','V7','L2','Fiction']], [['X2','Mira']]],
+    rail: [[['R2','Central',1],['R4','Central',2],['R7','Central',3],['R9','Central',0]],
+      [['X2','V2','L1'],['X2','V7','L3'],['X2','V7','L4'],['X7',null,null],['X9',null,null]]],
+    museum: [[['R9','Central','28/02/2024'],['R2','Central','01/03/2024'],['R4','Central','01/03/2024'],['R7','Central','02/03/2024']],
+      [['X2','V7'],['X9','V7']]],
+    studio: [[['V7','Central']], [['V2','L1','Mira',3],['V7','L1','Mira',8.44],['V7','L2','Mira',0],['V7','L3','Mira',1],['V7','L4','Mira',1]]],
+    clinic: [[['R4','Central',8.25],['R9','Central',8.25],['R2','Central',0]], [['X2','Mira',3],['X7','Dev',0],['X9','Mira',2]]],
+    freight: [[['R4','X9',8.25],['R7','X9',7.25],['R9','X9',8.25]], [['V3','Annex','Kochi'],['V7','Central','Pune']]],
+    observatory: [[['V2','L1',1],['V7','L1',0],['V7','L4',1]], [['V2','Central',0],['V3','Annex',null],['V7','Central',8.25]]]
+  };
+  for(const [id,answers] of Object.entries(joinedAnswers)){
+    const paper=papers.find(p=>p.id===id);
+    answers.forEach((rows,i)=>{
+      const q=paper.questions[i+2];
+      const comparable=values=>q.ordered?values:values.map(row=>JSON.stringify(row)).sort();
+      assert.deepEqual(comparable(expectedFor(id,i+2,'shared names and local numbers')),comparable(rows),id+' Q'+(i+3));
+    });
+  }
+  assert.deepEqual(papers.filter(p=>p.source).map(p=>p.id),['gift-shop','gift-mock','pizza-corner']);
+  // The PDFs show selected rows on some questions and the entire answer on others.
+  const printedRows={
+    'gift-shop':[['103','Watch Box',400],['C105','G106'],['G105','1010'],['G101','Dream Catcher',63,2],
+      ['1010','N'],[1004,'C102','G104'],['C106','Maria',16734],[1008,'G107','C105']],
+    'gift-mock':[[1006,'C102','G101'],['G103','Watch Box',400],['Chicago',1],[1010,'G105']],
+    'pizza-corner':[['105','Creamy Chicken Carbonara'],['C101','P102',270],['C102','HD',665],['O104','P103'],
+      ['P106','NA','NT'],['C105-Elizabeth','elizabeth@abc.com'],['C103','George',9635268947],['O108','C105','P103']]
+  };
+  for(const [id,examples] of Object.entries(printedRows)){
+    const paper=papers.find(p=>p.id===id);
+    examples.forEach((row,i)=>assert.ok(paper.questions[i].expected[0].some(r=>JSON.stringify(r)===JSON.stringify(row)),id+' Q'+(i+1)));
+  }
   let checks=0,mutants=0,formerlyAccepted=0;
   for (const [set,paper] of papers.entries()) {
-    assert.equal(paper.questions.length,paper.topic?20:8);
-    assert.equal(paper.questions.reduce((sum,q)=>sum+q.marks,0),paper.topic?50:20);
+    assert.equal(paper.questions.length,paper.topic?20:paper.id==='gift-mock'?4:8);
+    assert.equal(paper.questions.reduce((sum,q)=>sum+q.marks,0),paper.topic?50:paper.id==='gift-mock'?8:20);
     for (const [index,query] of queries[set].entries()) {
       const cases=hidden[paper.id].tests[index], total=paper.fixtures.length+cases.length;
       assert.equal(cases.length,paper.questions[index].hiddenCount);
@@ -200,11 +242,20 @@ async function main() {
   assert.deepEqual(full,{checks:full.checks,sampleOutputs:visible.sampleOutputs});
   assert.ok((await submit(paper,0,query+' ORDER BY LearnerId DESC')).checks.every(Boolean));
   assert.equal((await submit(paper,3,queries[0][3]+' DESC')).checks[0],false);
-  for (const invalid of [query+'; SELECT 1','DELETE FROM Learner','SELECT unknown_field']) {
+  for (const [invalid,message] of [[query+'; SELECT 1',/one SQL statement/],['DELETE FROM Learner',/SELECT or WITH/]]) {
     const reply = await submit(paper,0,invalid);
     assert.ok(reply.checks.every(passed=>!passed));
     assert.deepEqual(reply.sampleOutputs,[null,null]);
-    assert.ok(reply.message && !JSON.stringify(reply).includes('unknown_field'));
+    assert.match(reply.message,message);
+  }
+  for(const mode of ['samples','all']){
+    const unknown=await submit(paper,0,'SELECT unknown_field FROM Learner',mode);
+    assert.ok(unknown.checks.every(passed=>!passed));
+    assert.equal(unknown.sampleOutputs.length,2);
+    for(const output of unknown.sampleOutputs)assert.match(output.error,/UNKNOWN_FIELD/i);
+    const mixed=await submit(paper,0,"SELECT CASE WHEN LearnerId='A1' THEN CAST(Proof AS INTEGER) ELSE 1 END AS n FROM Learner",mode);
+    assert.match(mixed.sampleOutputs[0].error,/conversion|cast/i);
+    assert.ok(Array.isArray(mixed.sampleOutputs[1].rows));
   }
   for (const [id,index,from,to] of [
     ['rail',0,'coalesce(','NVL('],['museum',1,"'2024-02-29'","TO_DATE('29/02/2024','DD/MM/YYYY')"],

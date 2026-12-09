@@ -488,9 +488,9 @@ No hosted compiler or external API is used. After initial installation, all norm
 
 ## 15. SQL practice with HSQLDB
 
-Start the app as usual and select **SQL practice** in the top bar, or open [the SQL library](http://localhost:8765/sql/). All ten papers, the four topic playlists, and the HSQLDB 2.7.4 driver ship with the project. The launcher starts the SQL judge alongside Java practice. Friends can use their own copy without sharing a database, credentials or a `.env` file.
+Start the app as usual and select **SQL practice** in the top bar, or open [the SQL library](http://localhost:8765/sql/). All ten generated papers, three supplied papers, the four topic playlists, and the HSQLDB 2.7.4 driver ship with the project. The launcher starts the SQL judge alongside Java practice. Friends can use their own copy without sharing a database, credentials or a `.env` file.
 
-1. Pick **Start two-hour set** for a 120-minute attempt worth 20 marks. The timer starts immediately and continues while the page is closed. Pick a question title instead for untimed practice with separate drafts.
+1. Pick **Start two-hour set** for a 120-minute practice attempt worth the marks shown on the card. The timer starts immediately and continues while the page is closed. Pick a question title instead for untimed practice with separate drafts.
 2. Open **Table schema** for the column types and keys. In **Problem statement**, expand each sample to inspect its input tables and expected output.
 3. Enter one HSQLDB `SELECT` or `WITH` query. Type `sel` to see the `SELECT` suggestion. Press **Tab** or click it to accept, or press **Esc** to dismiss. Click **🪄 Format SQL** above the editor to lay out your query. Date columns use the SQL `DATE` type. Use `DATEDIFF('day', start_date, end_date)` for elapsed days and `YEAR(date_column)` for the calendar year.
 4. Select **Run Samples** (Ctrl/⌘ + Enter in the editor). Each sample has a **Compare outputs** section with your query's actual table and the expected table. Failed sample comparisons open automatically. **Submit solution** also runs the question's hidden cases. Each hidden case shows only **Passed** or **Failed**. The judge compares column names, values and duplicate counts, plus row order when specified. A full submission earns the question's marks when every check passes. Sample runs leave the submitted score intact.
@@ -498,13 +498,17 @@ Start the app as usual and select **SQL practice** in the top bar, or open [the 
 
 The server runs each query against a fresh in-memory HyperSQL database with a read-only practice account. Only sample output tables and test verdicts return to the browser. Saved drafts and past scores are retained. Rerun a draft to grade it on HSQLDB.
 
+### Supplied sample papers
+
+The **Supplied sample papers** section contains Gift-on-Click (sets 1, 4 and 5), the four-question gift-order mock (set 2), and Finch Street Pizza Corner (set 3). Sample 1 uses the rows from the corresponding paper. Sample 2 and the hidden cases use additional practice data. Both full papers ask for a correlated subquery in the final question. The HSQLDB judge checks the resulting columns and rows, so an equivalent query can also pass.
+
 ### Practice joins or subqueries
 
 Under **Topic playlists**, choose **Self joins**, **Outer joins**, **Independent subqueries**, or **Dependent (correlated) subqueries**. Each has 20 questions. Expand **Practice individual questions** to choose one, or select **Start shuffled playlist** for an untimed run through all 20. **Next question** follows the shuffled order. **Resume playlist** returns to your position. **Reshuffle** gives you a fresh order and keeps your answers.
 
 Every topic question has two samples. Join questions have 25 hidden tests and subquery questions have 27. In **Independent subqueries**, the inner query can run on its own. In **Dependent (correlated) subqueries**, the inner query references the current outer row. Each subquery playlist has a **Start two-hour set** button for a separate 50-mark attempt.
 
-Sets 4–10 cover libraries, rail reservations, museums, studios, clinics, freight and observatories. Each starts with four single-table questions and ends with four join or subquery problems. The judge supports `NVL(value, fallback)`, `USER()` (the practice user is `PRACTICE`), and numeric date formats for `TO_DATE` and `TO_CHAR`. For example, `TO_DATE('29/02/2024','DD/MM/YYYY')` returns the ISO date `2024-02-29`. Both helpers accept `YYYY-MM-DD`, `DD-MM-YYYY` and `DD/MM/YYYY`. For output, `TO_CHAR` also accepts `YYYY-MM`, `YYYY`, `MM` and `DD`.
+Sets 4–10 cover libraries, rail reservations, museums, studios, clinics, freight and observatories. In each paper, questions 1–2 use one table. Questions 3–4 use two tables for a lookup, comparison, or short summary. All four are worth two marks each. Questions 5–8 are worth three marks each. The judge supports `NVL(value, fallback)`, `USER()` (the practice user is `PRACTICE`), and numeric date formats for `TO_DATE` and `TO_CHAR`. For example, `TO_DATE('29/02/2024','DD/MM/YYYY')` returns the ISO date `2024-02-29`. Both helpers accept `YYYY-MM-DD`, `DD-MM-YYYY` and `DD/MM/YYYY`. For output, `TO_CHAR` also accepts `YYYY-MM`, `YYYY`, `MM` and `DD`.
 
 SQL progress lives in browser storage for the current site address and selected practice profile. Use the same browser, address and port to resume. Clearing site data removes SQL progress. Backups of the Java `data/` folder cover Java progress only.
 

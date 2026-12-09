@@ -75,7 +75,7 @@ class VerifyHosted {
             String slot="/api/sql?slot=academy-practice", payload="{\"version\":0,\"attempt\":{\"answers\":{\"0\":\"select 1\"}}}";
             check(request(slot,a,"PUT",payload,"invalid").statusCode()==403,"CSRF");
             check(request(slot,a,"PUT",payload,csrf).statusCode()==200,"SQL save");
-            for(String set:List.of("library","rail","museum","studio","clinic","freight","observatory")){
+            for(String set:List.of("library","rail","museum","studio","clinic","freight","observatory","gift-shop","gift-mock","pizza-corner")){
                 for(String mode:List.of("practice","set")){
                     check(request("/api/sql?slot="+set+"-"+mode,a,"PUT",payload,csrf).statusCode()==200,"save "+set+" "+mode);
                 }

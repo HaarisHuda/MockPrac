@@ -2564,23 +2564,26 @@
         "hiddenCount": 19
       },
       {
-        "title": "Shelf prefixes",
-        "prompt": "For every Loan whose Category starts with 'A-', return BranchId, LoanId and the text after the prefix as SHELF. Preserve the spelling of the remaining text, including any later hyphens.",
+        "title": "Branch shelf slips",
+        "prompt": "For each loan whose Category starts with 'A-', display BranchName, BranchId, LoanId and the text following the first 'A-' as SHELF. Use the branch that issued the loan. Keep later hyphens in the shelf label.",
         "ordered": false,
         "marks": 2,
         "expected": [
           [
             [
+              "Branch North",
               "S1",
               "E1",
               "Fiction"
             ],
             [
+              "Branch North",
               "S1",
               "E2",
               "Fiction"
             ],
             [
+              "Branch Central",
               "S2",
               "E1",
               "Fiction"
@@ -2588,42 +2591,46 @@
           ],
           [
             [
+              "Branch Central",
               "S2",
               "E4",
               "Fiction"
             ]
           ]
         ],
+        "answerKey": "2-v2",
         "columns": [
+          "BRANCHNAME",
           "BRANCHID",
           "LOANID",
           "SHELF"
         ],
-        "hiddenCount": 19
+        "hiddenCount": 21
       },
       {
-        "title": "Busy loan days",
-        "prompt": "Count loans made on each BookedOn date across all branches. Return BookedOn and the count as LOANS for dates with at least two loans. Sort by BookedOn.",
-        "ordered": true,
+        "title": "History readers",
+        "prompt": "The history desk needs one contact row for every reader who has borrowed at least one 'B-History' title at any branch. Display ReaderId and DisplayName as registered. Several qualifying loans by the same reader still produce one row.",
+        "ordered": false,
         "marks": 2,
         "expected": [
           [
             [
-              "2024-02-28",
-              2
+              "M2",
+              "avi Das"
             ],
             [
-              "2024-02-29",
-              3
+              "M3",
+              "Asha Rao"
             ]
           ],
           []
         ],
+        "answerKey": "3-v2",
         "columns": [
-          "BOOKEDON",
-          "LOANS"
+          "READERID",
+          "DISPLAYNAME"
         ],
-        "hiddenCount": 19
+        "hiddenCount": 21
       },
       {
         "title": "Cross-city borrowing",
@@ -3187,60 +3194,91 @@
         "hiddenCount": 19
       },
       {
-        "title": "Fare rupees",
-        "prompt": "Return StationId, ReservationId and the whole-rupee part of UnitRate as RUPEES for reservations with a fractional rate. Truncate toward zero. Whole-rupee rates should produce no row.",
-        "ordered": false,
-        "marks": 2,
-        "expected": [
-          [
-            [
-              "S1",
-              "E1",
-              10.0
-            ],
-            [
-              "S1",
-              "E2",
-              20.0
-            ],
-            [
-              "S2",
-              "E1",
-              20.0
-            ]
-          ],
-          []
-        ],
-        "columns": [
-          "STATIONID",
-          "RESERVATIONID",
-          "RUPEES"
-        ],
-        "hiddenCount": 19
-      },
-      {
-        "title": "Monthly ticket takings",
-        "prompt": "Summarize receipts by calendar month across all stations. Return the month as MONTH_KEY in YYYY-MM format and the sum of Amount rounded once to two decimals as TAKINGS. Sort by MONTH_KEY.",
+        "title": "Days since station opening",
+        "prompt": "For each ticket receipt, display TicketReceiptId, StationName and the number of calendar days from the issuing station's Opened date to PaidOn as DAYS_OPEN. A receipt issued on opening day has a value of zero. Sort by TicketReceiptId ascending.",
         "ordered": true,
         "marks": 2,
         "expected": [
           [
             [
-              "2024-02",
-              20.0
+              "R1",
+              "Station North",
+              2
             ],
             [
-              "2024-03",
-              50.0
+              "R2",
+              "Station North",
+              3
+            ],
+            [
+              "R3",
+              "Station North",
+              1
+            ],
+            [
+              "R4",
+              "Station Harbour",
+              91
+            ],
+            [
+              "R5",
+              "Station Central",
+              -1
             ]
           ],
           []
         ],
+        "answerKey": "2-v2",
         "columns": [
-          "MONTH_KEY",
-          "TAKINGS"
+          "TICKETRECEIPTID",
+          "STATIONNAME",
+          "DAYS_OPEN"
         ],
-        "hiddenCount": 19
+        "hiddenCount": 21
+      },
+      {
+        "title": "Local service passenger list",
+        "prompt": "Display PassengerId and the StationId and ReservationId of each 'B-Local' reservation made by that passenger. Include every registered passenger. If a passenger has no local reservation, show one row with NULL for both reservation fields, even if they booked an express service.",
+        "ordered": false,
+        "marks": 2,
+        "expected": [
+          [
+            [
+              "M1",
+              null,
+              null
+            ],
+            [
+              "M2",
+              "S2",
+              "E3"
+            ],
+            [
+              "M3",
+              "S3",
+              "E1"
+            ],
+            [
+              "M4",
+              null,
+              null
+            ]
+          ],
+          [
+            [
+              "M2",
+              null,
+              null
+            ]
+          ]
+        ],
+        "answerKey": "3-v2",
+        "columns": [
+          "PASSENGERID",
+          "STATIONID",
+          "RESERVATIONID"
+        ],
+        "hiddenCount": 21
       },
       {
         "title": "Travelling together",
@@ -3801,64 +3839,76 @@
         "hiddenCount": 19
       },
       {
-        "title": "Receipt slips",
-        "prompt": "Print one slip per receipt. Return AdmissionReceiptId and PaidOn rendered as DD/MM/YYYY in SLIP_DATE. Use TO_CHAR or equivalent date formatting. Sort by PaidOn then AdmissionReceiptId, both ascending.",
+        "title": "Gallery receipt slips",
+        "prompt": "Print one slip per admission receipt. Display AdmissionReceiptId, the issuing gallery's GalleryName and PaidOn as DD/MM/YYYY under SLIP_DATE. Sort by PaidOn and then AdmissionReceiptId, both ascending.",
         "ordered": true,
         "marks": 2,
         "expected": [
           [
             [
               "R5",
+              "Gallery Central",
               "28/02/2024"
             ],
             [
               "R3",
+              "Gallery North",
               "29/02/2024"
             ],
             [
               "R1",
+              "Gallery North",
               "01/03/2024"
             ],
             [
               "R4",
+              "Gallery Harbour",
               "01/03/2024"
             ],
             [
               "R2",
+              "Gallery North",
               "02/03/2024"
             ]
           ],
           []
         ],
+        "answerKey": "2-v2",
         "columns": [
           "ADMISSIONRECEIPTID",
+          "GALLERYNAME",
           "SLIP_DATE"
         ],
-        "hiddenCount": 19
+        "hiddenCount": 21
       },
       {
-        "title": "Repeat visit categories",
-        "prompt": "For each Category appearing at two or more distinct venues, return Category and the number of venues as GALLERIES. Repeated visits at a single venue count once.",
+        "title": "Large-gallery visitors",
+        "prompt": "Display VisitorId and GalleryId for visits to galleries whose published Capacity is at least 60. Return each visitor-gallery pair once, even if the visitor made several bookings there.",
         "ordered": false,
         "marks": 2,
         "expected": [
           [
             [
-              "A-Art",
-              2
+              "M1",
+              "S1"
             ],
             [
-              "B-History",
-              2
+              "M3",
+              "S1"
+            ],
+            [
+              "M3",
+              "S3"
             ]
           ],
           []
         ],
+        "answerKey": "3-v2",
         "columns": [
-          "CATEGORY",
-          "GALLERIES"
+          "VISITORID",
+          "GALLERYID"
         ],
-        "hiddenCount": 19
+        "hiddenCount": 21
       },
       {
         "title": "Members on opening day",
@@ -4414,41 +4464,38 @@
         "hiddenCount": 19
       },
       {
-        "title": "Anniversary list",
-        "prompt": "Find members who joined in February of any year. Display ClientId and their four-digit joining year as text in JOIN_YEAR. Sort by JOIN_YEAR descending then ClientId ascending.",
-        "ordered": true,
+        "title": "Rooms hired for audio",
+        "prompt": "Display RoomId and RoomName for each room with at least one session in category 'A-Audio'. Include a room once regardless of how often it was hired. Two separately registered rooms may have the same name.",
+        "ordered": false,
         "marks": 2,
         "expected": [
           [
             [
-              "M1",
-              "2024"
+              "S1",
+              "Room North"
             ],
             [
-              "M4",
-              "2024"
-            ],
-            [
-              "M2",
-              "2023"
+              "S2",
+              "Room Central"
             ]
           ],
           [
             [
-              "M2",
-              "2023"
+              "S2",
+              "Room Central"
             ]
           ]
         ],
+        "answerKey": "2-v2",
         "columns": [
-          "CLIENTID",
-          "JOIN_YEAR"
+          "ROOMID",
+          "ROOMNAME"
         ],
-        "hiddenCount": 19
+        "hiddenCount": 21
       },
       {
-        "title": "Session invoices",
-        "prompt": "Compute each reservation's charge as Qty times UnitRate. Apply a 10 percent discount when Qty is at least 4. Return RoomId, SessionId and the final charge rounded to two decimal places as NET.",
+        "title": "Client invoice lines",
+        "prompt": "For each session display RoomId, SessionId, the client's DisplayName and the charge as NET. Multiply Qty by UnitRate and apply a 10 percent discount for sessions of four hours or more. Round the final charge to two decimals.",
         "ordered": false,
         "marks": 2,
         "expected": [
@@ -4456,31 +4503,37 @@
             [
               "S1",
               "E1",
+              " Asha Rao ",
               10.25
             ],
             [
               "S1",
               "E2",
+              " Asha Rao ",
               73.8
             ],
             [
               "S1",
               "E3",
+              "Asha Rao",
               24
             ],
             [
               "S2",
               "E1",
+              " Asha Rao ",
               41
             ],
             [
               "S2",
               "E3",
+              "avi Das",
               0
             ],
             [
               "S3",
               "E1",
+              "Asha Rao",
               36
             ]
           ],
@@ -4488,16 +4541,19 @@
             [
               "S2",
               "E4",
+              "avi Das",
               15
             ]
           ]
         ],
+        "answerKey": "3-v2",
         "columns": [
           "ROOMID",
           "SESSIONID",
+          "DISPLAYNAME",
           "NET"
         ],
-        "hiddenCount": 19
+        "hiddenCount": 21
       },
       {
         "title": "Repeat clients by room",
@@ -5045,74 +5101,86 @@
         "hiddenCount": 19
       },
       {
-        "title": "Payment windows",
-        "prompt": "Return CopaymentId and Amount for receipts dated from 28 February through 1 March 2024 inclusive. Sort by Amount descending, then PaidOn and CopaymentId ascending.",
+        "title": "Copayment desk register",
+        "prompt": "For each copayment received between 28 February and 1 March 2024 inclusive, display CopaymentId, the receiving clinic's ClinicName and Amount. Sort by Amount descending, then by CopaymentId ascending for equal amounts.",
         "ordered": true,
         "marks": 2,
         "expected": [
           [
             [
               "R4",
+              "Clinic Harbour",
               36
             ],
             [
               "R5",
+              "Clinic Central",
               20.0
             ],
             [
               "R1",
+              "Clinic North",
               7
             ],
             [
               "R3",
+              "Clinic North",
               0
             ]
           ],
           []
         ],
+        "answerKey": "2-v2",
         "columns": [
           "COPAYMENTID",
+          "CLINICNAME",
           "AMOUNT"
         ],
-        "hiddenCount": 19
+        "hiddenCount": 21
       },
       {
-        "title": "Consultation mix",
-        "prompt": "For each appointment date, display BookedOn, the total number of appointments as TOTAL and the number with Qty greater than one as MULTI. Keep dates with zero multi-unit appointments.",
+        "title": "Appointments by patient",
+        "prompt": "Display PatientId, DisplayName and the number of appointments as APPOINTMENTS for each patient. Include patients with zero appointments. Two appointments at different clinics count separately even if their local appointment numbers match.",
         "ordered": false,
         "marks": 2,
         "expected": [
           [
             [
-              "2024-02-28",
-              2,
-              1
-            ],
-            [
-              "2024-02-29",
-              3,
+              "M1",
+              " Asha Rao ",
               3
             ],
             [
-              "2024-03-01",
-              1,
+              "M2",
+              "avi Das",
               1
+            ],
+            [
+              "M3",
+              "Asha Rao",
+              2
+            ],
+            [
+              "M4",
+              "Dev Sen",
+              0
             ]
           ],
           [
             [
-              "2024-02-29",
-              1,
-              0
+              "M2",
+              "avi Das",
+              1
             ]
           ]
         ],
+        "answerKey": "3-v2",
         "columns": [
-          "BOOKEDON",
-          "TOTAL",
-          "MULTI"
+          "PATIENTID",
+          "DISPLAYNAME",
+          "APPOINTMENTS"
         ],
-        "hiddenCount": 19
+        "hiddenCount": 21
       },
       {
         "title": "Missing contact follow-up",
@@ -5670,48 +5738,86 @@
         "hiddenCount": 19
       },
       {
-        "title": "Price spread",
-        "prompt": "Return Category and the difference between its maximum and minimum unit rates rounded to two decimals as SPREAD. Keep only categories with at least two distinct rates and sort by SPREAD descending, then Category.",
-        "ordered": true,
+        "title": "Air freight remittances",
+        "prompt": "For each remittance against an 'A-Air' shipment, display RemittanceId, the shipment's ShipperId and Amount. Match the shipment using both DepotId and ShipmentId because shipment numbers are local to a depot. Keep a separate row for each instalment.",
+        "ordered": false,
         "marks": 2,
         "expected": [
           [
             [
-              "B-Road",
-              12
+              "R1",
+              "M1",
+              7
             ],
             [
-              "A-Air",
-              10.25
+              "R2",
+              "M1",
+              7
+            ],
+            [
+              "R3",
+              "M1",
+              0
+            ],
+            [
+              "R5",
+              "M1",
+              20.0
             ]
           ],
           []
         ],
+        "answerKey": "2-v2",
         "columns": [
-          "CATEGORY",
-          "SPREAD"
+          "REMITTANCEID",
+          "SHIPPERID",
+          "AMOUNT"
         ],
-        "hiddenCount": 19
+        "hiddenCount": 21
       },
       {
-        "title": "Billable weight groups",
-        "prompt": "For each depot, calculate total Qty for shipments with a positive UnitRate. Return DepotId and that sum as BILLABLE for depots with at least five such units. Free shipments contribute neither units nor qualifying rows.",
+        "title": "Depots near registered shippers",
+        "prompt": "Display DepotId, DepotName and City for each depot located in the home city of any registered shipper. A shipper can qualify a city without having shipped anything. Return one row per depot, even when several shippers live there.",
         "ordered": false,
         "marks": 2,
         "expected": [
           [
             [
               "S1",
-              7
+              "Depot North",
+              "Pune"
+            ],
+            [
+              "S2",
+              "Depot Central",
+              "Pune"
+            ],
+            [
+              "S3",
+              "Depot Harbour",
+              "Kochi"
+            ],
+            [
+              "S4",
+              "Depot East",
+              "Surat"
             ]
           ],
-          []
+          [
+            [
+              "S2",
+              "Depot Central",
+              "Pune"
+            ]
+          ]
         ],
+        "answerKey": "3-v2",
         "columns": [
           "DEPOTID",
-          "BILLABLE"
+          "DEPOTNAME",
+          "CITY"
         ],
-        "hiddenCount": 19
+        "hiddenCount": 21
       },
       {
         "title": "First shipment register",
@@ -6267,64 +6373,87 @@
         "hiddenCount": 19
       },
       {
-        "title": "Weighted hourly rates",
-        "prompt": "For each Category return Category and the weighted rate as EFFECTIVE, calculated as total Qty times UnitRate summed over sessions divided by total Qty. Round only the final quotient to two decimals. Each Qty is positive.",
+        "title": "Observer booking intervals",
+        "prompt": "For observations booked on or after the observer's JoinedOn date, display ObservatoryId, ObservationId and the number of calendar days from registration to booking as DAYS_REGISTERED. Include bookings made on registration day with a value of zero.",
         "ordered": false,
         "marks": 2,
         "expected": [
           [
             [
-              "A-Optical",
-              19.04
+              "S1",
+              "E2",
+              0
             ],
             [
-              "Open",
-              12
+              "S1",
+              "E3",
+              0
             ],
             [
-              "B-Radio",
-              7.2
+              "S2",
+              "E3",
+              366
             ]
           ],
           [
             [
-              "A-Optical",
-              15
+              "S2",
+              "E4",
+              366
             ]
           ]
         ],
+        "answerKey": "2-v2",
         "columns": [
-          "CATEGORY",
-          "EFFECTIVE"
+          "OBSERVATORYID",
+          "OBSERVATIONID",
+          "DAYS_REGISTERED"
         ],
-        "hiddenCount": 19
+        "hiddenCount": 21
       },
       {
-        "title": "Regular collection months",
-        "prompt": "Group receipts by four-digit year and two-digit month together as YYYY-MM. Return that text as PERIOD, the number of distinct payment dates as DAYS and the rounded two-decimal sum as TOTAL. Keep only months with receipts on at least two distinct dates.",
+        "title": "Largest grant receipt at each site",
+        "prompt": "For every observatory display ObservatoryId, ObservatoryName and its largest single receipt amount as LARGEST_GRANT. Show NULL for a site with no receipts. A recorded receipt of zero is a valid amount. Return one row per site, including when multiple receipts tie.",
         "ordered": false,
         "marks": 2,
         "expected": [
           [
             [
-              "2024-03",
-              2,
-              50.0
+              "S1",
+              "Observatory North",
+              7
             ],
             [
-              "2024-02",
-              2,
+              "S2",
+              "Observatory Central",
               20.0
+            ],
+            [
+              "S3",
+              "Observatory Harbour",
+              36
+            ],
+            [
+              "S4",
+              "Observatory East",
+              null
             ]
           ],
-          []
+          [
+            [
+              "S2",
+              "Observatory Central",
+              null
+            ]
+          ]
         ],
+        "answerKey": "3-v2",
         "columns": [
-          "PERIOD",
-          "DAYS",
-          "TOTAL"
+          "OBSERVATORYID",
+          "OBSERVATORYNAME",
+          "LARGEST_GRANT"
         ],
-        "hiddenCount": 19
+        "hiddenCount": 21
       },
       {
         "title": "Above-category sessions",
@@ -11684,5 +11813,2136 @@
     ],
     "timedTopic": true,
     "topic": true
+  },
+  {
+    "id": "gift-shop",
+    "title": "Gift-on-Click",
+    "source": "Sample sets 1, 4 and 5",
+    "story": "A gift shop records its catalogue, customer registrations and shipments.",
+    "tables": [
+      "Gift",
+      "Customer",
+      "GiftOrder"
+    ],
+    "structure": [
+      [
+        [
+          "GiftId",
+          "VARCHAR(5) PRIMARY KEY CHECK (GiftId LIKE 'G%')",
+          "Unique ID starting with G"
+        ],
+        [
+          "GiftName",
+          "VARCHAR(20) NOT NULL UNIQUE",
+          "Gift description"
+        ],
+        [
+          "Category",
+          "VARCHAR(15)",
+          "Gift category"
+        ],
+        [
+          "Price",
+          "DECIMAL(12,2) CHECK (Price>0)",
+          "Unit price"
+        ],
+        [
+          "Discount",
+          "DECIMAL(6,2)",
+          "Percentage off the unit price"
+        ],
+        [
+          "Availability",
+          "INTEGER",
+          "Units available"
+        ]
+      ],
+      [
+        [
+          "CustomerId",
+          "VARCHAR(5) PRIMARY KEY CHECK (CustomerId LIKE 'C%')",
+          "Unique ID starting with C"
+        ],
+        [
+          "CustomerName",
+          "VARCHAR(15)",
+          "Registered name"
+        ],
+        [
+          "Location",
+          "VARCHAR(15)",
+          "Home city"
+        ]
+      ],
+      [
+        [
+          "OrderId",
+          "INTEGER PRIMARY KEY",
+          "Order number"
+        ],
+        [
+          "CustomerId",
+          "VARCHAR(5) REFERENCES Customer(CustomerId)",
+          "Identifies the matching Customer row"
+        ],
+        [
+          "GiftId",
+          "VARCHAR(5) REFERENCES Gift(GiftId)",
+          "Identifies the matching Gift row"
+        ],
+        [
+          "Quantity",
+          "INTEGER",
+          "Units ordered"
+        ],
+        [
+          "ShippingCity",
+          "VARCHAR(15)",
+          "Destination city"
+        ]
+      ]
+    ],
+    "keys": [
+      [],
+      [],
+      []
+    ],
+    "ddl": [
+      "CREATE TABLE Gift (GiftId VARCHAR(5) PRIMARY KEY CHECK (GiftId LIKE 'G%'), GiftName VARCHAR(20) NOT NULL UNIQUE, Category VARCHAR(15), Price DECIMAL(12,2) CHECK (Price>0), Discount DECIMAL(6,2), Availability INTEGER)",
+      "CREATE TABLE Customer (CustomerId VARCHAR(5) PRIMARY KEY CHECK (CustomerId LIKE 'C%'), CustomerName VARCHAR(15), Location VARCHAR(15))",
+      "CREATE TABLE GiftOrder (OrderId INTEGER PRIMARY KEY, CustomerId VARCHAR(5) REFERENCES Customer(CustomerId), GiftId VARCHAR(5) REFERENCES Gift(GiftId), Quantity INTEGER, ShippingCity VARCHAR(15))"
+    ],
+    "questions": [
+      {
+        "title": "Utility gift discounts",
+        "prompt": "For each gift in the Utilities category, display the digits following the G in GiftId as GIFTNUM, followed by GiftName and the price reduction for one unit as PRICEREDUCTION. Apply Discount as a percentage of Price and round the reduction to the nearest whole rupee.",
+        "marks": 2,
+        "ordered": false,
+        "expected": [
+          [
+            [
+              "103",
+              "Watch Box",
+              400.0
+            ],
+            [
+              "105",
+              "Crystal Platter",
+              210.0
+            ],
+            [
+              "107",
+              "Wood Coaster Set",
+              390.0
+            ]
+          ],
+          [
+            [
+              "103",
+              "Watch Box",
+              400.0
+            ],
+            [
+              "105",
+              "Crystal Platter",
+              210.0
+            ],
+            [
+              "107",
+              "Wood Coaster Set",
+              390.0
+            ]
+          ]
+        ],
+        "columns": [
+          "GIFTNUM",
+          "GIFTNAME",
+          "PRICEREDUCTION"
+        ],
+        "hiddenCount": 19
+      },
+      {
+        "title": "Orders outside Home Decor",
+        "prompt": "Find orders for gifts in any category other than 'Home Decor'. Display CustomerId and GiftId once per distinct pair, even when a customer orders the same gift several times.",
+        "marks": 2,
+        "ordered": false,
+        "expected": [
+          [
+            [
+              "C101",
+              "G103"
+            ],
+            [
+              "C102",
+              "G101"
+            ],
+            [
+              "C105",
+              "G101"
+            ],
+            [
+              "C105",
+              "G106"
+            ],
+            [
+              "C105",
+              "G107"
+            ],
+            [
+              "C105",
+              "G108"
+            ],
+            [
+              "C106",
+              "G105"
+            ]
+          ],
+          []
+        ],
+        "columns": [
+          "CUSTOMERID",
+          "GIFTID"
+        ],
+        "hiddenCount": 19
+      },
+      {
+        "title": "Mysore delivery register",
+        "prompt": "For every gift return GiftId and each order number shipped to Mysore, displayed as text under ORDERS. If the gift has no Mysore order, show one row with 'NA'. Include gifts with only other destinations and gifts that have never been ordered.",
+        "marks": 2,
+        "ordered": false,
+        "expected": [
+          [
+            [
+              "G101",
+              "NA"
+            ],
+            [
+              "G102",
+              "NA"
+            ],
+            [
+              "G103",
+              "1005"
+            ],
+            [
+              "G104",
+              "NA"
+            ],
+            [
+              "G105",
+              "1010"
+            ],
+            [
+              "G106",
+              "NA"
+            ],
+            [
+              "G107",
+              "NA"
+            ],
+            [
+              "G108",
+              "NA"
+            ],
+            [
+              "G109",
+              "NA"
+            ]
+          ],
+          [
+            [
+              "G101",
+              "NA"
+            ],
+            [
+              "G102",
+              "NA"
+            ],
+            [
+              "G103",
+              "NA"
+            ],
+            [
+              "G104",
+              "NA"
+            ],
+            [
+              "G105",
+              "NA"
+            ],
+            [
+              "G106",
+              "NA"
+            ],
+            [
+              "G107",
+              "NA"
+            ],
+            [
+              "G108",
+              "NA"
+            ],
+            [
+              "G109",
+              "NA"
+            ]
+          ]
+        ],
+        "columns": [
+          "GIFTID",
+          "ORDERS"
+        ],
+        "hiddenCount": 19
+      },
+      {
+        "title": "Popular gifts in stock",
+        "prompt": "Display GiftId, GiftName, Availability and the order count as NOOFORDERS for gifts with more than 40 units available and at least two orders. Count orders, regardless of the quantity in an order.",
+        "marks": 2,
+        "ordered": false,
+        "expected": [
+          [
+            [
+              "G101",
+              "Dream Catcher",
+              63,
+              2
+            ]
+          ],
+          []
+        ],
+        "columns": [
+          "GIFTID",
+          "GIFTNAME",
+          "AVAILABILITY",
+          "NOOFORDERS"
+        ],
+        "hiddenCount": 19
+      },
+      {
+        "title": "Bangalore order reconciliation",
+        "prompt": "Display all order numbers as text under ORDERNUM and all customer identifiers under CUSTOMER. Match orders to customers only when the customer's registered location is Bangalore. For each unmatched order show its order number and 'N'. For each unmatched customer show 'NA' and their customer ID. Thus an order by a non-Bangalore customer and that customer's registration appear separately.",
+        "marks": 3,
+        "ordered": false,
+        "expected": [
+          [
+            [
+              "NA",
+              "C101"
+            ],
+            [
+              "1001",
+              "C102"
+            ],
+            [
+              "1004",
+              "C102"
+            ],
+            [
+              "1006",
+              "C102"
+            ],
+            [
+              "NA",
+              "C103"
+            ],
+            [
+              "NA",
+              "C104"
+            ],
+            [
+              "NA",
+              "C105"
+            ],
+            [
+              "NA",
+              "C106"
+            ],
+            [
+              "NA",
+              "C107"
+            ],
+            [
+              "1002",
+              "N"
+            ],
+            [
+              "1003",
+              "N"
+            ],
+            [
+              "1005",
+              "N"
+            ],
+            [
+              "1007",
+              "N"
+            ],
+            [
+              "1008",
+              "N"
+            ],
+            [
+              "1009",
+              "N"
+            ],
+            [
+              "1010",
+              "N"
+            ]
+          ],
+          [
+            [
+              "NA",
+              "C101"
+            ],
+            [
+              "1001",
+              "C102"
+            ],
+            [
+              "NA",
+              "C103"
+            ],
+            [
+              "NA",
+              "C104"
+            ],
+            [
+              "NA",
+              "C105"
+            ],
+            [
+              "NA",
+              "C106"
+            ],
+            [
+              "NA",
+              "C107"
+            ]
+          ]
+        ],
+        "columns": [
+          "ORDERNUM",
+          "CUSTOMER"
+        ],
+        "hiddenCount": 19
+      },
+      {
+        "title": "Repeat buyers of Home Decor",
+        "prompt": "Display OrderId, CustomerId and GiftId for Home Decor orders placed by a customer who has at least one other order. The other order may be in any category. List each qualifying order once.",
+        "marks": 3,
+        "ordered": false,
+        "expected": [
+          [
+            [
+              1001,
+              "C102",
+              "G104"
+            ],
+            [
+              1004,
+              "C102",
+              "G104"
+            ]
+          ],
+          []
+        ],
+        "columns": [
+          "ORDERID",
+          "CUSTOMERID",
+          "GIFTID"
+        ],
+        "hiddenCount": 19
+      },
+      {
+        "title": "Highest customer bill",
+        "prompt": "Calculate the total paid by each customer who ordered. Each line costs Quantity times Price after the percentage Discount. Identify the largest unrounded total, including every tie. Display CustomerId, CustomerName and the winning total rounded to the nearest whole rupee as TOTALBILL.",
+        "marks": 3,
+        "ordered": false,
+        "expected": [
+          [
+            [
+              "C106",
+              "Maria",
+              16734
+            ]
+          ],
+          [
+            [
+              "C102",
+              "John",
+              2550.0
+            ]
+          ]
+        ],
+        "columns": [
+          "CUSTOMERID",
+          "CUSTOMERNAME",
+          "TOTALBILL"
+        ],
+        "hiddenCount": 19
+      },
+      {
+        "title": "Delhi orders shipped to Chennai",
+        "prompt": "Use a correlated subquery to find orders shipped to Chennai for customers registered in Delhi. Exclude gifts in the Showpiece category. Display OrderId, GiftId and CustomerId once per qualifying order.",
+        "marks": 3,
+        "ordered": false,
+        "expected": [
+          [
+            [
+              1008,
+              "G107",
+              "C105"
+            ]
+          ],
+          []
+        ],
+        "columns": [
+          "ORDERID",
+          "GIFTID",
+          "CUSTOMERID"
+        ],
+        "hiddenCount": 19
+      }
+    ],
+    "fixtures": [
+      [
+        [
+          [
+            "G101",
+            "Dream Catcher",
+            "Showpiece",
+            500,
+            10,
+            63
+          ],
+          [
+            "G102",
+            "Cinnamon Candles",
+            "Home Decor",
+            550,
+            5,
+            35
+          ],
+          [
+            "G103",
+            "Watch Box",
+            "Utilities",
+            2000,
+            20,
+            18
+          ],
+          [
+            "G104",
+            "Music Plant Lamp",
+            "Home Decor",
+            1500,
+            15,
+            5
+          ],
+          [
+            "G105",
+            "Crystal Platter",
+            "Utilities",
+            2999,
+            7,
+            10
+          ],
+          [
+            "G106",
+            "Crystal Chariot",
+            "Showpiece",
+            2000,
+            15,
+            32
+          ],
+          [
+            "G107",
+            "Wood Coaster Set",
+            "Utilities",
+            1300,
+            30,
+            30
+          ],
+          [
+            "G108",
+            "Golden Foil Rose",
+            "Showpiece",
+            500,
+            30,
+            30
+          ],
+          [
+            "G109",
+            "Photo Frames",
+            "Home Decor",
+            500,
+            30,
+            30
+          ]
+        ],
+        [
+          [
+            "C101",
+            "Jack",
+            "Delhi"
+          ],
+          [
+            "C102",
+            "John",
+            "Bangalore"
+          ],
+          [
+            "C103",
+            "Sam",
+            "Mumbai"
+          ],
+          [
+            "C104",
+            "Andrew",
+            "Bangalore"
+          ],
+          [
+            "C105",
+            "Anne",
+            "Delhi"
+          ],
+          [
+            "C106",
+            "Maria",
+            "Mumbai"
+          ],
+          [
+            "C107",
+            "Jeny",
+            "Bangalore"
+          ]
+        ],
+        [
+          [
+            1001,
+            "C102",
+            "G104",
+            2,
+            "Delhi"
+          ],
+          [
+            1002,
+            "C103",
+            "G102",
+            5,
+            "Bangalore"
+          ],
+          [
+            1003,
+            "C105",
+            "G101",
+            3,
+            "Bangalore"
+          ],
+          [
+            1004,
+            "C102",
+            "G104",
+            1,
+            "Bangalore"
+          ],
+          [
+            1005,
+            "C101",
+            "G103",
+            9,
+            "Mysore"
+          ],
+          [
+            1006,
+            "C102",
+            "G101",
+            8,
+            "Mumbai"
+          ],
+          [
+            1007,
+            "C105",
+            "G106",
+            4,
+            "Chennai"
+          ],
+          [
+            1008,
+            "C105",
+            "G107",
+            4,
+            "Chennai"
+          ],
+          [
+            1009,
+            "C105",
+            "G108",
+            5,
+            "Mumbai"
+          ],
+          [
+            1010,
+            "C106",
+            "G105",
+            6,
+            "Mysore"
+          ]
+        ]
+      ],
+      [
+        [
+          [
+            "G101",
+            "Dream Catcher",
+            "Showpiece",
+            500,
+            10,
+            63
+          ],
+          [
+            "G102",
+            "Cinnamon Candles",
+            "Home Decor",
+            550,
+            5,
+            35
+          ],
+          [
+            "G103",
+            "Watch Box",
+            "Utilities",
+            2000,
+            20,
+            18
+          ],
+          [
+            "G104",
+            "Music Plant Lamp",
+            "Home Decor",
+            1500,
+            15,
+            5
+          ],
+          [
+            "G105",
+            "Crystal Platter",
+            "Utilities",
+            2999,
+            7,
+            10
+          ],
+          [
+            "G106",
+            "Crystal Chariot",
+            "Showpiece",
+            2000,
+            15,
+            32
+          ],
+          [
+            "G107",
+            "Wood Coaster Set",
+            "Utilities",
+            1300,
+            30,
+            30
+          ],
+          [
+            "G108",
+            "Golden Foil Rose",
+            "Showpiece",
+            500,
+            30,
+            30
+          ],
+          [
+            "G109",
+            "Photo Frames",
+            "Home Decor",
+            500,
+            30,
+            30
+          ]
+        ],
+        [
+          [
+            "C101",
+            "Jack",
+            "Delhi"
+          ],
+          [
+            "C102",
+            "John",
+            "Bangalore"
+          ],
+          [
+            "C103",
+            "Sam",
+            "Mumbai"
+          ],
+          [
+            "C104",
+            "Andrew",
+            "Bangalore"
+          ],
+          [
+            "C105",
+            "Anne",
+            "Delhi"
+          ],
+          [
+            "C106",
+            "Maria",
+            "Mumbai"
+          ],
+          [
+            "C107",
+            "Jeny",
+            "Bangalore"
+          ]
+        ],
+        [
+          [
+            1001,
+            "C102",
+            "G104",
+            2,
+            "Delhi"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "gift-mock",
+    "title": "Gift-order mock",
+    "source": "Sample set 2",
+    "story": "This four-question mock uses US cities. Questions follow the PDF page order (C, A, B, D). C uses two practice marks because its mark is not visible in the scan.",
+    "tables": [
+      "Gift",
+      "Customer",
+      "GiftOrder"
+    ],
+    "structure": [
+      [
+        [
+          "GiftId",
+          "VARCHAR(5) PRIMARY KEY CHECK (GiftId LIKE 'G%')",
+          "Unique ID starting with G"
+        ],
+        [
+          "GiftName",
+          "VARCHAR(20) NOT NULL UNIQUE",
+          "Gift description"
+        ],
+        [
+          "Category",
+          "VARCHAR(15)",
+          "Gift category"
+        ],
+        [
+          "Price",
+          "DECIMAL(12,2) CHECK (Price>0)",
+          "Unit price"
+        ],
+        [
+          "Discount",
+          "DECIMAL(6,2)",
+          "Percentage off the unit price"
+        ],
+        [
+          "Availability",
+          "INTEGER",
+          "Units available"
+        ]
+      ],
+      [
+        [
+          "CustomerId",
+          "VARCHAR(5) PRIMARY KEY CHECK (CustomerId LIKE 'C%')",
+          "Unique ID starting with C"
+        ],
+        [
+          "CustomerName",
+          "VARCHAR(15)",
+          "Registered name"
+        ],
+        [
+          "Location",
+          "VARCHAR(15)",
+          "Home city"
+        ]
+      ],
+      [
+        [
+          "OrderId",
+          "INTEGER PRIMARY KEY",
+          "Order number"
+        ],
+        [
+          "CustomerId",
+          "VARCHAR(5) REFERENCES Customer(CustomerId)",
+          "Identifies the matching Customer row"
+        ],
+        [
+          "GiftId",
+          "VARCHAR(5) REFERENCES Gift(GiftId)",
+          "Identifies the matching Gift row"
+        ],
+        [
+          "Quantity",
+          "INTEGER",
+          "Units ordered"
+        ],
+        [
+          "ShippingCity",
+          "VARCHAR(15)",
+          "Destination city"
+        ]
+      ]
+    ],
+    "keys": [
+      [],
+      [],
+      []
+    ],
+    "ddl": [
+      "CREATE TABLE Gift (GiftId VARCHAR(5) PRIMARY KEY CHECK (GiftId LIKE 'G%'), GiftName VARCHAR(20) NOT NULL UNIQUE, Category VARCHAR(15), Price DECIMAL(12,2) CHECK (Price>0), Discount DECIMAL(6,2), Availability INTEGER)",
+      "CREATE TABLE Customer (CustomerId VARCHAR(5) PRIMARY KEY CHECK (CustomerId LIKE 'C%'), CustomerName VARCHAR(15), Location VARCHAR(15))",
+      "CREATE TABLE GiftOrder (OrderId INTEGER PRIMARY KEY, CustomerId VARCHAR(5) REFERENCES Customer(CustomerId), GiftId VARCHAR(5) REFERENCES Gift(GiftId), Quantity INTEGER, ShippingCity VARCHAR(15))"
+    ],
+    "questions": [
+      {
+        "title": "C. Orders from repeat customers",
+        "prompt": "List each order whose customer placed at least one different order, regardless of the gift or destination. Display OrderId, CustomerId and GiftId once per qualifying order.",
+        "marks": 2,
+        "ordered": false,
+        "expected": [
+          [
+            [
+              1001,
+              "C102",
+              "G104"
+            ],
+            [
+              1003,
+              "C105",
+              "G101"
+            ],
+            [
+              1004,
+              "C102",
+              "G104"
+            ],
+            [
+              1006,
+              "C102",
+              "G101"
+            ],
+            [
+              1007,
+              "C105",
+              "G106"
+            ],
+            [
+              1008,
+              "C105",
+              "G107"
+            ],
+            [
+              1009,
+              "C105",
+              "G108"
+            ]
+          ],
+          []
+        ],
+        "columns": [
+          "ORDERID",
+          "CUSTOMERID",
+          "GIFTID"
+        ],
+        "hiddenCount": 19
+      },
+      {
+        "title": "A. Discounts on available utilities",
+        "prompt": "For gifts in the Utilities category with more than 10 units available, display the full GiftId, GiftName and the discount per unit rounded to the nearest whole number as PRICEREDUCTION. Discount is a percentage of Price.",
+        "marks": 1,
+        "ordered": false,
+        "expected": [
+          [
+            [
+              "G103",
+              "Watch Box",
+              400.0
+            ],
+            [
+              "G107",
+              "Wood Coaster Set",
+              390.0
+            ]
+          ],
+          [
+            [
+              "G103",
+              "Watch Box",
+              400.0
+            ],
+            [
+              "G107",
+              "Wood Coaster Set",
+              390.0
+            ]
+          ]
+        ],
+        "columns": [
+          "GIFTID",
+          "GIFTNAME",
+          "PRICEREDUCTION"
+        ],
+        "hiddenCount": 19
+      },
+      {
+        "title": "B. Names longer than four characters",
+        "prompt": "Find customers whose CustomerName contains more than four characters. For each location with a qualifying customer display Location and the number of qualifying customers as TOTAL.",
+        "marks": 2,
+        "ordered": false,
+        "expected": [
+          [
+            [
+              "Boston",
+              1
+            ],
+            [
+              "Chicago",
+              1
+            ]
+          ],
+          [
+            [
+              "Boston",
+              1
+            ],
+            [
+              "Chicago",
+              1
+            ]
+          ]
+        ],
+        "columns": [
+          "LOCATION",
+          "TOTAL"
+        ],
+        "hiddenCount": 19
+      },
+      {
+        "title": "D. Quantities above the Boston maximum",
+        "prompt": "Determine the largest quantity of any single order shipped to Boston. Display OrderId and GiftId for orders sent to any city whose quantity strictly exceeds that maximum. Return no rows if there are no Boston orders.",
+        "marks": 3,
+        "ordered": false,
+        "expected": [
+          [
+            [
+              1005,
+              "G103"
+            ],
+            [
+              1006,
+              "G101"
+            ],
+            [
+              1010.0,
+              "G105"
+            ]
+          ],
+          []
+        ],
+        "columns": [
+          "ORDERID",
+          "GIFTID"
+        ],
+        "hiddenCount": 19
+      }
+    ],
+    "fixtures": [
+      [
+        [
+          [
+            "G101",
+            "Dream Catcher",
+            "Showpiece",
+            500,
+            10,
+            63
+          ],
+          [
+            "G102",
+            "Cinnamon Candles",
+            "Home Decor",
+            550,
+            5,
+            35
+          ],
+          [
+            "G103",
+            "Watch Box",
+            "Utilities",
+            2000,
+            20,
+            18
+          ],
+          [
+            "G104",
+            "Music Plant Lamp",
+            "Home Decor",
+            1500,
+            15,
+            5
+          ],
+          [
+            "G105",
+            "Crystal Platter",
+            "Utilities",
+            2999,
+            7,
+            10
+          ],
+          [
+            "G106",
+            "Crystal Chariot",
+            "Showpiece",
+            2000,
+            15,
+            32
+          ],
+          [
+            "G107",
+            "Wood Coaster Set",
+            "Utilities",
+            1300,
+            30,
+            30
+          ],
+          [
+            "G108",
+            "Golden Foil Rose",
+            "Showpiece",
+            500,
+            30,
+            30
+          ],
+          [
+            "G109",
+            "Photo Frames",
+            "Home Decor",
+            500,
+            30,
+            30
+          ]
+        ],
+        [
+          [
+            "C101",
+            "Jack",
+            "New York"
+          ],
+          [
+            "C102",
+            "John",
+            "Boston"
+          ],
+          [
+            "C103",
+            "Sam",
+            "Chicago"
+          ],
+          [
+            "C104",
+            "Andrew",
+            "Boston"
+          ],
+          [
+            "C105",
+            "Anne",
+            "New York"
+          ],
+          [
+            "C106",
+            "Maria",
+            "Chicago"
+          ],
+          [
+            "C107",
+            "Jeny",
+            "Boston"
+          ]
+        ],
+        [
+          [
+            1001,
+            "C102",
+            "G104",
+            2,
+            "New York"
+          ],
+          [
+            1002,
+            "C103",
+            "G102",
+            5,
+            "Boston"
+          ],
+          [
+            1003,
+            "C105",
+            "G101",
+            3,
+            "Boston"
+          ],
+          [
+            1004,
+            "C102",
+            "G104",
+            1,
+            "Boston"
+          ],
+          [
+            1005,
+            "C101",
+            "G103",
+            9,
+            "Seattle"
+          ],
+          [
+            1006,
+            "C102",
+            "G101",
+            8,
+            "Chicago"
+          ],
+          [
+            1007,
+            "C105",
+            "G106",
+            4,
+            "Austin"
+          ],
+          [
+            1008,
+            "C105",
+            "G107",
+            4,
+            "Austin"
+          ],
+          [
+            1009,
+            "C105",
+            "G108",
+            5,
+            "Chicago"
+          ],
+          [
+            1010,
+            "C106",
+            "G105",
+            6,
+            "Seattle"
+          ]
+        ]
+      ],
+      [
+        [
+          [
+            "G101",
+            "Dream Catcher",
+            "Showpiece",
+            500,
+            10,
+            63
+          ],
+          [
+            "G102",
+            "Cinnamon Candles",
+            "Home Decor",
+            550,
+            5,
+            35
+          ],
+          [
+            "G103",
+            "Watch Box",
+            "Utilities",
+            2000,
+            20,
+            18
+          ],
+          [
+            "G104",
+            "Music Plant Lamp",
+            "Home Decor",
+            1500,
+            15,
+            5
+          ],
+          [
+            "G105",
+            "Crystal Platter",
+            "Utilities",
+            2999,
+            7,
+            10
+          ],
+          [
+            "G106",
+            "Crystal Chariot",
+            "Showpiece",
+            2000,
+            15,
+            32
+          ],
+          [
+            "G107",
+            "Wood Coaster Set",
+            "Utilities",
+            1300,
+            30,
+            30
+          ],
+          [
+            "G108",
+            "Golden Foil Rose",
+            "Showpiece",
+            500,
+            30,
+            30
+          ],
+          [
+            "G109",
+            "Photo Frames",
+            "Home Decor",
+            500,
+            30,
+            30
+          ]
+        ],
+        [
+          [
+            "C101",
+            "Jack",
+            "New York"
+          ],
+          [
+            "C102",
+            "John",
+            "Boston"
+          ],
+          [
+            "C103",
+            "Sam",
+            "Chicago"
+          ],
+          [
+            "C104",
+            "Andrew",
+            "Boston"
+          ],
+          [
+            "C105",
+            "Anne",
+            "New York"
+          ],
+          [
+            "C106",
+            "Maria",
+            "Chicago"
+          ],
+          [
+            "C107",
+            "Jeny",
+            "Boston"
+          ]
+        ],
+        [
+          [
+            1001,
+            "C102",
+            "G104",
+            2,
+            "New York"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "pizza-corner",
+    "title": "Finch Street Pizza Corner",
+    "source": "Sample set 3",
+    "story": "Customers order pizzas with toppings for dine-in, takeaway or home delivery. Amount is the recorded order total.",
+    "tables": [
+      "Customer",
+      "Pizza",
+      "Topping",
+      "Orders"
+    ],
+    "structure": [
+      [
+        [
+          "CustId",
+          "VARCHAR(6) PRIMARY KEY CHECK (CustId LIKE 'C%')",
+          "Unique ID starting with C"
+        ],
+        [
+          "CustName",
+          "VARCHAR(25) NOT NULL",
+          "Customer name"
+        ],
+        [
+          "MobileNumber",
+          "DECIMAL(10,0) NOT NULL",
+          "Ten-digit contact number"
+        ],
+        [
+          "EmailId",
+          "VARCHAR(25) NOT NULL",
+          "Email address"
+        ]
+      ],
+      [
+        [
+          "PizzaId",
+          "VARCHAR(10) PRIMARY KEY CHECK (PizzaId LIKE 'P%')",
+          "Unique ID starting with P"
+        ],
+        [
+          "PizzaName",
+          "VARCHAR(50) NOT NULL",
+          "Pizza name"
+        ],
+        [
+          "PizzaSize",
+          "CHAR(1) NOT NULL CHECK (PizzaSize IN ('R','M','L'))",
+          "Regular, medium or large"
+        ],
+        [
+          "PizzaRate",
+          "DECIMAL(12,2) NOT NULL",
+          "Pizza price"
+        ]
+      ],
+      [
+        [
+          "ToppingId",
+          "VARCHAR(10) PRIMARY KEY CHECK (ToppingId LIKE 'T%')",
+          "Unique ID starting with T"
+        ],
+        [
+          "ToppingName",
+          "VARCHAR(50) NOT NULL",
+          "Topping name"
+        ],
+        [
+          "Type",
+          "CHAR(4) NOT NULL CHECK (Type IN ('V','NV'))",
+          "Vegetarian or non-vegetarian"
+        ],
+        [
+          "ToppingRate",
+          "DECIMAL(12,2) NOT NULL",
+          "Topping price"
+        ]
+      ],
+      [
+        [
+          "OrderId",
+          "VARCHAR(10) PRIMARY KEY CHECK (OrderId LIKE 'O%')",
+          "Unique ID starting with O"
+        ],
+        [
+          "CustId",
+          "VARCHAR(6) REFERENCES Customer(CustId)",
+          "Identifies the matching Customer row"
+        ],
+        [
+          "PizzaId",
+          "VARCHAR(10) REFERENCES Pizza(PizzaId)",
+          "Identifies the matching Pizza row"
+        ],
+        [
+          "ToppingId",
+          "VARCHAR(10) REFERENCES Topping(ToppingId)",
+          "Identifies the matching Topping row"
+        ],
+        [
+          "DeliveryMode",
+          "CHAR(4) CHECK (DeliveryMode IN ('D','HD','TA'))",
+          "Dine-in, home delivery or takeaway"
+        ],
+        [
+          "Amount",
+          "DECIMAL(12,2) NOT NULL",
+          "Recorded amount for this order"
+        ]
+      ]
+    ],
+    "keys": [
+      [],
+      [
+        "UNIQUE (PizzaName,PizzaSize)"
+      ],
+      [
+        "UNIQUE (ToppingName,Type)"
+      ],
+      []
+    ],
+    "ddl": [
+      "CREATE TABLE Customer (CustId VARCHAR(6) PRIMARY KEY CHECK (CustId LIKE 'C%'), CustName VARCHAR(25) NOT NULL, MobileNumber DECIMAL(10,0) NOT NULL, EmailId VARCHAR(25) NOT NULL)",
+      "CREATE TABLE Pizza (PizzaId VARCHAR(10) PRIMARY KEY CHECK (PizzaId LIKE 'P%'), PizzaName VARCHAR(50) NOT NULL, PizzaSize CHAR(1) NOT NULL CHECK (PizzaSize IN ('R','M','L')), PizzaRate DECIMAL(12,2) NOT NULL, UNIQUE (PizzaName,PizzaSize))",
+      "CREATE TABLE Topping (ToppingId VARCHAR(10) PRIMARY KEY CHECK (ToppingId LIKE 'T%'), ToppingName VARCHAR(50) NOT NULL, Type CHAR(4) NOT NULL CHECK (Type IN ('V','NV')), ToppingRate DECIMAL(12,2) NOT NULL, UNIQUE (ToppingName,Type))",
+      "CREATE TABLE Orders (OrderId VARCHAR(10) PRIMARY KEY CHECK (OrderId LIKE 'O%'), CustId VARCHAR(6) REFERENCES Customer(CustId), PizzaId VARCHAR(10) REFERENCES Pizza(PizzaId), ToppingId VARCHAR(10) REFERENCES Topping(ToppingId), DeliveryMode CHAR(4) CHECK (DeliveryMode IN ('D','HD','TA')), Amount DECIMAL(12,2) NOT NULL)"
+    ],
+    "questions": [
+      {
+        "title": "Regular and medium pizzas",
+        "prompt": "For regular or medium pizzas with a PizzaRate strictly above 200, display the digits following the P in PizzaId as PIZZAID, and PizzaName. A large pizza does not qualify regardless of its rate.",
+        "marks": 2,
+        "ordered": false,
+        "expected": [
+          [
+            [
+              "102",
+              "Spicy Triple Tango"
+            ],
+            [
+              "104",
+              "Cloud Nine"
+            ],
+            [
+              "105",
+              "Creamy Chicken Carbonara"
+            ]
+          ],
+          [
+            [
+              "102",
+              "Spicy Triple Tango"
+            ],
+            [
+              "104",
+              "Cloud Nine"
+            ],
+            [
+              "105",
+              "Creamy Chicken Carbonara"
+            ]
+          ]
+        ],
+        "columns": [
+          "PIZZAID",
+          "PIZZANAME"
+        ],
+        "hiddenCount": 19
+      },
+      {
+        "title": "Customer names and email lengths",
+        "prompt": "Display distinct CustId, PizzaId and Amount for orders placed by a customer whose name has 'a' as its second character, ignoring case, or whose EmailId is exactly 12 characters long. Either condition qualifies.",
+        "marks": 2,
+        "ordered": false,
+        "expected": [
+          [
+            [
+              "C101",
+              "P101",
+              135
+            ],
+            [
+              "C101",
+              "P102",
+              270.0
+            ],
+            [
+              "C101",
+              "P103",
+              448
+            ],
+            [
+              "C102",
+              "P105",
+              665
+            ],
+            [
+              "C104",
+              "P104",
+              395
+            ],
+            [
+              "C106",
+              "P103",
+              428
+            ]
+          ],
+          [
+            [
+              "C101",
+              "P101",
+              135
+            ]
+          ]
+        ],
+        "columns": [
+          "CUSTID",
+          "PIZZAID",
+          "AMOUNT"
+        ],
+        "hiddenCount": 19
+      },
+      {
+        "title": "Orders above the average",
+        "prompt": "Calculate the average Amount across all orders, counting each order once. For orders strictly above that average, display distinct CustId, DeliveryMode and Amount. Compare before rounding.",
+        "marks": 2,
+        "ordered": false,
+        "expected": [
+          [
+            [
+              "C101",
+              "HD",
+              448
+            ],
+            [
+              "C102",
+              "HD",
+              665
+            ],
+            [
+              "C105",
+              "TA",
+              545
+            ],
+            [
+              "C106",
+              "TA",
+              428
+            ]
+          ],
+          []
+        ],
+        "columns": [
+          "CUSTID",
+          "DELIVERYMODE",
+          "AMOUNT"
+        ],
+        "hiddenCount": 19
+      },
+      {
+        "title": "Same pizza and topping, different delivery",
+        "prompt": "Display OrderId and PizzaId for every order for which another order has the same pizza and topping but a different delivery mode. Include both sides of a match and return each order only once.",
+        "marks": 2,
+        "ordered": false,
+        "expected": [
+          [
+            [
+              "O103",
+              "P103"
+            ],
+            [
+              "O104",
+              "P103"
+            ]
+          ],
+          []
+        ],
+        "columns": [
+          "ORDERID",
+          "PIZZAID"
+        ],
+        "hiddenCount": 19
+      },
+      {
+        "title": "Pizza and topping directory",
+        "prompt": "List every PizzaId. For each pizza ordered, show CustId as CUSTOMER and ToppingId as TOPPING. Replace the topping with 'NT' for a non-vegetarian topping. For a pizza never ordered display 'NA' for CUSTOMER and 'NT' for TOPPING. Return distinct displayed rows.",
+        "marks": 3,
+        "ordered": false,
+        "expected": [
+          [
+            [
+              "P101",
+              "C101",
+              "T101"
+            ],
+            [
+              "P102",
+              "C101",
+              "T101"
+            ],
+            [
+              "P102",
+              "C103",
+              "NT"
+            ],
+            [
+              "P102",
+              "C105",
+              "T102"
+            ],
+            [
+              "P103",
+              "C101",
+              "NT"
+            ],
+            [
+              "P103",
+              "C105",
+              "T102"
+            ],
+            [
+              "P103",
+              "C106",
+              "NT"
+            ],
+            [
+              "P104",
+              "C104",
+              "NT"
+            ],
+            [
+              "P105",
+              "C102",
+              "NT"
+            ],
+            [
+              "P105",
+              "C105",
+              "T101"
+            ],
+            [
+              "P106",
+              "NA",
+              "NT"
+            ]
+          ],
+          [
+            [
+              "P101",
+              "C101",
+              "T101"
+            ],
+            [
+              "P102",
+              "NA",
+              "NT"
+            ],
+            [
+              "P103",
+              "NA",
+              "NT"
+            ],
+            [
+              "P104",
+              "NA",
+              "NT"
+            ],
+            [
+              "P105",
+              "NA",
+              "NT"
+            ],
+            [
+              "P106",
+              "NA",
+              "NT"
+            ]
+          ]
+        ],
+        "columns": [
+          "PIZZAID",
+          "CUSTOMER",
+          "TOPPING"
+        ],
+        "hiddenCount": 19
+      },
+      {
+        "title": "Customers using every delivery mode",
+        "prompt": "Identify customers who ordered through all three modes: D (dine-in), HD (home delivery) and TA (takeaway). Display CustId joined to CustName with a hyphen as CUSTDETAILS, followed by EmailId. Repeated uses of one mode count once.",
+        "marks": 3,
+        "ordered": false,
+        "expected": [
+          [
+            [
+              "C105-Elizabeth",
+              "elizabeth@abc.com"
+            ]
+          ],
+          []
+        ],
+        "columns": [
+          "CUSTDETAILS",
+          "EMAILID"
+        ],
+        "hiddenCount": 19
+      },
+      {
+        "title": "Medium orders versus regular orders",
+        "prompt": "For each customer compare their number of medium-pizza orders with their number of regular-pizza orders. When medium orders outnumber regular orders, display CustId, CustName and MobileNumber. Count orders including repeated purchases. Zero regular orders is allowed.",
+        "marks": 3,
+        "ordered": false,
+        "expected": [
+          [
+            [
+              "C102",
+              "Lisa",
+              9639868987
+            ],
+            [
+              "C103",
+              "George",
+              9635268947
+            ],
+            [
+              "C105",
+              "Elizabeth",
+              9635268231
+            ]
+          ],
+          []
+        ],
+        "columns": [
+          "CUSTID",
+          "CUSTNAME",
+          "MOBILENUMBER"
+        ],
+        "hiddenCount": 19
+      },
+      {
+        "title": "Large pizzas for home delivery",
+        "prompt": "Use a correlated subquery to identify home deliveries of large pizzas for which the selected topping costs strictly less than 200. Display OrderId, CustId and PizzaId.",
+        "marks": 3,
+        "ordered": false,
+        "expected": [
+          [
+            [
+              "O104",
+              "C101",
+              "P103"
+            ],
+            [
+              "O108",
+              "C105",
+              "P103"
+            ]
+          ],
+          []
+        ],
+        "columns": [
+          "ORDERID",
+          "CUSTID",
+          "PIZZAID"
+        ],
+        "hiddenCount": 19
+      }
+    ],
+    "fixtures": [
+      [
+        [
+          [
+            "C101",
+            "Samuel",
+            9635268900,
+            "samuel@abc.com"
+          ],
+          [
+            "C102",
+            "Lisa",
+            9639868987,
+            "lisa@abc.com"
+          ],
+          [
+            "C103",
+            "George",
+            9635268947,
+            "george@ghc.com"
+          ],
+          [
+            "C104",
+            "John",
+            9635268586,
+            "john@xyz.com"
+          ],
+          [
+            "C105",
+            "Elizabeth",
+            9635268231,
+            "elizabeth@abc.com"
+          ],
+          [
+            "C106",
+            "Jack",
+            9635268232,
+            "jack@abc.com"
+          ]
+        ],
+        [
+          [
+            "P101",
+            "Margherita",
+            "R",
+            85
+          ],
+          [
+            "P102",
+            "Spicy Triple Tango",
+            "M",
+            220
+          ],
+          [
+            "P103",
+            "Chicken Mexicana",
+            "L",
+            268
+          ],
+          [
+            "P104",
+            "Cloud Nine",
+            "R",
+            245
+          ],
+          [
+            "P105",
+            "Creamy Chicken Carbonara",
+            "M",
+            485
+          ],
+          [
+            "P106",
+            "Garlic Prawn",
+            "L",
+            495
+          ]
+        ],
+        [
+          [
+            "T101",
+            "Single Cheese Topping",
+            "V",
+            50
+          ],
+          [
+            "T102",
+            "Golden Corn Jalapeno",
+            "V",
+            100
+          ],
+          [
+            "T103",
+            "Spicy Chicken Fresh Herbs",
+            "NV",
+            150
+          ],
+          [
+            "T104",
+            "Hot N Spicy Chicken",
+            "NV",
+            200
+          ]
+        ],
+        [
+          [
+            "O101",
+            "C101",
+            "P101",
+            "T101",
+            "D",
+            135
+          ],
+          [
+            "O102",
+            "C105",
+            "P102",
+            "T102",
+            "D",
+            320
+          ],
+          [
+            "O103",
+            "C106",
+            "P103",
+            "T103",
+            "TA",
+            428
+          ],
+          [
+            "O104",
+            "C101",
+            "P103",
+            "T103",
+            "HD",
+            448
+          ],
+          [
+            "O105",
+            "C102",
+            "P105",
+            "T103",
+            "HD",
+            665
+          ],
+          [
+            "O106",
+            "C103",
+            "P102",
+            "T103",
+            "HD",
+            400
+          ],
+          [
+            "O107",
+            "C101",
+            "P102",
+            "T101",
+            "D",
+            270
+          ],
+          [
+            "O108",
+            "C105",
+            "P103",
+            "T102",
+            "HD",
+            398
+          ],
+          [
+            "O109",
+            "C104",
+            "P104",
+            "T103",
+            "D",
+            395
+          ],
+          [
+            "O110",
+            "C105",
+            "P105",
+            "T101",
+            "TA",
+            545
+          ]
+        ]
+      ],
+      [
+        [
+          [
+            "C101",
+            "Samuel",
+            9635268900,
+            "samuel@abc.com"
+          ],
+          [
+            "C102",
+            "Lisa",
+            9639868987,
+            "lisa@abc.com"
+          ],
+          [
+            "C103",
+            "George",
+            9635268947,
+            "george@ghc.com"
+          ],
+          [
+            "C104",
+            "John",
+            9635268586,
+            "john@xyz.com"
+          ],
+          [
+            "C105",
+            "Elizabeth",
+            9635268231,
+            "elizabeth@abc.com"
+          ],
+          [
+            "C106",
+            "Jack",
+            9635268232,
+            "jack@abc.com"
+          ]
+        ],
+        [
+          [
+            "P101",
+            "Margherita",
+            "R",
+            85
+          ],
+          [
+            "P102",
+            "Spicy Triple Tango",
+            "M",
+            220
+          ],
+          [
+            "P103",
+            "Chicken Mexicana",
+            "L",
+            268
+          ],
+          [
+            "P104",
+            "Cloud Nine",
+            "R",
+            245
+          ],
+          [
+            "P105",
+            "Creamy Chicken Carbonara",
+            "M",
+            485
+          ],
+          [
+            "P106",
+            "Garlic Prawn",
+            "L",
+            495
+          ]
+        ],
+        [
+          [
+            "T101",
+            "Single Cheese Topping",
+            "V",
+            50
+          ],
+          [
+            "T102",
+            "Golden Corn Jalapeno",
+            "V",
+            100
+          ],
+          [
+            "T103",
+            "Spicy Chicken Fresh Herbs",
+            "NV",
+            150
+          ],
+          [
+            "T104",
+            "Hot N Spicy Chicken",
+            "NV",
+            200
+          ]
+        ],
+        [
+          [
+            "O101",
+            "C101",
+            "P101",
+            "T101",
+            "D",
+            135
+          ]
+        ]
+      ]
+    ]
   }
 ]

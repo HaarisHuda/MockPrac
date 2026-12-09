@@ -4,8 +4,9 @@ import atexit
 import os
 import subprocess
 from pathlib import Path
+from sql_samples import SAMPLES, build_sample
 from sql_edge_cases import edge_cases
-from sql_collection import CATALOG, TOPICS, build_extra
+from sql_collection import CATALOG, TOPICS, build_extra, two_mark_cases
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -188,20 +189,32 @@ if __name__=="__main__":
             q["hiddenCount"]=len(tests)
             del q["sql"]
             q["expected"]=q["expected"][:2]
-    for key in [*CATALOG, *TOPICS]:
-        paper, labels = build_extra(key, fixture_database)
+    for key in [*CATALOG, *TOPICS, *SAMPLES]:
+        build = build_sample if key in SAMPLES else build_extra
+        paper, labels = build(key, fixture_database)
         if key in TOPICS:
             paper["topic"] = True
         fixtures = paper["fixtures"]
         paper["fixtures"] = fixtures[:2]
         tests = []
         for q in paper["questions"]:
-            del q["sql"]
             tests.append([dict(fixture=i, scenario=label, expected=rows)
                           for i,(label,rows) in enumerate(zip(labels[2:],q["expected"][2:],strict=True))])
             q["hiddenCount"] = len(tests[-1])
             q["expected"] = q["expected"][:2]
-        hidden[key] = dict(fixtures=fixtures[2:],tests=tests)
+        private = fixtures[2:]
+        if key in CATALOG:
+            for label,rows in two_mark_cases(CATALOG[key][-1]):
+                fixture_id = len(private)
+                private.append(rows)
+                db = fixture_database(paper["ddl"],paper["tables"],rows)
+                for i in (2,3):
+                    q = paper["questions"][i]
+                    tests[i].append(dict(fixture=fixture_id,scenario=label,expected=db(q["sql"])["rows"]))
+                    q["hiddenCount"] = len(tests[i])
+        for q in paper["questions"]:
+            del q["sql"]
+        hidden[key] = dict(fixtures=private,tests=tests)
         papers.append(paper)
     path=Path(__file__).resolve().parents[1]/"web/sql/sets.json"
     path.write_text(json.dumps(papers,indent=2,ensure_ascii=False),encoding="utf-8")

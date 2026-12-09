@@ -53,12 +53,14 @@ function table(columns,rows) {
 function button(action,label,style='button secondary') {
   return `<button type="button" class="${style}" data-action="${action}">${esc(label)}</button>`;
 }
-function solved(saved,i) {
+// Legacy questions keep their numeric slots. Replacements have separate drafts and verdicts.
+function answerKey(p,i) {return p.questions[i].answerKey ?? i;}
+function solved(saved,slot) {
   // Earlier submissions keep the score earned on the suite available at submission.
-  const checks=saved?.results?.[i]?.checks;
+  const checks=saved?.results?.[slot]?.checks;
   return Boolean(checks?.length && checks.every(Boolean));
 }
-function score() {return paper.questions.reduce((n,q,i)=>n+(solved(attempt,i)?q.marks:0),0);}
+function score() {return paper.questions.reduce((n,q,i)=>n+(solved(attempt,answerKey(paper,i))?q.marks:0),0);}
 function timedAction(p) {
   const saved=read(key(p,'set'));
   const closed=saved&&(saved.ended||saved.deadline<=Date.now());
@@ -66,7 +68,7 @@ function timedAction(p) {
 }
 function solvedCount(p) {
   const practice=read(key(p,'practice')), timed=read(key(p,'set'));
-  return p.questions.filter((_,i)=>solved(practice,i)||solved(timed,i)).length;
+  return p.questions.filter((_,i)=>solved(practice,answerKey(p,i))||solved(timed,answerKey(p,i))).length;
 }
 function shuffledOrder(p) {
   const order=p.questions.map((_,i)=>i);
@@ -86,7 +88,7 @@ function sidebar() {
   $('nav-label').textContent=paper?paper.title.toUpperCase():'PRACTICE SETS';
   $('breadcrumb').textContent=paper?'SQL library / '+paper.title:'Workspace / SQL library';
   $('problem-nav').innerHTML=paper?questionOrder().map((i,pos)=>
-    `<a class="problem-nav-link ${index===i?'current':''}" href="#${mode}/${paper.id}/${i}"><span>${pos+1}</span>${esc(paper.questions[i].title)}${solved(attempt,i)?'<em>✓</em>':''}</a>`).join(''):
+    `<a class="problem-nav-link ${index===i?'current':''}" href="#${mode}/${paper.id}/${i}"><span>${pos+1}</span>${esc(paper.questions[i].title)}${solved(attempt,answerKey(paper,i))?'<em>✓</em>':''}</a>`).join(''):
     papers.map((p,i)=>`<a class="problem-nav-link" href="#practice/${p.id}/0"><span>${String(i+1).padStart(2,'0')}</span>${esc(p.title)}</a>`).join('');
   return done;
 }
@@ -100,14 +102,16 @@ function library() {
     const resume=saved?.order?`<a class="button secondary" href="#playlist/${p.id}/${saved.cursor}">Resume playlist</a>`:'';
     return `<article class="problem-card"><h2>${esc(p.title)}</h2><p>${solvedCount(p)} / ${p.questions.length} solved</p>${individual(p)}<div class="card-footer playlist-actions">${resume}${button('shuffle/'+p.id,saved?.order?'Reshuffle':'Start shuffled playlist','button primary')}${p.timedTopic?timedAction(p):''}</div></article>`;
   }).join('');
-  const cards=papers.filter(p=>!p.topic).map((p,i)=>{
-    return `<article class="problem-card"><div class="card-top"><div><span class="problem-icon" aria-hidden="true">▤</span><span class="card-number">SET ${String(i+1).padStart(2,'0')}</span></div><span class="status-pill">${solvedCount(p)} / 8 solved</span></div>
-      <h2>${esc(p.title)}</h2><p>${esc(p.story)}</p><div class="tags"><span class="tag">HSQLDB</span><span class="tag">4 tables</span><span class="tag">20 marks</span></div>
+  function paperCard(p,i){
+    return `<article class="problem-card"><div class="card-top"><div><span class="problem-icon" aria-hidden="true">▤</span><span class="card-number">${p.source?esc(p.source):'SET '+String(i+1).padStart(2,'0')}</span></div><span class="status-pill">${solvedCount(p)} / ${p.questions.length} solved</span></div>
+      <h2>${esc(p.title)}</h2><p>${esc(p.story)}</p><div class="tags"><span class="tag">HSQLDB</span><span class="tag">${p.tables.length} tables</span><span class="tag">${p.questions.reduce((sum,q)=>sum+q.marks,0)} marks</span></div>
       ${individual(p)}
-      <div class="card-footer"><span>8 questions · 2 hours</span>${timedAction(p)}</div></article>`;
-  }).join('');
+      <div class="card-footer"><span>${p.questions.length} questions · 2 hours</span>${timedAction(p)}</div></article>`;
+  }
+  const supplied=papers.filter(p=>p.source).map(paperCard).join('');
+  const cards=papers.filter(p=>!p.topic&&!p.source).map(paperCard).join('');
   content.innerHTML=`<div class="library-heading"><div><div class="eyebrow">FA1 · SQL PRACTICE</div><h1>SQL practice sets</h1><p>Start a two-hour paper or choose an individual question for untimed practice.</p></div>
-    <div class="progress-card"><strong>${done}<span> / ${totalQuestions}</span></strong><span>questions solved</span></div></div><h2>Topic playlists</h2><div class="problem-cards">${topics}</div><h2>Exam practice sets</h2><div class="problem-cards">${cards}</div>`;
+    <div class="progress-card"><strong>${done}<span> / ${totalQuestions}</span></strong><span>questions solved</span></div></div><h2>Supplied sample papers</h2><div class="problem-cards">${supplied}</div><h2>Topic playlists</h2><div class="problem-cards">${topics}</div><h2>Exam practice sets</h2><div class="problem-cards">${cards}</div>`;
 }
 function open(p,m,i,reshuffle=false) {
   stopSubmission(); paper=p;mode=m;index=i;tab='statement';storageKey=key(p,m==='playlist'?'practice':m);const saved=read(storageKey);attempt=saved||fresh();
@@ -145,9 +149,10 @@ function feedback(q,r) {
     let details='';
     if(sample){
       const output=r.sampleOutputs?.[i];
-      const actual=output?table(output.columns,output.rows)+(output.truncated?'<small>Showing a limited preview.</small>':''):
+      const actual=output?.error ? `<pre class="diagnostics">${esc(output.error)}</pre>` :
+        output?table(output.columns,output.rows)+(output.truncated?'<small>Showing a limited preview.</small>':''):
         output===null?'The query could not produce a result table.':'Actual output was not saved for this run.';
-      details=`<details class="sql-comparison" ${ok?'':'open'}><summary>Compare outputs</summary><div class="sql-output-pair"><section><h4>Actual output</h4>${actual}</section><section><h4>Expected output</h4>${table(q.columns,q.expected[i])}</section></div></details>`;
+      details=`<details class="sql-comparison" ${ok?'':'open'}><summary>Compare outputs</summary><div class="sql-output-pair"><section><h4>${output?.error?'HSQLDB error':'Actual output'}</h4>${actual}</section><section><h4>Expected output</h4>${table(q.columns,q.expected[i])}</section></div></details>`;
     }
     return `<div class="result-row ${ok?'pass':'fail'}"><span class="result-icon">${ok?'✓':'×'}</span><div><strong class="result-name">${esc(name)}</strong>${details}</div><span class="result-status">${ok?'Passed':'Failed'}</span></div>`;
   }).join('');
@@ -155,7 +160,10 @@ function feedback(q,r) {
   const label=!r.engine||earlierSuite?'Previous submission':r.mode==='samples'?'Sample run':'Full submission';
   return `<div class="result-summary"><strong class="result-total ${passed===checks.length?'good':'bad'}">${label} · ${passed} / ${checks.length} passed</strong></div>${r.sampleOutputs && r.message?`<p class="diagnostics">${esc(r.message)}</p>`:''}<div class="result-list">${rows}</div>`;
 }
-function latest() {return attempt.lastRun?.[index]==='samples'?attempt.samples?.[index]:attempt.results[index];}
+function latest() {
+  const slot=answerKey(paper,index);
+  return attempt.lastRun?.[slot]==='samples'?attempt.samples?.[slot]:attempt.results[slot];
+}
 function barText() {
   if(mode==='playlist')return `Shuffled playlist · Question ${attempt.order.indexOf(index)+1} of ${attempt.order.length}`;
   const marks=paper.questions.reduce((total,q)=>total+q.marks,0);
@@ -167,7 +175,7 @@ function render() {
   const advance=mode==='playlist'?`<a class="button secondary" href="${next===undefined?'#':'#playlist/'+paper.id+'/'+next}">${next===undefined?'Back to playlists':'Next question →'}</a>`:'';
   sidebar();content.className='workspace';
   content.innerHTML=`<div class="workspace-heading"><div>${button('library','← All SQL sets','text-button')}<h1>${esc(paper.title)}</h1><p id="attempt-summary" class="sql-meta">${barText()}</p></div><div class="workspace-actions">${mode==='set'?(locked?button('again','Start a new attempt'):'<span class="sql-timer" id="timer"></span>'+button('finish','Finish set')):''}</div></div>
-    <nav aria-label="Questions" class="sql-question-nav">${order.map((i,pos)=>`<a class="chip" href="#${mode}/${paper.id}/${i}" ${i===index?'aria-current="page"':''}>Q${pos+1}${solved(attempt,i)?' ✓':''}</a>`).join('')}${advance}</nav>
+    <nav aria-label="Questions" class="sql-question-nav">${order.map((i,pos)=>`<a class="chip" href="#${mode}/${paper.id}/${i}" ${i===index?'aria-current="page"':''}>Q${pos+1}${solved(attempt,answerKey(paper,i))?' ✓':''}</a>`).join('')}${advance}</nav>
     <div class="work-grid"><section class="statement-panel"><div class="panel-tabs">${button('statement','Problem statement','panel-tab')}${button('schema','Table schema','panel-tab')}<span>${q.marks} marks</span></div><article id="statement" class="statement"></article></section>
     <div class="splitter" id="splitter" role="separator" aria-label="Resize statement and editor" aria-orientation="vertical" tabindex="0"></div><section class="coding-panel"><div class="editor-heading"><div><span class="java-badge">SQL</span> HSQLDB</div>${locked?'':button('format','🪄 Format SQL')}</div><div class="file-tabs"><span class="file-tab active">query.sql</span></div><div class="file-info"><span>${locked?'Read-only review':'Query editor'}</span><span id="sql-save">Draft saved locally</span></div>
     <div class="code-editor"><div id="line-numbers" class="line-numbers" aria-hidden="true"></div><div class="code-surface"><pre id="highlight" class="code-highlight" aria-hidden="true"></pre><textarea id="query" aria-label="SQL query" wrap="off" spellcheck="false" autocapitalize="off" ${locked?'readonly':''}></textarea>
@@ -175,7 +183,7 @@ function render() {
     <div class="editor-footer"><span id="cursor"></span><span>UTF-8 · 4 spaces</span></div>
     ${locked?'':`<div class="run-bar"><span>Full submissions earn marks</span>${button('samples','▷ Run Samples')}${button('submit','Submit solution →','button primary')}</div>`}</section></div>
     <section class="results-panel"><div class="results-heading"><h2>Test results</h2><span class="muted">${paper.fixtures.length} samples · ${q.hiddenCount} hidden tests</span></div><div id="feedback" role="status">${feedback(q,latest())}</div></section>`;
-  $('query').value=attempt.answers[index]||'';
+  $('query').value=attempt.answers[answerKey(paper,index)]||'';
   showTab();paintEditor();tick();if(hosted)saveStatus();
 }
 function paintEditor() {
@@ -248,7 +256,8 @@ function tick() {
 }
 async function run(runMode) {
   if(submission||attempt.ended||expire())return;
-  const query=attempt.answers[index]||'';
+  const slot=answerKey(paper,index);
+  const query=attempt.answers[slot]||'';
   if(!query.trim()){$('feedback').textContent='Enter a query first.';return;}
   const job=new AbortController(); submission=job;
   content.querySelectorAll('.run-bar button').forEach(b=>b.disabled=true);
@@ -269,14 +278,15 @@ async function run(runMode) {
     render();$('feedback').textContent=result.error;return;
   }
   const results=runMode==='all'?attempt.results:(attempt.samples??={});
-  results[index]={...result,mode:runMode,engine:'HSQLDB'}; (attempt.lastRun??={})[index]=runMode;
+  results[slot]={...result,mode:runMode,engine:'HSQLDB'}; (attempt.lastRun??={})[slot]=runMode;
   save();render();
 }
 content.addEventListener('input',e=>{
   if(e.target.id!=='query'||attempt.ended||expire())return;
   delete e.target.dataset.dismissed;
-  stopSubmission();attempt.answers[index]=e.target.value;
-  delete attempt.results[index]; if(attempt.samples)delete attempt.samples[index];
+  const slot=answerKey(paper,index);
+  stopSubmission();attempt.answers[slot]=e.target.value;
+  delete attempt.results[slot]; if(attempt.samples)delete attempt.samples[slot];
   paintEditor(); save(); sidebar();
   $('attempt-summary').textContent=barText();
   content.querySelector('[aria-current="page"]').textContent='Q'+(questionOrder().indexOf(index)+1);

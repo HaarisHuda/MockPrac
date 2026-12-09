@@ -1,0 +1,82 @@
+## gift-shop
+Utility gift discounts
+For each gift in the Utilities category, display the digits following the G in GiftId as GIFTNUM, followed by GiftName and the price reduction for one unit as PRICEREDUCTION. Apply Discount as a percentage of Price and round the reduction to the nearest whole rupee.
+SELECT substring(GiftId FROM 2) AS GIFTNUM,GiftName,round(Price*Discount/100,0) AS PRICEREDUCTION FROM Gift WHERE Category='Utilities'
+
+Orders outside Home Decor
+Find orders for gifts in any category other than 'Home Decor'. Display CustomerId and GiftId once per distinct pair, even when a customer orders the same gift several times.
+SELECT DISTINCT o.CustomerId,o.GiftId FROM GiftOrder o JOIN Gift g ON g.GiftId=o.GiftId WHERE g.Category<>'Home Decor'
+
+Mysore delivery register
+For every gift return GiftId and each order number shipped to Mysore, displayed as text under ORDERS. If the gift has no Mysore order, show one row with 'NA'. Include gifts with only other destinations and gifts that have never been ordered.
+SELECT g.GiftId,coalesce(cast(o.OrderId AS VARCHAR(20)),'NA') AS ORDERS FROM Gift g LEFT JOIN GiftOrder o ON o.GiftId=g.GiftId AND o.ShippingCity='Mysore'
+
+Popular gifts in stock
+Display GiftId, GiftName, Availability and the order count as NOOFORDERS for gifts with more than 40 units available and at least two orders. Count orders, regardless of the quantity in an order.
+SELECT g.GiftId,g.GiftName,g.Availability,count(*) AS NOOFORDERS FROM Gift g JOIN GiftOrder o ON o.GiftId=g.GiftId WHERE g.Availability>40 GROUP BY g.GiftId,g.GiftName,g.Availability HAVING count(*)>=2
+
+Bangalore order reconciliation
+Display all order numbers as text under ORDERNUM and all customer identifiers under CUSTOMER. Match orders to customers only when the customer's registered location is Bangalore. For each unmatched order show its order number and 'N'. For each unmatched customer show 'NA' and their customer ID. Thus an order by a non-Bangalore customer and that customer's registration appear separately.
+SELECT coalesce(cast(o.OrderId AS VARCHAR(20)),'NA') AS ORDERNUM,coalesce(c.CustomerId,'N') AS CUSTOMER FROM Customer c FULL OUTER JOIN GiftOrder o ON o.CustomerId=c.CustomerId AND c.Location='Bangalore'
+
+Repeat buyers of Home Decor
+Display OrderId, CustomerId and GiftId for Home Decor orders placed by a customer who has at least one other order. The other order may be in any category. List each qualifying order once.
+SELECT o.OrderId,o.CustomerId,o.GiftId FROM GiftOrder o JOIN Gift g ON g.GiftId=o.GiftId WHERE g.Category='Home Decor' AND EXISTS (SELECT 1 FROM GiftOrder x WHERE x.CustomerId=o.CustomerId AND x.OrderId<>o.OrderId)
+
+Highest customer bill
+Calculate the total paid by each customer who ordered. Each line costs Quantity times Price after the percentage Discount. Identify the largest unrounded total, including every tie. Display CustomerId, CustomerName and the winning total rounded to the nearest whole rupee as TOTALBILL.
+WITH bills AS (SELECT o.CustomerId,sum(o.Quantity*g.Price*(100-g.Discount)/100) AS paid FROM GiftOrder o JOIN Gift g ON o.GiftId=g.GiftId GROUP BY o.CustomerId) SELECT b.CustomerId,c.CustomerName,round(b.paid,0) AS TOTALBILL FROM bills b JOIN Customer c ON c.CustomerId=b.CustomerId WHERE b.paid=(SELECT max(paid) FROM bills)
+
+Delhi orders shipped to Chennai
+Use a correlated subquery to find orders shipped to Chennai for customers registered in Delhi. Exclude gifts in the Showpiece category. Display OrderId, GiftId and CustomerId once per qualifying order.
+SELECT o.OrderId,o.GiftId,o.CustomerId FROM GiftOrder o WHERE o.ShippingCity='Chennai' AND EXISTS (SELECT 1 FROM Customer c WHERE c.CustomerId=o.CustomerId AND c.Location='Delhi') AND EXISTS (SELECT 1 FROM Gift g WHERE g.GiftId=o.GiftId AND g.Category<>'Showpiece')
+
+## gift-mock
+C. Orders from repeat customers
+List each order whose customer placed at least one different order, regardless of the gift or destination. Display OrderId, CustomerId and GiftId once per qualifying order.
+SELECT DISTINCT o.OrderId,o.CustomerId,o.GiftId FROM GiftOrder o JOIN GiftOrder x ON x.CustomerId=o.CustomerId AND x.OrderId<>o.OrderId
+
+A. Discounts on available utilities
+For gifts in the Utilities category with more than 10 units available, display the full GiftId, GiftName and the discount per unit rounded to the nearest whole number as PRICEREDUCTION. Discount is a percentage of Price.
+SELECT GiftId,GiftName,round(Price*Discount/100,0) AS PRICEREDUCTION FROM Gift WHERE Category='Utilities' AND Availability>10
+
+B. Names longer than four characters
+Find customers whose CustomerName contains more than four characters. For each location with a qualifying customer display Location and the number of qualifying customers as TOTAL.
+SELECT Location,count(*) AS TOTAL FROM Customer WHERE char_length(CustomerName)>4 GROUP BY Location
+
+D. Quantities above the Boston maximum
+Determine the largest quantity of any single order shipped to Boston. Display OrderId and GiftId for orders sent to any city whose quantity strictly exceeds that maximum. Return no rows if there are no Boston orders.
+SELECT OrderId,GiftId FROM GiftOrder WHERE Quantity>(SELECT max(Quantity) FROM GiftOrder WHERE ShippingCity='Boston')
+
+## pizza-corner
+Regular and medium pizzas
+For regular or medium pizzas with a PizzaRate strictly above 200, display the digits following the P in PizzaId as PIZZAID, and PizzaName. A large pizza does not qualify regardless of its rate.
+SELECT substring(PizzaId FROM 2) AS PIZZAID,PizzaName FROM Pizza WHERE PizzaSize IN ('R','M') AND PizzaRate>200
+
+Customer names and email lengths
+Display distinct CustId, PizzaId and Amount for orders placed by a customer whose name has 'a' as its second character, ignoring case, or whose EmailId is exactly 12 characters long. Either condition qualifies.
+SELECT DISTINCT o.CustId,o.PizzaId,o.Amount FROM Orders o JOIN Customer c ON o.CustId=c.CustId WHERE lower(c.CustName) LIKE '_a%' OR char_length(c.EmailId)=12
+
+Orders above the average
+Calculate the average Amount across all orders, counting each order once. For orders strictly above that average, display distinct CustId, DeliveryMode and Amount. Compare before rounding.
+SELECT DISTINCT CustId,DeliveryMode,Amount FROM Orders WHERE Amount>(SELECT avg(Amount) FROM Orders)
+
+Same pizza and topping, different delivery
+Display OrderId and PizzaId for every order for which another order has the same pizza and topping but a different delivery mode. Include both sides of a match and return each order only once.
+SELECT DISTINCT a.OrderId,a.PizzaId FROM Orders a JOIN Orders b ON a.PizzaId=b.PizzaId AND a.ToppingId=b.ToppingId AND a.DeliveryMode<>b.DeliveryMode
+
+Pizza and topping directory
+List every PizzaId. For each pizza ordered, show CustId as CUSTOMER and ToppingId as TOPPING. Replace the topping with 'NT' for a non-vegetarian topping. For a pizza never ordered display 'NA' for CUSTOMER and 'NT' for TOPPING. Return distinct displayed rows.
+SELECT DISTINCT p.PizzaId,coalesce(o.CustId,'NA') AS CUSTOMER,coalesce(t.ToppingId,'NT') AS TOPPING FROM Pizza p LEFT JOIN Orders o ON o.PizzaId=p.PizzaId LEFT JOIN Topping t ON t.ToppingId=o.ToppingId AND t.Type='V'
+
+Customers using every delivery mode
+Identify customers who ordered through all three modes: D (dine-in), HD (home delivery) and TA (takeaway). Display CustId joined to CustName with a hyphen as CUSTDETAILS, followed by EmailId. Repeated uses of one mode count once.
+SELECT c.CustId||'-'||c.CustName AS CUSTDETAILS,c.EmailId FROM Customer c WHERE c.CustId IN (SELECT CustId FROM Orders GROUP BY CustId HAVING count(DISTINCT DeliveryMode)=3)
+
+Medium orders versus regular orders
+For each customer compare their number of medium-pizza orders with their number of regular-pizza orders. When medium orders outnumber regular orders, display CustId, CustName and MobileNumber. Count orders including repeated purchases. Zero regular orders is allowed.
+SELECT c.CustId,c.CustName,c.MobileNumber FROM Customer c WHERE c.CustId IN (SELECT o.CustId FROM Orders o JOIN Pizza p ON p.PizzaId=o.PizzaId GROUP BY o.CustId HAVING sum(CASE WHEN p.PizzaSize='M' THEN 1 ELSE 0 END)>sum(CASE WHEN p.PizzaSize='R' THEN 1 ELSE 0 END))
+
+Large pizzas for home delivery
+Use a correlated subquery to identify home deliveries of large pizzas for which the selected topping costs strictly less than 200. Display OrderId, CustId and PizzaId.
+SELECT o.OrderId,o.CustId,o.PizzaId FROM Orders o WHERE o.DeliveryMode='HD' AND EXISTS (SELECT 1 FROM Pizza p WHERE p.PizzaId=o.PizzaId AND p.PizzaSize='L') AND EXISTS (SELECT 1 FROM Topping t WHERE t.ToppingId=o.ToppingId AND t.ToppingRate<200)

@@ -10,21 +10,23 @@ import java.util.regex.*;
 final class SqlJudge extends PracticeServer {
     private static final Pattern TOKENS=Pattern.compile(
         "--[^\\r\\n]*|//[^\\r\\n]*|/\\*(?s:.*?)\\*/|'(?:''|[^'])*+'|\"(?:\"\"|[^\"])*+\"|[\\w$]+|\\S");
-    private static boolean allowed(String sql) {
+    private static String validationError(String sql) {
         Matcher m=TOKENS.matcher(sql);
         boolean started=false, ended=false;
         while(m.find()){
             String token=m.group();
             if(token.startsWith("--") || token.startsWith("//") || token.startsWith("/*"))continue;
-            if(ended)return false;
-            if(!started && !(token.equalsIgnoreCase("SELECT") || token.equalsIgnoreCase("WITH")))return false;
+            if(ended)return "Submit one SQL statement at a time.";
+            if(!started && !(token.equalsIgnoreCase("SELECT") || token.equalsIgnoreCase("WITH")))
+                return "Start your read-only query with SELECT or WITH.";
             started=true;
             if(token.equals(";"))ended=true;
             // These forms can access external resources or encode routine identifiers.
             if(token.equalsIgnoreCase("LOAD_FILE") || token.equalsIgnoreCase("\"LOAD_FILE\"")
-                    || token.equals("&") || token.equalsIgnoreCase("INTO"))return false;
+                    || token.equals("&") || token.equalsIgnoreCase("INTO"))
+                return "The practice judge does not allow " + token + " in a read-only query.";
         }
-        return started;
+        return started ? null : "Enter a SELECT or WITH query to run.";
     }
 
     static Map<String,Object> job(Map<String,Object> request, List<Object> papers, Map<String,Object> hidden) {
@@ -109,7 +111,9 @@ final class SqlJudge extends PracticeServer {
         var response=map("checks",checks,"sampleOutputs",samples);
         var fixtures=arr(job.get("fixtures"));
         String query=str(job.get("query"));
-        boolean valid=allowed(query), ordered=Boolean.TRUE.equals(job.get("ordered"));
+        String validation=validationError(query);
+        if(validation!=null)response.put("message",validation);
+        boolean ordered=Boolean.TRUE.equals(job.get("ordered"));
         int count=((Number)job.get("samples")).intValue();
         var names=arr(job.get("columns")).stream().map(Object::toString).map(s->s.toUpperCase(Locale.ROOT)).toList();
         try(var db=new HsqlFixture(arr(job.get("ddl")),arr(job.get("tables")))){
@@ -117,20 +121,23 @@ final class SqlJudge extends PracticeServer {
                 var expected=arr(arr(job.get("expected")).get(i));
                 boolean passed=false;
                 Object actual=null;
-                if(valid){
+                if(validation==null){
                     db.load(arr(fixtures.get(i)));
                     try {
                         var table=db.select(query,Math.max(i<count?41:1,expected.size()+1));
                         if(i<count)actual=preview(table);
                         passed=!table.truncated() && table.columns().stream().map(s->s.toUpperCase(Locale.ROOT)).toList().equals(names)
                                 && rowKeys(table.rows(),ordered).equals(rowKeys(expected,ordered));
-                    }catch(SQLException ignored){ /* A learner SQL error fails only this fixture. */ }
+                    }catch(SQLException e){
+                        if(i<count){
+                            String detail=Objects.toString(e.getMessage(),"Query execution failed.");
+                            if(detail.length()>1200)detail=detail.substring(0,1200)+"…";
+                            actual=map("error",detail);
+                        }
+                    }
                 }
                 checks.add(passed);
-                if(i<count){
-                    samples.add(actual);
-                    if(actual==null)response.put("message","Check your HSQLDB syntax and submit one read-only SELECT or WITH query.");
-                }
+                if(i<count)samples.add(actual);
             }
         }
         return response;
